@@ -1,0 +1,54 @@
+import { describe, expect, test } from "vitest";
+import { hubPages, pageForPath, visiblePages } from "@/lib/hub/pages";
+import { buildHome } from "@/lib/hub/home";
+import { hubStrings } from "@/lib/i18n/hub";
+import { levels } from "@/data/seed/levels";
+import { homeSample } from "@/data/seed/home";
+import type { LevelId } from "@/lib/permissions/types";
+
+const as = (id: LevelId) => ({ level: levels.find((l) => l.id === id)! });
+
+describe("menú", () => {
+  test("no hay direcciones repetidas y todas se encuentran", () => {
+    expect(new Set(hubPages.map((p) => p.path)).size).toBe(hubPages.length);
+    for (const p of hubPages) expect(pageForPath(p.path)?.id).toBe(p.id);
+    expect(pageForPath("/no-existe")).toBeUndefined();
+  });
+  test("Voluntario ve la agenda pero no contactos, métricas ni Settings", () => {
+    const paths = visiblePages(as("volunteer")).map((p) => p.section);
+    expect(paths).toContain("agenda_week");
+    for (const s of ["contacts", "metrics", "settings", "web_editor"]) expect(paths).not.toContain(s);
+  });
+  test("enviar solicitud pide permiso de crear", () => {
+    const v = { ...as("staff"), overrides: { sections: { requests: { actions: ["view" as const] } } } };
+    const ids = visiblePages(v).map((p) => p.id);
+    expect(ids).toContain("request_status");
+    expect(ids).not.toContain("request_new");
+  });
+});
+
+describe("Home solo entrega lo permitido", () => {
+  test("Admin Yak recibe operación, ingresos y eventos", () => {
+    const h = buildHome(as("admin_yak"), homeSample);
+    expect(h).toEqual({ operation: homeSample.operation, income: homeSample.income, events: homeSample.events });
+  });
+  test("Staff no recibe ingresos", () => {
+    const h = buildHome(as("staff"), homeSample);
+    expect(h.operation).toBeDefined();
+    expect("income" in h).toBe(false);
+  });
+  test("ver ingresos de la agenda no da acceso a los del hostal", () => {
+    expect("income" in buildHome(as("activities_manager"), homeSample)).toBe(false);
+  });
+  test("Voluntario solo recibe eventos", () => {
+    expect(Object.keys(buildHome(as("volunteer"), homeSample))).toEqual(["events"]);
+  });
+});
+
+test("español e inglés tienen los mismos textos y ninguno vacío", () => {
+  const flat = (o: object, pre = ""): [string, unknown][] =>
+    Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? flat(v, `${pre}${k}.`) : [[pre + k, v] as [string, unknown]]));
+  const es = flat(hubStrings.es), en = flat(hubStrings.en);
+  expect(en.map(([k]) => k).sort()).toEqual(es.map(([k]) => k).sort());
+  for (const [k, v] of [...es, ...en]) expect(String(v).trim(), k).not.toBe("");
+});

@@ -1,0 +1,64 @@
+import "server-only";
+import path from "node:path";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { seed } from "@/data/seed";
+import { homeSample } from "@/data/seed/home";
+import { buildHome } from "@/lib/hub/home";
+import type { PermissionHolder } from "@/lib/permissions/types";
+import { isLocalHost } from "@/lib/routing";
+import { createFileStore } from "./file-store";
+import type { HubLang, Preference, User } from "./types";
+
+/** Única puerta a los datos. Toda función que entrega o guarda algo revisa aquí los permisos. */
+const store = createFileStore(process.env.YAK_DATA_DIR ?? path.join(process.cwd(), "data", "local"), seed);
+
+export const SESSION_COOKIE = "yak_demo_user";
+export const LANG_COOKIE = "yak_hub_lang";
+
+export interface Viewer extends PermissionHolder {
+  user: User;
+  preference: Preference;
+}
+
+/** El acceso simulado no es seguridad: solo existe en esta computadora. Se elimina en la fase 8. */
+export async function demoAccessAllowed(): Promise<boolean> {
+  return !process.env.VERCEL && isLocalHost((await headers()).get("host"));
+}
+
+export async function getCookieLang(): Promise<HubLang> {
+  return (await cookies()).get(LANG_COOKIE)?.value === "en" ? "en" : "es";
+}
+
+export const getViewer = cache(async (): Promise<Viewer | null> => {
+  const id = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!id || !(await demoAccessAllowed())) return null;
+  const [users, levels, preferences] = await Promise.all([store.read("users"), store.read("levels"), store.read("preferences")]);
+  const user = users.find((u) => u.id === id && u.active);
+  const level = user && levels.find((l) => l.id === user.levelId);
+  if (!user || !level) return null;
+  const preference = preferences.find((p) => p.userId === id) ?? { userId: id, lang: await getCookieLang(), theme: "light" };
+  return { user, level, overrides: user.overrides, preference };
+});
+
+export async function requireViewer(): Promise<Viewer> {
+  return (await getViewer()) ?? redirect("/login");
+}
+
+export async function listDemoUsers(): Promise<User[]> {
+  if (!(await demoAccessAllowed())) return [];
+  return (await store.read("users")).filter((u) => u.active);
+}
+
+export async function savePreference(change: Partial<Pick<Preference, "lang" | "theme">>): Promise<void> {
+  const { preference } = await requireViewer();
+  await store.update("preferences", (rows) => {
+    const current = rows.find((p) => p.userId === preference.userId) ?? preference;
+    return [...rows.filter((p) => p.userId !== preference.userId), { ...current, ...change }];
+  });
+}
+
+export async function getHome() {
+  return buildHome(await requireViewer(), homeSample);
+}
