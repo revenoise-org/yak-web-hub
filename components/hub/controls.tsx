@@ -56,11 +56,13 @@ export function DemoUserSelect({ current, options, label }: { current: string; o
   );
 }
 
-export function MobileMenu({ groups, t }: { groups: NavGroup[]; t: HubStrings }) {
+/** `children`: idioma, modo y salir, que en celular no caben arriba. */
+export function MobileMenu({ groups, t, children }: { groups: NavGroup[]; t: HubStrings; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <SidePanel side="left" title={t.menu} closeLabel={t.close} open={open} onOpenChange={setOpen}
       trigger={<Button variant="ghost" size="icon" className="lg:hidden" aria-label={t.openMenu}><Menu aria-hidden /></Button>}>
+      <div className="mb-3 flex gap-1 border-b pb-3 sm:hidden">{children}</div>
       <HubNav groups={groups} label={t.menu} onNavigate={() => setOpen(false)} />
     </SidePanel>
   );

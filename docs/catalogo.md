@@ -1,6 +1,6 @@
 # Catálogo · Yak Web + Yak Hub
 
-> Actualizado: 2026-12-29 · Fase 2 (Web). Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
+> Actualizado: 2026-12-29 · Fase 3 (Editor). Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
 
 ## Ficha
 
@@ -27,7 +27,8 @@
 | Carpeta | Qué hay |
 |---|---|
 | `app/web/` | Web pública. `[lang]/[[...slug]]` arma todas las páginas en los 7 idiomas; también están el sitemap, robots y la imagen para compartir. |
-| `app/hub/` | Hub. `(app)/` son las pantallas con sesión; `login/`, la entrada simulada. |
+| `app/hub/` | Hub. `(app)/` son las pantallas con sesión; `login/`, la entrada simulada; `preview/`, la vista previa de la web; `files/`, los adjuntos privados. |
+| `app/media/` | Fotos y videos públicos de la web. |
 | `proxy.ts` · `lib/routing.ts` | La dirección decide si se muestra la web o el Hub. |
 | `components/ui/` · `components/hub/` · `components/web/` | Básicos, piezas del Hub y bloques de la web. |
 | `lib/data/` | Única puerta a los datos. |
@@ -35,7 +36,7 @@
 | `lib/web/` | Reglas de la web: idiomas, bloques, reserva, buscadores. |
 | `lib/i18n/web/` | Textos fijos de la web, un archivo por idioma. |
 | `data/seed/` | Datos de ejemplo. `web/` es el contenido inicial de la web: un archivo por idioma y `pages.ts` con la estructura. |
-| `data/local/` | Lo que se guarda al usar la app. Fuera de Git. |
+| `data/local/` | Lo que se guarda al usar la app, con `media/` y `attachments/`. Fuera de Git. Borrarla regresa todo al contenido inicial. |
 
 ## Piezas
 
@@ -63,6 +64,18 @@
 | `BookingBar` · `ContinueBooking` | Barra de reserva y marcador del motor de Cloudbeds | `components/web/` |
 | `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
+| `openPage` | Primera línea de cada pantalla del Hub: sesión, idioma y permiso | `components/hub/open-page.tsx` |
+| `authorize` | Exige permiso en acciones y archivos | `lib/data/index.ts` |
+| `editText` · `confirmText` · `pendingByLang` | Traducciones pendientes | `lib/web/edit.ts` |
+| `sanitizePage` · `safeUrl` | Revisa lo que manda el editor antes de guardar | `lib/web/edit.ts` |
+| `saveDraft` · `publishDraft` · `restoreVersion` | Borrador, publicación y versiones (máximo 20) | `lib/web/record.ts` |
+| `savePage` · `publishPage` · `saveMedia` | Editor con permisos; las fotos pasan a WebP | `lib/data/editor.ts` |
+| `PageEditor` · `BlockFields` · `MediaPicker` | Pantallas del editor | `components/hub/editor/` |
+| Solicitudes, mesas y avisos | Leer, crear, cambiar estado | `lib/data/hub-web.ts` |
+| `notify` · `notifyWho` · `usersWho` | Mandar avisos a personas o a quien tenga un permiso | `lib/data/notifications.ts` · `lib/hub/recipients.ts` |
+| `saveAttachments` · `detectFile` | Adjuntos y tipo real de un archivo | `lib/data/attachments.ts` · `lib/files.ts` |
+| `NotificationBell` · `StatusTag` · `Dialog` · `fieldClass` | Campana, estado, ventana y campos | `components/hub/` · `components/ui/` |
+| `formatDateTime` · `formatDay` | Fechas en hora de Cancún | `lib/hub/format.ts` |
 | `createLimiter` | Freno a envíos repetidos | `lib/rate-limit.ts` |
 
 ## Acceso simulado (se elimina en la fase 8)
@@ -77,7 +90,14 @@ Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhos
 | `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
 | `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Medición. Sin esto no se carga nada |
 
+## Pendiente para la fase 8
+
+- Fotos, videos y adjuntos suben directo al almacenamiento de Supabase: Vercel limita cada envío a 4.5 MB.
+- El freno a envíos repetidos vive en memoria; con varios servidores debe pasar a la base.
+- Los avisos por correo.
+
 ## Bitácora
 
 - 2026-12-29 · Fase 1: base del proyecto, dos dominios locales, marca, menú, permisos, entrada simulada y Home con datos de ejemplo.
 - 2026-12-29 · Fase 2: web en 7 idiomas con 11 páginas, barra de reserva, formulario de mesa, cookies y datos para buscadores.
+- 2026-12-29 · Fase 3: editor con borrador, vista previa y versiones; solicitudes, reservaciones de mesa y campana de avisos.

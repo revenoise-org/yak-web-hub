@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/hub/bell";
 import { DemoUserSelect, LangButton, MobileMenu, MobileWall, SignOutButton, ThemeButton } from "@/components/hub/controls";
 import { HubNav, type NavGroup } from "@/components/hub/nav";
 import { listDemoUsers, requireViewer } from "@/lib/data";
+import { myNotifications } from "@/lib/data/hub-web";
+import { formatDateTime } from "@/lib/hub/format";
 import { visiblePages } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
 import { can } from "@/lib/permissions/check";
@@ -11,7 +14,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
   const viewer = await requireViewer();
   const { lang, theme } = viewer.preference;
   const t = hubStrings[lang];
-  const demoUsers = await listDemoUsers();
+  const [demoUsers, notifications] = await Promise.all([listDemoUsers(), myNotifications()]);
 
   const groups: NavGroup[] = [];
   for (const page of visiblePages(viewer)) {
@@ -21,6 +24,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
     group.items.push({ id: page.id, href: page.path, label: t.pages[page.id] });
   }
   const showWall = can(viewer, "wall", "view");
+  const personal = <><LangButton lang={lang} /><ThemeButton theme={theme} t={t} /><SignOutButton label={t.signOut} /></>;
   const wall = <p className="text-muted-foreground">{t.wall.text}</p>;
 
   return (
@@ -38,12 +42,12 @@ export default async function HubLayout({ children }: { children: React.ReactNod
         <p>{t.demoNote}</p>
       </div>
       <header className="sticky top-0 z-30 flex h-16 items-center gap-1 border-b bg-card px-2 sm:px-4">
-        <MobileMenu groups={groups} t={t} />
-        <Link href="/" className="mr-auto flex min-h-11 items-center px-2"><BrandLogo className="max-sm:text-sm" /></Link>
-        <LangButton lang={lang} />
-        <ThemeButton theme={theme} t={t} />
+        <MobileMenu groups={groups} t={t}>{personal}</MobileMenu>
+        <Link href="/" className="mr-auto flex min-h-11 items-center px-2"><BrandLogo className="max-sm:text-base" /></Link>
+        <NotificationBell t={t.notifications} closeLabel={t.close}
+          items={notifications.map((n) => ({ id: n.id, text: n.text[lang], path: n.path, when: formatDateTime(n.createdAt, lang), unread: !n.readAt }))} />
         {showWall && <MobileWall t={t}>{wall}</MobileWall>}
-        <SignOutButton label={t.signOut} />
+        <div className="hidden items-center gap-1 sm:flex">{personal}</div>
       </header>
       <div className="flex flex-1">
         <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-64 shrink-0 overflow-y-auto border-r bg-card p-3 lg:block">

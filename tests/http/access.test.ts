@@ -85,3 +85,25 @@ test("todas las páginas abren en los 7 idiomas, con su idioma, sus alternativas
 test("una dirección desconocida de la web da error 404", async () => {
   for (const path of ["/es/nada", "/nada/x", "/es/home", "/es/site"]) expect((await get(web, path)).status, path).toBe(404);
 });
+
+test("el editor, su vista previa y los adjuntos no se abren sin permiso", async () => {
+  const blocked = `<h1 class="text-3xl">${t.noAccess.title}</h1>`;
+  for (const path of ["/web/editor/home", "/preview/es"]) {
+    expect((await get(hub, path, "u-admin")).body.includes(blocked), path).toBe(true);
+    expect((await get(hub, path, "u-super")).body.includes(blocked), path).toBe(false);
+  }
+  expect((await get(hub, "/preview/es")).body).not.toContain("Donde empiezan");
+  for (const user of [undefined, "u-reader", "u-super"]) expect((await get(hub, "/files/no-existe", user)).status).toBe(404);
+  expect((await get(web, "/preview/es", "u-super")).status).toBe(404);
+  expect((await get(web, "/media/..%2Fweb.json")).status).toBe(404);
+});
+test("sin permiso de teléfonos, el contacto del cliente no sale del servidor", async () => {
+  const [staff, reader] = await Promise.all(["u-staff", "u-reader"].map((u) => get(hub, "/operations/tables", u)));
+  expect(staff.body).toContain("leo@example.com");
+  expect(reader.body).toContain("Leo Ejemplo");
+  expect(/leo@example\.com|000 0001/.test(reader.body)).toBe(false);
+});
+test("cada quien ve solo sus avisos", async () => {
+  expect((await get(hub, "/", "u-super")).body).toContain("Iker envió una solicitud");
+  expect((await get(hub, "/", "u-dj")).body).not.toContain("Iker envió una solicitud");
+});

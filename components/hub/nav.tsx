@@ -43,7 +43,7 @@ export function HubNav({ groups, label, onNavigate }: { groups: NavGroup[]; labe
                 <Link
                   href={item.href}
                   onClick={onNavigate}
-                  aria-current={current === item.href ? "page" : undefined}
+                  aria-current={current === item.href || current.startsWith(`${item.href}/`) ? "page" : undefined}
                   className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground lg:min-h-10"
                 >
                   <PageIcon id={item.id} />

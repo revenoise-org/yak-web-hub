@@ -4,7 +4,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { homeSample } from "@/data/seed/home";
 import { buildHome } from "@/lib/hub/home";
-import type { PermissionHolder } from "@/lib/permissions/types";
+import { can } from "@/lib/permissions/check";
+import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
 import { store } from "./store";
 import type { HubLang, Preference, User } from "./types";
@@ -40,6 +41,13 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 
 export async function requireViewer(): Promise<Viewer> {
   return (await getViewer()) ?? redirect("/login");
+}
+
+/** Para acciones y archivos: quien no tiene permiso no pasa, aunque llegue por enlace directo. */
+export async function authorize(section: Section, action: Action): Promise<Viewer> {
+  const viewer = await requireViewer();
+  if (!can(viewer, section, action)) throw new Error(`Sin permiso: ${section}/${action}`);
+  return viewer;
 }
 
 export async function listDemoUsers(): Promise<User[]> {

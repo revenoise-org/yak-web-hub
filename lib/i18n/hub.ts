@@ -1,6 +1,8 @@
 import type { HubLang } from "@/lib/data/types";
+import { hubWebStrings } from "./hub-web";
 
 const es = {
+  ...hubWebStrings.es,
   skip: "Ir al contenido",
   menu: "Menú", openMenu: "Abrir menú", close: "Cerrar",
   lightMode: "Usar modo claro", darkMode: "Usar modo oscuro", signOut: "Salir",
@@ -37,6 +39,7 @@ const es = {
 export type HubStrings = typeof es;
 
 const en: HubStrings = {
+  ...hubWebStrings.en,
   skip: "Skip to content",
   menu: "Menu", openMenu: "Open menu", close: "Close",
   lightMode: "Use light mode", darkMode: "Use dark mode", signOut: "Sign out",

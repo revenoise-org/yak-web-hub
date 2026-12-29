@@ -77,7 +77,8 @@ export interface MediaFile { id: Id; url: string; name: string; kind: "image" | 
 
 // Solicitudes
 export type RequestStatus = "new" | "in_review" | "in_progress" | "done" | "rejected";
-export interface ChangeRequest extends Timestamps { id: Id; title: string; description: string; status: RequestStatus; authorId: Id; attachmentUrls: string[] }
+export interface ChangeRequest extends Timestamps { id: Id; title: string; description: string; status: RequestStatus; authorId: Id; attachments: Attachment[] }
+export interface Attachment { id: Id; name: string; type: string; size: number }
 export interface RequestComment { id: Id; requestId: Id; authorId: Id; text: string; createdAt: string }
 export interface TableReservation extends Timestamps { id: Id; name: string; phone?: string; email?: string; date: string; time: string; people: number; status: "pending" | "confirmed" | "cancelled"; notes?: string }
 

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { seed } from "@/data/seed";
 import { publicPage } from "@/lib/web/content";
 import type { TableData } from "@/lib/web/table-form";
+import { notifyWho } from "./notifications";
 import { store } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
 
@@ -41,4 +42,9 @@ export const getPublicContent = (slug: string) => composeContent(slug, (r) => r.
 export async function createTableReservation(data: TableData): Promise<void> {
   const now = new Date().toISOString();
   await store.update("tables", (rows) => [...rows, { id: randomUUID(), ...data, status: "pending" as const, createdAt: now, updatedAt: now }]);
+  const { name, people, date, time } = data;
+  await notifyWho("table_reservations", "edit", { path: "/operations/tables", text: {
+    es: `Nueva reservación de mesa: ${name}, ${people} personas, ${date} ${time}`,
+    en: `New table reservation: ${name}, ${people} people, ${date} ${time}`,
+  } });
 }
