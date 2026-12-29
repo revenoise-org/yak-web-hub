@@ -45,16 +45,35 @@ export interface VolunteerCount { weekId: Id; actual: number }
 // Web
 /** Texto en los 7 idiomas. `pending` marca los que faltan de traducir. */
 export interface Localized { values: Partial<Record<WebLang, string>>; pending?: WebLang[] }
-export interface WebBlock { id: Id; type: string; visible: boolean; order: number; texts: Record<string, Localized>; mediaIds: Id[]; links: Record<string, string> }
+/** Dibujo provisional que se ve mientras no haya foto. */
+export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle";
+export type BlockType =
+  | "hero" | "page_title" | "direct" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
+  | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
+  | "groups" | "contact" | "engine" | "legal" | "site";
+export interface WebItem {
+  id: Id; visible: boolean;
+  /** Dato tomado del sitio anterior que Yak debe confirmar. */
+  toConfirm?: boolean;
+  /** Reseña de ejemplo: nunca se publica. */
+  example?: boolean;
+  texts: Record<string, Localized>;
+  /** Datos que no se traducen: autor, fuente, enlace. */
+  plain: Record<string, string>;
+  mediaId?: Id; scene?: Scene; price?: number; days?: number[]; time?: string;
+}
+export interface WebBlock {
+  id: Id; type: BlockType; visible: boolean; toConfirm?: boolean;
+  texts: Record<string, Localized>; media: Record<string, Id | undefined>; scene?: Scene; links: Record<string, string>; items?: WebItem[];
+}
 export interface WebPage { slug: string; seoTitle: Localized; seoDescription: Localized; blocks: WebBlock[] }
-export interface WebVersion { id: Id; slug: string; state: "draft" | "published" | "archived"; page: WebPage; authorId: Id; createdAt: string }
-export interface MediaFile { id: Id; url: string; kind: "image" | "video"; width: number; height: number; alt: Localized }
-export interface Room { id: Id; name: Localized; description: Localized; capacity: number; mediaIds: Id[]; confirmed: boolean }
-export interface Tour { id: Id; name: Localized; description: Localized; price?: number; confirmed: boolean }
-/** Una reseña de ejemplo nunca se publica. */
-export interface Review { id: Id; author: string; text: string; source: string; sourceUrl?: string; example: boolean }
-export interface Faq { id: Id; question: Localized; answer: Localized; order: number }
-export interface MenuItem { id: Id; category: Localized; name: Localized; description: Localized; price?: number; order: number }
+export interface WebVersion { id: Id; page: WebPage; publishedAt: string; publishedBy?: Id }
+/** Una página con lo que ve el público, su borrador y las versiones anteriores. `rev` evita que dos personas se pisen. */
+export interface WebRecord {
+  slug: string; rev: number; published: WebPage; publishedAt?: string; publishedBy?: Id;
+  draft?: WebPage; draftAt?: string; draftBy?: Id; versions: WebVersion[];
+}
+export interface MediaFile { id: Id; url: string; name: string; kind: "image" | "video"; width: number; height: number; createdAt: string }
 
 // Solicitudes
 export type RequestStatus = "new" | "in_review" | "in_progress" | "done" | "rejected";

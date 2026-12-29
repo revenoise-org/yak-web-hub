@@ -1,0 +1,38 @@
+import type { WebLang, WebPage } from "@/lib/data/types";
+import type { SiteContent } from "@/lib/data/web";
+import { ADDRESS, SITE_URL } from "./config";
+import { pagePath } from "./content";
+import { WEB_LANGS } from "./langs";
+import { pickText } from "./localized";
+
+export const absolute = (lang: WebLang, slug: string) => `${SITE_URL}/${lang}${pagePath(slug)}`;
+
+export function languageAlternates(slug: string): Record<string, string> {
+  // La raíz elige idioma sola; las demás páginas usan inglés como opción general.
+  return { ...Object.fromEntries(WEB_LANGS.map((l) => [l, absolute(l, slug)])), "x-default": slug === "home" ? `${SITE_URL}/` : absolute("en", slug) };
+}
+
+export function pageTitle(page: WebPage, lang: WebLang) {
+  const title = pickText(page.seoTitle, lang);
+  return title.includes("Yak") ? title : `${title} | The Yak Lake House`;
+}
+
+/** Datos para buscadores. No incluye reseñas ni eventos: faltan reseñas reales y fechas de la agenda. */
+export function structuredData(page: WebPage, content: SiteContent, lang: WebLang): object[] {
+  const { site } = content;
+  const hostel = {
+    "@context": "https://schema.org", "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House", url: absolute(lang, "home"),
+    address: { "@type": "PostalAddress", streetAddress: ADDRESS.street, postalCode: ADDRESS.postalCode, addressLocality: ADDRESS.city, addressRegion: "Quintana Roo", addressCountry: "MX" },
+    checkinTime: "14:00", checkoutTime: "11:00", hasMap: site.map, sameAs: [site.instagram, site.facebook, site.tiktok].filter(Boolean),
+  };
+  const out: object[] = page.slug === "home" || page.slug === "contact" ? [hostel] : [];
+  for (const block of page.blocks) {
+    if (block.type === "rooms_list") for (const r of block.items ?? []) {
+      out.push({ "@context": "https://schema.org", "@type": "HotelRoom", name: pickText(r.texts.name, lang), description: pickText(r.texts.text, lang), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } });
+    }
+    if (block.type === "faq" && block.items?.length) {
+      out.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: block.items.map((i) => ({ "@type": "Question", name: pickText(i.texts.question, lang), acceptedAnswer: { "@type": "Answer", text: pickText(i.texts.answer, lang) } })) });
+    }
+  }
+  return out;
+}

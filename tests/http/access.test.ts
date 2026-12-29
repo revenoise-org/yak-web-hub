@@ -4,13 +4,15 @@ import { users } from "@/data/seed/users";
 import { levels } from "@/data/seed/levels";
 import { canOpen, hubPages } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
+import { PAGE_SLUGS, pagePath } from "@/lib/web/content";
+import { WEB_LANGS } from "@/lib/web/langs";
 
 const port = Number(process.env.PORT ?? 3000);
 
-function get(host: string, path: string, user?: string) {
+function get(host: string, path: string, user?: string, extra: Record<string, string> = {}) {
   return new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
     const cookie = user ? `yak_demo_user=${user}; yak_hub_lang=es` : "yak_hub_lang=es";
-    http.get({ host: "localhost", port, path, headers: { host, cookie } }, (res) => {
+    http.get({ host: "localhost", port, path, headers: { host, cookie, ...extra } }, (res) => {
       let body = "";
       res.setEncoding("utf8").on("data", (c) => (body += c)).on("end", () => resolve({ status: res.statusCode!, body, headers: res.headers }));
     }).on("error", reject);
@@ -47,10 +49,11 @@ test("el Hub no se abre desde el dominio de la web", async () => {
   for (const path of ["/hub", "/hub/login", "/docs/contacts", "/login"]) expect((await get(web, path, "u-super")).status, path).toBe(404);
 });
 test("la web abre y los buscadores están bloqueados", async () => {
-  const r = await get(web, "/");
+  const r = await get(web, "/en");
   expect(r.status).toBe(200);
   expect(r.body).toContain("Where stories begin.");
   expect(r.headers["x-robots-tag"]).toContain("noindex");
+  expect((await get(web, "/robots.txt")).body).toContain("Disallow: /");
 });
 test("el acceso simulado no funciona fuera de esta computadora", async () => {
   const r = await get("hub.yakbacalar.com", "/login", "u-super");
@@ -61,4 +64,24 @@ test("el acceso simulado no funciona fuera de esta computadora", async () => {
 test("una dirección desconocida del Hub avisa que no existe", async () => {
   const { body } = await get(hub, "/no-existe", "u-super");
   expect(body.includes(`${t.notFound.title} · Yak Hub`)).toBe(true);
+});
+
+test("la raíz de la web elige idioma por dispositivo, respeta lo elegido y no mueve a los buscadores", async () => {
+  const to = async (headers: Record<string, string>) => new URL((await get(web, "/?utm=x", undefined, headers)).headers.location!, "http://x");
+  expect((await to({ "accept-language": "de-DE,de;q=0.9" })).pathname).toBe("/de");
+  expect((await to({ "accept-language": "de", cookie: "yak_lang=it" })).pathname).toBe("/it");
+  expect((await to({ "accept-language": "ja" })).search).toBe("?utm=x");
+  expect((await get(web, "/", undefined, { "user-agent": "Googlebot/2.1" })).status).toBe(200);
+});
+test("todas las páginas abren en los 7 idiomas, con su idioma, sus alternativas y sin reseñas de ejemplo", async () => {
+  await Promise.all(WEB_LANGS.flatMap((lang) => PAGE_SLUGS.map(async (slug) => {
+    const { status, body } = await get(web, `/${lang}${pagePath(slug)}`);
+    expect(status, `${lang}/${slug}`).toBe(200);
+    expect(body.includes(`<html lang="${lang}"`)).toBe(true);
+    expect(body.match(/rel="alternate" hrefLang=/gi)).toHaveLength(8);
+    expect(body.includes("Reseña de ejemplo")).toBe(false);
+  })));
+}, 60_000);
+test("una dirección desconocida de la web da error 404", async () => {
+  for (const path of ["/es/nada", "/nada/x", "/es/home", "/es/site"]) expect((await get(web, path)).status, path).toBe(404);
 });

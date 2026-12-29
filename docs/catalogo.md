@@ -1,6 +1,6 @@
 # Catálogo · Yak Web + Yak Hub
 
-> Actualizado: 2026-12-29 · Fase 1 (Base). Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
+> Actualizado: 2026-12-29 · Fase 2 (Web). Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
 
 ## Ficha
 
@@ -26,13 +26,15 @@
 
 | Carpeta | Qué hay |
 |---|---|
-| `app/web/` | Web pública. Solo se abre desde su dominio. |
+| `app/web/` | Web pública. `[lang]/[[...slug]]` arma todas las páginas en los 7 idiomas; también están el sitemap, robots y la imagen para compartir. |
 | `app/hub/` | Hub. `(app)/` son las pantallas con sesión; `login/`, la entrada simulada. |
 | `proxy.ts` · `lib/routing.ts` | La dirección decide si se muestra la web o el Hub. |
-| `components/ui/` · `components/hub/` | Básicos y piezas del Hub. |
+| `components/ui/` · `components/hub/` · `components/web/` | Básicos, piezas del Hub y bloques de la web. |
 | `lib/data/` | Única puerta a los datos. |
 | `lib/permissions/` | Reglas de permisos. |
-| `data/seed/` | Datos de ejemplo. |
+| `lib/web/` | Reglas de la web: idiomas, bloques, reserva, buscadores. |
+| `lib/i18n/web/` | Textos fijos de la web, un archivo por idioma. |
+| `data/seed/` | Datos de ejemplo. `web/` es el contenido inicial de la web: un archivo por idioma y `pages.ts` con la estructura. |
 | `data/local/` | Lo que se guarda al usar la app. Fuera de Git. |
 
 ## Piezas
@@ -51,11 +53,31 @@
 | `HubNav` · `PageIcon` | Menú e íconos por pantalla | `components/hub/nav.tsx` |
 | `Message` | Sin acceso, no existe, no disponible | `components/hub/message.tsx` |
 | `BrandLogo` | Marcador del logo | `components/brand-logo.tsx` |
+| `routeRequest` | Decide superficie, idioma y redirección de la raíz | `lib/routing.ts` |
+| `blockDefs` | Campos de cada bloque de la web | `lib/web/blocks.ts` |
+| `publicPage` | Quita lo oculto y las reseñas de ejemplo | `lib/web/content.ts` |
+| `pickText` | Texto en el idioma pedido o, si falta, en inglés | `lib/web/localized.ts` |
+| `getPublicContent` · `createTableReservation` | Lectura pública y solicitud de mesa | `lib/data/web.ts` |
+| `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
+| `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
+| `BookingBar` · `ContinueBooking` | Barra de reserva y marcador del motor de Cloudbeds | `components/web/` |
+| `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
+| `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
+| `createLimiter` | Freno a envíos repetidos | `lib/rate-limit.ts` |
 
 ## Acceso simulado (se elimina en la fase 8)
 
 Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhost`. No es seguridad real.
 
+## Ajustes de la web (en `.env.local`, todos opcionales)
+
+| Nombre | Para qué |
+|---|---|
+| `YAK_SITE_URL` | Dominio que usan los buscadores. Por omisión, https://yakbacalar.com |
+| `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
+| `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Medición. Sin esto no se carga nada |
+
 ## Bitácora
 
 - 2026-12-29 · Fase 1: base del proyecto, dos dominios locales, marca, menú, permisos, entrada simulada y Home con datos de ejemplo.
+- 2026-12-29 · Fase 2: web en 7 idiomas con 11 páginas, barra de reserva, formulario de mesa, cookies y datos para buscadores.

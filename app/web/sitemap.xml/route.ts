@@ -1,0 +1,14 @@
+import { PAGE_SLUGS } from "@/lib/web/content";
+import { WEB_LANGS } from "@/lib/web/langs";
+import { absolute, languageAlternates } from "@/lib/web/seo";
+
+export const dynamic = "force-static";
+
+export function GET() {
+  const urls = PAGE_SLUGS.flatMap((slug) => {
+    const links = Object.entries(languageAlternates(slug)).map(([l, href]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${href}"/>`).join("");
+    return WEB_LANGS.map((lang) => `<url><loc>${absolute(lang, slug)}</loc>${links}</url>`);
+  });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;
+  return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8" } });
+}

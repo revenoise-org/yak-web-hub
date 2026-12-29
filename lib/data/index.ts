@@ -1,19 +1,15 @@
 import "server-only";
-import path from "node:path";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { seed } from "@/data/seed";
 import { homeSample } from "@/data/seed/home";
 import { buildHome } from "@/lib/hub/home";
 import type { PermissionHolder } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
-import { createFileStore } from "./file-store";
+import { store } from "./store";
 import type { HubLang, Preference, User } from "./types";
 
 /** Única puerta a los datos. Toda función que entrega o guarda algo revisa aquí los permisos. */
-const store = createFileStore(process.env.YAK_DATA_DIR ?? path.join(process.cwd(), "data", "local"), seed);
-
 export const SESSION_COOKIE = "yak_demo_user";
 export const LANG_COOKIE = "yak_hub_lang";
 

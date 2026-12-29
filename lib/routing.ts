@@ -1,3 +1,5 @@
+import { detectLang, isBot, isWebLang } from "@/lib/web/langs";
+
 /** La dirección decide qué se muestra: la web pública o el Hub. */
 export type Surface = "web" | "hub";
 
@@ -19,4 +21,22 @@ export function publicPath(pathname: string): string {
 
 export function isLocalHost(host: string | null | undefined): boolean {
   return /^([a-z0-9-]+\.)*localhost$/.test(hostname(host));
+}
+
+export interface RouteInput {
+  host: string | null | undefined;
+  pathname: string;
+  acceptLanguage?: string | null;
+  cookieLang?: string;
+  userAgent?: string | null;
+}
+
+/** Decide a dónde va cada visita. Solo la raíz de la web redirige, y nunca a los buscadores. */
+export function routeRequest({ host, pathname, acceptLanguage, cookieLang, userAgent }: RouteInput): { type: "rewrite" | "redirect"; path: string } {
+  const inside = { type: "rewrite" as const, path: internalPath(host, pathname) };
+  if (surfaceForHost(host) === "hub" || pathname === "/sitemap.xml" || pathname === "/robots.txt") return inside;
+  if (isWebLang(pathname.split("/")[1])) return inside;
+  if (pathname === "/" && isBot(userAgent)) return { type: "rewrite", path: "/web/en" };
+  const lang = detectLang(acceptLanguage, cookieLang);
+  return pathname === "/" ? { type: "redirect", path: `/${lang}` } : { type: "rewrite", path: `/web/${lang}/missing` };
 }
