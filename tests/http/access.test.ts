@@ -107,3 +107,22 @@ test("cada quien ve solo sus avisos", async () => {
   expect((await get(hub, "/", "u-super")).body).toContain("Iker envió una solicitud");
   expect((await get(hub, "/", "u-dj")).body).not.toContain("Iker envió una solicitud");
 });
+
+test("cada habitación tiene su página, con su dirección en los 7 idiomas y en el mapa del sitio", async () => {
+  const map = (await get(web, "/sitemap.xml")).body;
+  await Promise.all(WEB_LANGS.map(async (lang) => {
+    const { status, body } = await get(web, `/${lang}/rooms/lagoon-suite`);
+    expect(status, lang).toBe(200);
+    expect(body).toMatch(new RegExp(`rel="canonical" href="[^"]+/${lang}/rooms/lagoon-suite"`));
+    expect(body.match(/rel="alternate" hrefLang=/gi)).toHaveLength(8);
+    expect(body).toContain('"@type":"BreadcrumbList"');
+    expect(map).toContain(`/${lang}/rooms/lagoon-suite</loc>`);
+  }));
+  for (const path of ["/es/rooms/nada", "/es/rooms/lagoon-suite/x", "/es/activities/yoga"]) expect((await get(web, path)).status, path).toBe(404);
+  expect((await get(hub, "/preview/es/rooms/lagoon-suite", "u-super")).body).toContain("Suite Laguna");
+});
+test("el listón sale en la web sin datos internos", async () => {
+  const { body } = await get(web, "/es");
+  expect(body).toContain('aria-label="Promociones"');
+  expect(body).not.toContain("Pedir credencial");
+});

@@ -1,11 +1,15 @@
+import { getPublicContent } from "@/lib/data/web";
 import { PAGE_SLUGS } from "@/lib/web/content";
 import { WEB_LANGS } from "@/lib/web/langs";
+import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { absolute, languageAlternates } from "@/lib/web/seo";
 
 export const dynamic = "force-static";
+export const revalidate = 3600;
 
-export function GET() {
-  const urls = PAGE_SLUGS.flatMap((slug) => {
+export async function GET() {
+  const rooms = roomsOf(await getPublicContent("rooms"));
+  const urls = [...PAGE_SLUGS, ...rooms.map((r) => roomPath(r, rooms))].flatMap((slug) => {
     const links = Object.entries(languageAlternates(slug)).map(([l, href]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${href}"/>`).join("");
     return WEB_LANGS.map((lang) => `<url><loc>${absolute(lang, slug)}</loc>${links}</url>`);
   });

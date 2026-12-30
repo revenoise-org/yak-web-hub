@@ -13,12 +13,13 @@ const SUBS = {
   tours: <><circle cx="50" cy="15" r="8" /><path d="M50 27v25M6 52h88c-8 14-24 19-44 19S14 66 6 52z" /><path d="M24 24l52 20" /><path d="M24 24c-3-6-11-9-17-7 2 6 10 10 17 7zM76 44c3 6 11 9 17 7-2-6-10-10-17-7z" /><path d="M14 85c6 0 6-4 12-4s6 4 12 4 6-4 12-4 6 4 12 4 6-4 12-4 6 4 12 4" /></>,
 };
 export type Sub = keyof typeof SUBS;
+const COLORS: Record<Sub, string> = { rooms: "bg-arena", bar: "bg-atardecer", dock: "bg-arena", kitchen: "bg-arena", days: "bg-arena", nights: "bg-laguna", tours: "bg-atardecer" };
 
-/** Sello pequeño de la submarca, arriba del título de su sección. Es un nombre de marca: no se traduce. */
+/** Sticker de la submarca, pegado sobre la orilla de arriba de su sección: no ocupa renglón. El contenedor va `relative`. Es un nombre de marca: no se traduce. */
 export function SubBrand({ name, className }: { name: Sub; className?: string }) {
   return (
-    <p translate="no" className={cn("mb-4 flex w-fit items-center gap-2 font-heading text-lg font-bold lowercase", ["rooms", "dock", "nights", "tours"].includes(name) ? "-rotate-2" : "rotate-2", className)}>
-      <span className="grid size-11 place-items-center rounded-full bg-espuma text-noche shadow-yak"><svg aria-hidden viewBox="0 0 100 92" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="size-6">{SUBS[name]}</svg></span>
+    <p translate="no" className={cn("pointer-events-none absolute top-0 right-4 z-10 flex size-20 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-espuma font-heading text-xs leading-none font-extrabold text-noche lowercase shadow-yak sm:right-8 sm:size-28 sm:text-base xl:right-[calc((100vw-72rem)/2)]", COLORS[name], ["rooms", "dock", "nights", "tours"].includes(name) ? "-rotate-8" : "rotate-8", className)}>
+      <svg aria-hidden viewBox="0 0 100 92" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="mb-1 size-8 sm:size-12">{SUBS[name]}</svg>
       yak {name}
     </p>
   );

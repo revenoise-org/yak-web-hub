@@ -108,7 +108,7 @@ Valores iniciales, todos editables en Settings:
 | Contactos | Proveedores, equipo, talento y categorías nuevas | Talento agrega nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Nunca se guarda número de tarjeta |
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |
 | Métricas | Web, Ads, orgánico y operación | El filtro por la marca Yak se fija en el servidor |
-| Operación | Promociones, cuartos y disponibilidad | Solo lectura |
+| Operación | Promociones, cuartos y disponibilidad | Lo de Cloudbeds es solo lectura; las promociones manuales y el listón de la web se configuran aquí |
 | Solicitudes | Pedir cambios con adjuntos y seguir su estado | Nuevo → En revisión → En progreso → Listo o Rechazado. Contador mensual y total, sin límite |
 | Editor de la web | Se edita sobre la página real: clic en un texto o foto y el cambio se ve al momento, en computadora o celular | Ver sección 8 |
 | Reservaciones de mesa | Solicitudes del formulario del restaurante | Pendiente, Confirmada, Cancelada |
@@ -162,6 +162,8 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 **Buscadores y medición:** bloqueados en local y pruebas. GA4 y el píxel de Meta solo se activan si el visitante acepta.
 
 **Ajustes del 2026-12-30.** Portada y barra de reserva en laguna. Actividades en una fila. Experiencias en carrusel con profundidad, texto, precio y botón propios. Habitaciones divididas en privadas y compartidas, con galería y fechas en una ventana que abre Cloudbeds. Servicios de la casa traídos de Cloudbeds (de ejemplo hasta la fase 7). Mapa propio con puntos turísticos, restaurantes y bares de OpenStreetMap; la ubicación exacta de Yak está por confirmar. Fotos de hasta 15 MB que se aligeran a unos 200 KB y videos de hasta 12 MB, 30 segundos y 1080p, con nombres numerados para buscadores.
+
+**Segunda ronda del 2026-12-30.** Portada sin degradado. Listón de promociones en toda la web, que se configura en Operación → Promociones: se enciende, se elige su color y cada promoción manual marca si sale, con texto en 7 idiomas, código y enlace; respeta sus fechas. Actividades, experiencias y servicios en filas sin fin con flechas a los lados. Submarcas como stickers. Calendario propio para llegada y salida. Cada habitación tiene su página (`/es/rooms/lagoon-suite`), con datos para buscadores y en el mapa del sitio; sustituye a la ventana con galería.
 
 ## 9. Cómo está armado por dentro
 

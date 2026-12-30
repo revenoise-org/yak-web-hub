@@ -4,13 +4,14 @@ const es = {
   /** Nombre de cada campo de los formularios (lib/hub/forms.ts). */
   fields: {
     name: "Nombre", description: "Descripción para el público", startTime: "Empieza", endTime: "Termina", guestPrice: "Precio huéspedes (MXN)", externalPrice: "Precio visitantes (MXN)", talentId: "Talento", color: "Color en Resultados",
-    webItemId: "Ficha en la web", internalNotes: "Notas internas", typeId: "Tipo de evento", date: "Fecha", genreId: "Género", warmUpId: "Warm up", themeId: "Temática", dresscodeId: "Dresscode", mediaUrl: "Enlace a fotos o video",
+    webItemId: "Ficha en la web", ribbon: "Mostrar en el listón", webText: "Texto del listón", webLink: "Enlace del listón", showUntil: "Mostrar hasta cuándo dura", internalNotes: "Notas internas", typeId: "Tipo de evento", date: "Fecha", genreId: "Género", warmUpId: "Warm up", themeId: "Temática", dresscodeId: "Dresscode", mediaUrl: "Enlace a fotos o video",
     price: "Precio (MXN)", days: "Días", validFrom: "Vigente desde", validTo: "Vigente hasta", internalTerms: "Términos internos", active: "Activa",
     categoryId: "Categoría", firstName: "Nombre", lastName: "Apellido", phone: "Teléfono", email: "Correo", stageName: "Nombre artístico", country: "País", instagram: "Instagram (enlace)", mixesUrl: "Enlace a mixes", statusId: "Estatus", tone: "Color", tags: "Etiquetas", calendarEventId: "Reunión del calendario", discount: "Descuento (%)", minNights: "Noches mínimas", code: "Código",
     bank: "Banco", account: "Cuenta", clabe: "CLABE", notes: "Notas", nameEs: "Nombre en español", nameEn: "Nombre en inglés", kind: "Se usa como", category: "Categoría", title: "Título", url: "Enlace", attendeeIds: "Asistentes", topics: "Temas", agreements: "Acuerdos",
     guestPax: "Huéspedes que asistieron", externalPax: "Visitantes que asistieron", revenue: "Venta real (MXN)", evidenceUrl: "Enlace a la foto",
   },
   hints: {
+    webText: "Si lo dejas vacío, se usa el nombre.", webLink: "Opcional. Si lo dejas vacío, abre la página de reservar.", discount: "Déjalo en 0 si no es un porcentaje, por ejemplo 2x1.",
     internalNotes: "No salen en la web.", internalTerms: "No salen en la web.", webItemId: "Esa ficha toma sus días y su hora de la agenda.", account: "Nunca escribas números de tarjeta.", guestPrice: "Escribe 0 si es gratis.", notes: "No escribas números de tarjeta.", topics: "Uno por renglón.", agreements: "Uno por renglón. Escribe quién lo hace.", calendarEventId: "Opcional. Una minuta también puede ir sola.",
   } as Record<string, string>,
   records: {
@@ -53,13 +54,14 @@ export type AgendaStrings = typeof es;
 const en: AgendaStrings = {
   fields: {
     name: "Name", description: "Description for the public", startTime: "Starts", endTime: "Ends", guestPrice: "Guest price (MXN)", externalPrice: "Visitor price (MXN)", talentId: "Talent", color: "Color in Results",
-    webItemId: "Item on the website", internalNotes: "Internal notes", typeId: "Event type", date: "Date", genreId: "Genre", warmUpId: "Warm up", themeId: "Theme", dresscodeId: "Dresscode", mediaUrl: "Link to photos or video",
+    webItemId: "Item on the website", ribbon: "Show in the ribbon", webText: "Ribbon text", webLink: "Ribbon link", showUntil: "Show when it ends", internalNotes: "Internal notes", typeId: "Event type", date: "Date", genreId: "Genre", warmUpId: "Warm up", themeId: "Theme", dresscodeId: "Dresscode", mediaUrl: "Link to photos or video",
     price: "Price (MXN)", days: "Days", validFrom: "Valid from", validTo: "Valid until", internalTerms: "Internal terms", active: "Active",
     categoryId: "Category", firstName: "First name", lastName: "Last name", phone: "Phone", email: "Email", stageName: "Stage name", country: "Country", instagram: "Instagram (link)", mixesUrl: "Link to mixes", statusId: "Status", tone: "Color", tags: "Tags", calendarEventId: "Calendar meeting", discount: "Discount (%)", minNights: "Minimum nights", code: "Code",
     bank: "Bank", account: "Account", clabe: "CLABE", notes: "Notes", nameEs: "Name in Spanish", nameEn: "Name in English", kind: "Used as", category: "Category", title: "Title", url: "Link", attendeeIds: "Attendees", topics: "Topics", agreements: "Agreements",
     guestPax: "Guests who came", externalPax: "Visitors who came", revenue: "Actual sales (MXN)", evidenceUrl: "Link to the photo",
   },
   hints: {
+    webText: "If empty, the name is used.", webLink: "Optional. If empty, it opens the booking page.", discount: "Leave 0 if it isn't a percentage, for example 2 for 1.",
     internalNotes: "Not shown on the website.", internalTerms: "Not shown on the website.", webItemId: "That item takes its days and time from the agenda.", account: "Never write card numbers.", guestPrice: "Write 0 if it's free.", notes: "Don't write card numbers.", topics: "One per line.", agreements: "One per line. Write who does it.", calendarEventId: "Optional. Minutes can also stand on their own.",
   },
   records: {

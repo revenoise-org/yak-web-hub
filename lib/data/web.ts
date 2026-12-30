@@ -5,6 +5,7 @@ import { seed } from "@/data/seed";
 import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from "@/lib/agenda/public";
 import { cancunNow } from "@/lib/agenda/week";
 import { publicPage, withNewBlocks } from "@/lib/web/content";
+import { publicRibbon, type PublicRibbon } from "@/lib/hub/ribbon";
 import { cloudbeds } from "@/lib/integrations";
 import type { Amenity } from "@/lib/web/house";
 import type { TableData } from "@/lib/web/table-form";
@@ -41,15 +42,17 @@ export interface SiteContent {
   /** Semana activa, sin nada interno. `null`: no hay o ya terminó. */
   agenda: PublicAgenda | null;
   promos: PublicPromo[];
+  /** Listón de promociones. `null`: apagado o sin promociones vigentes. */
+  ribbon: PublicRibbon | null;
 }
 
 /** Agenda y promos con solo lo público. */
 export async function readPublicAgenda() {
-  const [weeks, slots, activities, events, catalog, talents, promos, settings] = await Promise.all([
-    store.read("weeks"), store.read("slots"), store.read("activities"), store.read("events"), store.read("catalog"), store.read("talents"), store.read("promos"), store.read("agendaSettings"),
+  const [weeks, slots, activities, events, catalog, talents, promos, settings, promotions] = await Promise.all([
+    store.read("weeks"), store.read("slots"), store.read("activities"), store.read("events"), store.read("catalog"), store.read("talents"), store.read("promos"), store.read("agendaSettings"), store.read("promotions"),
   ]);
   const today = cancunNow().date;
-  return { agenda: publicAgenda({ weeks, slots, activities, events, catalog, talents, settings: settings[0] }, today), promos: publicPromos(promos, settings[0], today) };
+  return { agenda: publicAgenda({ weeks, slots, activities, events, catalog, talents, settings: settings[0] }, today), promos: publicPromos(promos, settings[0], today), ribbon: publicRibbon(promotions, settings[0], today) };
 }
 
 export async function composeContent(slug: string, pick: (record: WebRecord) => WebPage): Promise<SiteContent> {
@@ -81,4 +84,4 @@ export async function createTableReservation(data: TableData): Promise<void> {
 }
 
 /** Vuelve a preparar las páginas públicas después de un cambio. */
-export const refreshWeb = () => revalidatePath("/web/[lang]", "layout");
+export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); };

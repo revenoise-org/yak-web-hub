@@ -55,7 +55,7 @@ export function DuplicateWeek({ startsOn, lang, t: all }: { startsOn: string; la
 }
 
 /** Interruptor que guarda al momento. */
-export function PublicSwitch({ name, value, label }: { name: "showPrices" | "showStatus" | "showPromos"; value: boolean; label: string }) {
+export function PublicSwitch({ name, value, label }: { name: "showPrices" | "showStatus" | "showPromos" | "showRibbon"; value: boolean; label: string }) {
   const [pending, start] = useTransition();
   return <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" role="switch" checked={value} disabled={pending} onChange={(e) => { const next = e.target.checked; start(() => publicSettingAction(name, next)); }} className="size-5 accent-primary" />{label}</label>;
 }

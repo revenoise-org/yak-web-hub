@@ -13,11 +13,12 @@ import { webButton } from "./button";
 import { Consent, ConsentSettings } from "./consent";
 import { LangMenu } from "./lang-menu";
 import { MobileNav } from "./mobile-nav";
+import { PromoRibbon } from "./promo-ribbon";
 
 const NAV = ["rooms", "activities", "experiences", "restaurant", "gallery", "groups", "contact"] as const;
 
 /** Encabezado y pie. `base` es "" en la web y "/preview" en la vista previa. */
-export function WebFrame({ lang, slug, base = "", site, still, children }: { /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; site: Record<string, string>; children: React.ReactNode }) {
+export function WebFrame({ lang, slug, base = "", site, ribbon, still, children }: { /** Promociones del listón, arriba de todo. */ ribbon?: SiteContent["ribbon"]; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; site: Record<string, string>; children: React.ReactNode }) {
   const t = webStrings[lang];
   const root = `${base}/${lang}`;
   const nav = NAV.map((s) => ({ href: `${root}/${s}`, label: t.nav[s] }));
@@ -26,6 +27,7 @@ export function WebFrame({ lang, slug, base = "", site, still, children }: { /**
   return (
     <div className={cn("bg-espuma text-noche", !still && "fx")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-noche focus:p-3 focus:text-espuma">{t.skip}</a>
+      {ribbon && <PromoRibbon ribbon={ribbon} lang={lang} root={root} t={t} />}
       <header className="relative z-40 flex h-16 items-center gap-2 px-2 sm:px-6">
         <MobileNav items={[...nav, { href: `${root}/book`, label: t.nav.book }]} title={t.menu} closeLabel={t.close} />
         <Link href={root} className="mr-auto flex min-h-11 items-center px-2"><BrandLogo mark className="h-10" /></Link>
@@ -64,10 +66,10 @@ export function WebFrame({ lang, slug, base = "", site, still, children }: { /**
 export function WebPageView({ lang, page, content, preview = false, edit }: { lang: WebLang; page: WebPage; content: SiteContent; preview?: boolean; /** En el editor: nombre de cada bloque, para los que no tienen nada que mostrar. */ edit?: Partial<Record<BlockType, string>> }) {
   const base = preview ? "/preview" : "";
   const ctx: BlockContext = { lang, root: `${base}/${lang}`, content, preview, edit: !!edit };
-  const bar = <BookingBar action={`${ctx.root}/book`} t={webStrings[lang].booking} />;
+  const bar = <BookingBar action={`${ctx.root}/book`} lang={lang} t={webStrings[lang].booking} />;
   const leads = ["hero", "page_title"].includes(page.blocks[0]?.type);
   return (
-    <WebFrame lang={lang} slug={page.slug} base={base} site={content.site} still={!!edit}>
+    <WebFrame lang={lang} slug={page.slug} base={base} site={content.site} ribbon={content.ribbon} still={!!edit}>
       {/* La barra va dentro de main para quedarse fija durante toda la página. */}
       <main id="main" tabIndex={-1} className="outline-none">
         {!leads && bar}

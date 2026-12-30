@@ -1,4 +1,5 @@
 import "server-only";
+import { ribbonSettings } from "@/lib/hub/ribbon";
 import { homeSample } from "@/data/seed/home";
 import { cancunNow } from "@/lib/agenda/week";
 import { cloudbeds, ga4, isSample, metricool } from "@/lib/integrations";
@@ -70,7 +71,7 @@ export async function getRooms(q: { r?: string; from?: string; to?: string } = {
 }
 export async function getPromotions() {
   const viewer = await authorize("operations", "view");
-  return { sample: isSample("cloudbeds"), today: cancunNow().date, promotions: await cloudbeds.promotions(), manual: await store.read("promotions"), can: { create: can(viewer, "operations", "create"), edit: can(viewer, "operations", "edit"), delete: can(viewer, "operations", "delete") } };
+  return { sample: isSample("cloudbeds"), today: cancunNow().date, promotions: await cloudbeds.promotions(), manual: await store.read("promotions"), ribbon: ribbonSettings((await store.read("agendaSettings"))[0]), can: { create: can(viewer, "operations", "create"), edit: can(viewer, "operations", "edit"), delete: can(viewer, "operations", "delete") } };
 }
 /** 14 noches. Las fechas pasadas empiezan hoy. */
 export async function getAvailability(from?: string) {

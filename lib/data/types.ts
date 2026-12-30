@@ -40,7 +40,7 @@ export interface Slot extends Timestamps {
 }
 export type ActivityColor = "laguna" | "arena" | "atardecer" | "agua" | "noche";
 /** Lo que ve el público de la agenda. Es un solo registro. */
-export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean }
+export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche" }
 export interface SlotResult { slotId: Id; guestPax: number; externalPax: number; revenue: number; evidenceUrl?: string }
 export interface Activity { id: Id; name: Localized; description: Localized; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; color: ActivityColor; /** Ficha de la web que toma de aquí sus días y su hora. */ webItemId?: string; internalNotes?: string }
 export interface NightEvent { id: Id; date?: string; typeId: Id; name: string; genreId?: Id; talentId?: Id; warmUpId?: Id; themeId?: Id; dresscodeId?: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; description: Localized; mediaUrl?: string; webItemId?: string; internalNotes?: string }
@@ -102,7 +102,9 @@ export interface UsefulLink { id: Id; categoryId: Id; title: string; url: string
 /** Opción de una lista configurable (lib/hub/lists.ts). */
 export interface ListItem { id: Id; list: SimpleList; name: Record<HubLang, string>; tone?: ListTone }
 /** Promoción escrita a mano. Las de Cloudbeds no se guardan aquí. */
-export interface ManualPromotion { id: Id; name: string; discount: number; minNights: number; validFrom: string; validTo: string; code?: string; active: boolean; internalNotes?: string }
+export interface ManualPromotion { id: Id; name: string; discount: number; minNights: number; validFrom: string; validTo: string; code?: string; active: boolean; internalNotes?: string;
+  /** Sale en el listón de la web con este texto, en 7 idiomas. */
+  ribbon?: boolean; webText?: Localized; webLink?: string; showUntil?: boolean }
 
 // Sistema
 export type Provider = "cloudbeds" | "metricool" | "ga4" | "claude" | "google_calendar";

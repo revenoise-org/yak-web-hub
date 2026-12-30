@@ -148,9 +148,13 @@
 
 /* Carrusel de tarjetas (Swiper) con los colores de la marca. */
 .card-carousel .swiper { padding-block: 1.5rem 2.5rem; }
-.card-carousel .swiper-pagination-bullet { width: 0.625rem; height: 0.625rem; background: currentColor; opacity: 0.45; }
-.card-carousel .swiper-pagination-bullet-active { background: #f07d5e; opacity: 1; }
-.card-carousel .swiper-pagination-lock, .card-carousel .swiper-button-lock { display: none; }
+/* Con profundidad: la del frente a todo color, las demás apagadas, y su foto llena el fondo de la sección. */
+.card-depth .swiper-slide { filter: brightness(0.62) saturate(0.8); transition: filter 450ms ease; }
+.card-depth .swiper-slide-active, .card-depth .swiper-slide:hover { filter: none; }
+.card-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.card-backdrop::after { content: ""; position: absolute; inset: 0; background: rgb(61 44 94 / 0.72); }
+.card-backdrop > div { position: absolute; inset: -2rem; opacity: 0; filter: blur(14px); transition: opacity 700ms ease; }
+.card-backdrop > div[data-on] { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

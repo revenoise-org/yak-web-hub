@@ -24,3 +24,17 @@ export function addDays(date: string, days: number): string {
 export function todayInCancun(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cancun", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+/** Mismo día de otro mes; si ese mes es más corto, su último día. */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + months, 0));
+  return `${last.toISOString().slice(0, 8)}${String(Math.min(d, last.getUTCDate())).padStart(2, "0")}`;
+}
+
+/** Días de un mes en semanas que empiezan en lunes; `null` son los huecos antes del día 1. */
+export function monthGrid(first: string): (string | null)[] {
+  const start = new Date(`${first}T00:00:00Z`);
+  const days = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+  return [...Array<null>((start.getUTCDay() + 6) % 7).fill(null), ...Array.from({ length: days }, (_, i) => addDays(first, i))];
+}

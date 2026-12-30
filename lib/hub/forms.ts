@@ -37,7 +37,7 @@ export const forms = {
   link_category: listItem, contact_status: listItem,
   minute: [f("calendarEventId", "select", { from: "calendar" }), f("title", "text", must), f("date", "date", must), f("startTime", "time", must), f("attendeeIds", "people", { from: "people" }), f("topics", "lines"), f("notes", "long"), f("agreements", "lines")],
   link: [f("title", "text", must), f("url", "url", must), f("categoryId", "select", { from: "linkCategories", ...must }), f("tags", "tags", { from: "tags" })],
-  promotion: [f("name", "text", must), f("discount", "percent", must), f("minNights", "count"), f("validFrom", "date", must), f("validTo", "date", must), f("code", "text"), f("active", "check"), notes],
+  promotion: [f("name", "text", must), f("discount", "percent"), f("minNights", "count"), f("validFrom", "date", must), f("validTo", "date", must), f("code", "text"), f("active", "check"), f("ribbon", "check"), f("webText", "localized"), f("webLink", "url"), f("showUntil", "check"), notes],
 } satisfies Record<string, FieldDef[]>;
 export type FormId = keyof typeof forms;
 export const isFormId = (v: unknown): v is FormId => typeof v === "string" && Object.hasOwn(forms, v);

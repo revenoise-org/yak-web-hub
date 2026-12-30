@@ -1,3 +1,4 @@
+import { seedText } from "./web/pages";
 import type { BrandFile, ListItem, ManualPromotion, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
 
 /** Ejemplos inventados, salvo los enlaces públicos de Yak. */
@@ -10,6 +11,7 @@ export const lists: ListItem[] = [
   { id: "cs-inactive", list: "contact_status", name: { es: "Inactivo", en: "Inactive" }, tone: "outline" },
 ];
 export const promotions: ManualPromotion[] = [
+  { id: "mp-direct", name: "Listón: reserva directa", discount: 0, minNights: 1, validFrom: "2026-01-01", validTo: "2027-12-31", active: true, ribbon: true, webText: seedText("home.direct.title") },
   { id: "mp-1", name: "Semana de estudiantes", discount: 12, minNights: 2, validFrom: "2027-02-01", validTo: "2027-02-28", code: "ESTUDIA", active: true, internalNotes: "Pedir credencial al llegar." },
 ];
 export const links: UsefulLink[] = [

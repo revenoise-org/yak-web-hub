@@ -1,10 +1,13 @@
-import type { WebLang, WebPage } from "@/lib/data/types";
+import type { WebItem, WebLang, WebPage } from "@/lib/data/types";
 import type { SiteContent } from "@/lib/data/web";
 import { addDays } from "./booking";
 import { ADDRESS, SITE_URL } from "./config";
 import { pagePath } from "./content";
 import { WEB_LANGS } from "./langs";
+import { webStrings } from "@/lib/i18n/web";
+import { isRoomFeature } from "./house";
 import { pickText } from "./localized";
+import { ROOMS_PAGE, roomPath, roomsOf } from "./rooms";
 
 export const absolute = (lang: WebLang, slug: string) => `${SITE_URL}/${lang}${pagePath(slug)}`;
 
@@ -37,11 +40,22 @@ export function structuredData(page: WebPage, content: SiteContent, lang: WebLan
       });
     }
     if (block.type === "rooms_list") for (const r of block.items ?? []) {
-      out.push({ "@context": "https://schema.org", "@type": "HotelRoom", name: pickText(r.texts.name, lang), description: pickText(r.texts.text, lang), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } });
+      out.push({ "@context": "https://schema.org", "@type": "HotelRoom", url: absolute(lang, roomPath(r, roomsOf(content))), name: pickText(r.texts.name, lang), description: pickText(r.texts.text, lang), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } });
     }
     if (block.type === "faq" && block.items?.length) {
       out.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: block.items.map((i) => ({ "@type": "Question", name: pickText(i.texts.question, lang), acceptedAnswer: { "@type": "Answer", text: pickText(i.texts.answer, lang) } })) });
     }
   }
   return out;
+}
+
+/** Datos de la página de una habitación: el cuarto y su ruta dentro del sitio. */
+export function roomData(item: WebItem, content: SiteContent, lang: WebLang): object[] {
+  const t = webStrings[lang], name = pickText(item.texts.name, lang), url = absolute(lang, roomPath(item, roomsOf(content)));
+  const images = [item.mediaId, ...(item.mediaIds ?? [])].flatMap((id) => (id && content.media[id] ? [new URL(content.media[id].url, SITE_URL).href] : []));
+  return [
+    { "@context": "https://schema.org", "@type": "HotelRoom", name, description: pickText(item.texts.text, lang), url, ...(images.length && { image: images }),
+      amenityFeature: (item.features ?? []).filter(isRoomFeature).map((f) => ({ "@type": "LocationFeatureSpecification", name: t.rooms.features[f], value: true })), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [[t.nav.home, absolute(lang, "home")], [t.nav.rooms, absolute(lang, ROOMS_PAGE)], [name, url]].map(([n, item], i) => ({ "@type": "ListItem", position: i + 1, name: n, item })) },
+  ];
 }

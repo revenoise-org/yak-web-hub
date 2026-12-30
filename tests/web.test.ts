@@ -7,9 +7,11 @@ import { routeRequest } from "@/lib/routing";
 import { publicPage } from "@/lib/web/content";
 import { blockDefs } from "@/lib/web/blocks";
 import { detectLang, isBot, WEB_LANGS } from "@/lib/web/langs";
-import { bookingRange, bookingUrl } from "@/lib/web/booking";
+import { addMonths, bookingRange, bookingUrl, monthGrid } from "@/lib/web/booking";
+import { publicRibbon } from "@/lib/hub/ribbon";
+import { findRoom, roomPath, roomsOf } from "@/lib/web/rooms";
 import { pickText } from "@/lib/web/localized";
-import type { Localized, WebBlock, WebPage } from "@/lib/data/types";
+import type { AgendaSettings, Localized, ManualPromotion, WebBlock, WebPage } from "@/lib/data/types";
 
 describe("idioma de quien visita", () => {
   test.each([
@@ -137,5 +139,50 @@ describe("fotos de la web", () => {
   });
   test("todas las actividades y habitaciones tienen foto", () => {
     for (const i of [...items("activities"), ...items("rooms")]) expect(i.mediaId, i.id).toBeTruthy();
+  });
+});
+
+describe("calendario", () => {
+  test("cambia de mes sin saltarse los cortos", () => {
+    expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2026-12-01", 1)).toBe("2027-01-01");
+    expect(addMonths("2027-01-15", -1)).toBe("2026-12-15");
+  });
+  test("las semanas empiezan en lunes y el mes sale completo", () => {
+    const feb = monthGrid("2027-02-01"), may = monthGrid("2027-05-01");
+    expect([feb[0], feb.length]).toEqual(["2027-02-01", 28]);
+    expect([may.filter((d) => !d).length, may.at(-1)]).toEqual([5, "2027-05-31"]);
+  });
+});
+
+describe("página de cada habitación", () => {
+  const rooms = seedPages.find((p) => p.slug === "rooms")!.blocks;
+  test("cada una tiene su dirección y se encuentra por ella", () => {
+    const content = { lists: { rooms } }, list = roomsOf(content), paths = list.map((r) => roomPath(r, list));
+    expect(paths).toContain("rooms/lagoon-suite");
+    expect(new Set(paths).size).toBe(list.length);
+    list.forEach((r, i) => expect(findRoom(content, paths[i])?.id).toBe(r.id));
+    for (const bad of ["rooms", "rooms/nada", "rooms/lagoon-suite/x", "tours/lagoon-suite"]) expect(findRoom(content, bad), bad).toBeUndefined();
+  });
+  test("dos con el mismo nombre no se pisan", () => {
+    const block = rooms.find((b) => b.type === "rooms_list")!, first = block.items![0], content = { lists: { rooms: [{ ...block, items: [first, { ...first, id: "copia" }] }] } };
+    const list = roomsOf(content);
+    expect(findRoom(content, roomPath(list[1], list))?.id).toBe("copia");
+  });
+});
+
+describe("listón de promociones", () => {
+  const settings: AgendaSettings = { id: "public", showPrices: true, showStatus: false, showPromos: true };
+  const promo = (over: Partial<ManualPromotion> = {}): ManualPromotion => ({ id: "p", name: "Dos noches", discount: 10, minNights: 2, validFrom: "2027-01-01", validTo: "2027-01-31", active: true, ribbon: true, internalNotes: "secreto", ...over });
+  test("solo salen las marcadas, activas y vigentes, sin notas internas", () => {
+    const out = publicRibbon([promo(), promo({ id: "a", ribbon: false }), promo({ id: "b", active: false }), promo({ id: "c", validTo: "2027-01-09" }), promo({ id: "d", validFrom: "2027-01-11" })], settings, "2027-01-10")!;
+    expect(out.promos.map((p) => p.id)).toEqual(["p"]);
+    expect(out.promos[0].text.values.es).toBe("Dos noches");
+    expect(JSON.stringify(out)).not.toContain("secreto");
+  });
+  test("apagado o sin promociones no sale", () => {
+    expect(publicRibbon([promo()], { ...settings, showRibbon: false }, "2027-01-10")).toBeNull();
+    expect(publicRibbon([promo()], settings, "2027-02-01")).toBeNull();
   });
 });

@@ -65,17 +65,19 @@
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
 | `parseMark` · `data-edit` | Qué texto o foto se eligió en la página. Todo campo nuevo de un bloque lleva `mark()` | `lib/web/marks.ts` · `components/web/blocks.tsx` |
 | Efectos `fx-*` | Movimiento al bajar (`fx-rise`, `fx-drift`, `fx-zoom`) y al abrir preguntas (`fx-faq`); se apaga con "reducir movimiento" | `app/globals.css` |
-| `CardCarousel` | Carrusel con profundidad (Swiper). No avanza solo, por brandbook | `components/ui/card-carousel.tsx` |
-| `Rail` | Una fila que avanza con dedo, teclado o flechas | `components/web/rail.tsx` |
-| `RoomsBrowser` | Habitaciones privadas o compartidas, con galería y fechas | `components/web/rooms.tsx` |
-| `SubBrand` · `amenityIcons` · `featureIcons` | Sellos de submarcas e íconos de servicios | `components/web/icons.tsx` |
+| `CardCarousel` | Fila sin fin con flechas a los lados (Swiper); con `depth`, la del centro va al frente y su foto llena el fondo. No avanza sola, por brandbook | `components/ui/card-carousel.tsx` |
+| `DatePicker` | Calendario con el diseño de la web | `components/web/date-picker.tsx` |
+| `PromoRibbon` · `publicRibbon` · `RibbonSettings` | Listón de promociones de la web, qué sale en él y sus ajustes en el Hub | `components/web/promo-ribbon.tsx` · `lib/hub/ribbon.ts` · `components/hub/ribbon-settings.tsx` |
+| `RoomsBrowser` · `RoomTile` · `RoomPageView` | Habitaciones privadas o compartidas, y la página propia de cada una | `components/web/rooms.tsx` · `components/web/room-page.tsx` |
+| `roomPath` · `findRoom` · `roomData` | Dirección de cada habitación y sus datos para buscadores | `lib/web/rooms.ts` · `lib/web/seo.ts` |
+| `SubBrand` · `amenityIcons` · `featureIcons` | Stickers de submarcas (van encima, sin ocupar renglón) e íconos de servicios | `components/web/icons.tsx` |
 | `AMENITIES` · `ROOM_FEATURES` | Qué hay en la casa y en cada cuarto; los servicios llegan por `cloudbeds.amenities()` | `lib/web/house.ts` |
 | `BacalarMap` · `map-data` | Mapa propio con datos de OpenStreetMap; su crédito debe verse siempre | `components/web/bacalar-map.tsx` · `lib/web/map-data.ts` |
 | `MEDIA_RULES` · `mediaTopic` | Límites de fotos y videos, y nombres numerados para buscadores | `lib/web/media-rules.ts` |
 | `shadow-yak` | Sombra del brandbook | `app/globals.css` |
 | Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `data/seed/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
-| `BookingBar` · `StayFields` · `ContinueBooking` | Barra de reserva, sus fechas y marcador del motor de Cloudbeds | `components/web/` |
+| `BookingBar` · `RoomBooking` · `ContinueBooking` | Barra de reserva, sus fechas y marcador del motor de Cloudbeds | `components/web/` |
 | `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
 | `openPage` | Primera línea de cada pantalla del Hub: sesión, idioma y permiso | `components/hub/open-page.tsx` |

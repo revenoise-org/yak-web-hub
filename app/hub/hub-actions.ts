@@ -1,5 +1,6 @@
 "use server";
 
+import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, reorderSlot, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
@@ -24,10 +25,11 @@ export const deleteSlotAction = async (id: string) => then(deleteSlot(String(id)
 export const reorderSlotAction = async (id: string, to: number) => then(reorderSlot(String(id), to));
 export const publishWeekAction = async (startsOn: string) => then(publishWeek(startsOn));
 export const duplicateWeekAction = async (from: string, to: string, replace: boolean) => then(duplicateWeek(from, to, replace === true));
-export async function publicSettingAction(key: "showPrices" | "showStatus" | "showPromos", value: boolean) {
-  if (!["showPrices", "showStatus", "showPromos"].includes(key)) return;
+export async function publicSettingAction(key: "showPrices" | "showStatus" | "showPromos" | "showRibbon", value: boolean) {
+  if (!["showPrices", "showStatus", "showPromos", "showRibbon"].includes(key)) return;
   await then(savePublicSettings({ [key]: value === true }));
 }
+export const ribbonToneAction = async (tone: string) => { if (isRibbonTone(tone)) await then(savePublicSettings({ ribbonTone: tone })); };
 
 export const saveGoalsAction = async (startsOn: string, goals: unknown, alsoWeeks?: number) => then(saveGoals(startsOn, goals, alsoWeeks));
 export const deleteGoalsAction = async (startsOn: string) => then(deleteGoals(startsOn));

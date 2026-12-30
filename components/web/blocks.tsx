@@ -10,13 +10,13 @@ import { pickText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
 import { CardCarousel } from "@/components/ui/card-carousel";
 import { isRoomFeature } from "@/lib/web/house";
+import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { MAIN_ROADS, STREETS, WATER } from "@/lib/web/map-data";
 import { webButton } from "./button";
 import { BacalarMap } from "./bacalar-map";
 import { ContinueBooking } from "./continue-booking";
-import { amenityIcons, SubBrand, type Sub } from "./icons";
+import { amenityIcons, SubBrand } from "./icons";
 import { Picture } from "./media";
-import { Rail } from "./rail";
 import { RoomsBrowser, type RoomCard } from "./rooms";
 import { TableForm } from "./table-form";
 
@@ -56,8 +56,7 @@ function Hero({ block, ctx }: Props) {
     <section className="fx-hero relative flex min-h-[max(22rem,calc(100svh-20rem))] items-end overflow-clip bg-laguna sm:min-h-[max(26rem,calc(100svh-15rem))]">
       <Picture {...mark(ctx, block, "image")} file={image} scene={block.scene} sizes="100vw" priority className="absolute inset-0" />
       {video && <video src={video.url} poster={image?.url} autoPlay muted loop playsInline aria-hidden className="absolute inset-0 size-full object-cover motion-reduce:hidden" />}
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-laguna from-10% via-laguna/85 via-50% to-transparent to-90%" />
-      <div className={cn(wrap, "fx-hero-text pointer-events-none relative pt-40 pb-10 *:pointer-events-auto sm:pb-16")}>
+      <div className={cn(wrap, "fx-hero-text pointer-events-none relative pt-40 pb-10 text-espuma [text-shadow:0_2px_4px_rgb(61_44_94/0.6),0_2px_26px_rgb(61_44_94/0.9)] *:pointer-events-auto sm:pb-16")}>
         <h1 className="max-w-4xl text-5xl leading-none sm:text-7xl lg:text-8xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h1>
         <p className="mt-4 max-w-xl text-lg font-medium text-pretty sm:text-xl" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
       </div>
@@ -91,12 +90,12 @@ function Direct({ block, ctx }: Props) {
 
 const itemsOf = (blocks: WebBlock[]) => blocks.flatMap((b) => (b.type.endsWith("_list") ? (b.items ?? []) : []));
 
-/** Título, texto y botón de una sección de Inicio, con el sello de su submarca. */
-function Heading({ block, ctx, sub, href }: Props & { sub: Sub; href?: string }) {
+/** Título, texto y botón de una sección de Inicio. */
+function Heading({ block, ctx, href }: Props & { href?: string }) {
   const { lang } = ctx;
   return (
     <div className="flex flex-wrap items-end justify-between gap-6">
-      <div className="max-w-2xl"><SubBrand name={sub} /><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
+      <div className="max-w-2xl"><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
       {href && <Link href={href} className={webButton("line", "border-current text-current")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link>}
     </div>
   );
@@ -106,18 +105,17 @@ function ActivitiesPreview({ block, ctx }: Props) {
   const { lang, root, content } = ctx;
   const t = webStrings[lang].rooms;
   return (
-    <section className={cn(section, "overflow-clip")}>
-      <div className={cn(wrap, "fx-rise")}><Heading block={block} ctx={ctx} sub="days" href={`${root}/activities`} /></div>
-      <Rail label={say(block, "title", lang)} previous={t.previous} next={t.next} className="mt-6 scroll-px-4 gap-7 px-4 pt-5 pb-12 sm:scroll-px-8 sm:px-8 xl:scroll-px-[calc((100vw-68rem)/2)] xl:px-[calc((100vw-68rem)/2)]">
-        {itemsOf(content.lists.activities).map((item, i) => (
-          <li key={item.id} className={cn("w-[min(17rem,76vw)] rounded-[22px] bg-espuma p-2.5 pb-5 shadow-yak", tilt(i))}>
+    <section className={cn(section, "relative overflow-x-clip")}>
+      <SubBrand name="days" />
+      <div className={cn(wrap, "fx-rise")}><Heading block={block} ctx={ctx} href={`${root}/activities`} /></div>
+      <div className="mt-6"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(17rem,72vw)]"
+        slides={itemsOf(content.lists.activities).map((item, i) => ({ id: item.id, content: (
+          <article className={cn("h-full rounded-[22px] bg-espuma p-2.5 pb-5 shadow-yak", tilt(i))}>
             <Picture file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="17rem" className="aspect-[4/5] rounded-[14px]" />
             <div className="px-2"><h3 className="mt-4 text-2xl leading-tight">{say(item, "name", lang)}</h3>
               <p className="mt-1"><Schedule item={item} ctx={ctx} /></p>
               <p className="mt-1 text-pretty">{say(item, "text", lang)}</p></div>
-          </li>
-        ))}
-      </Rail>
+          </article>) }))} /></div>
     </section>
   );
 }
@@ -137,29 +135,31 @@ function TourButton({ item, ctx, block, className }: { item: WebItem; ctx: Block
 function ToursPreview({ block, ctx }: Props) {
   const { lang, root, content } = ctx;
   const t = webStrings[lang].rooms;
-  const slides = itemsOf(content.lists.experiences).map((item) => ({ id: item.id, content: (
+  const photo = (item: WebItem) => (item.mediaId ? content.media[item.mediaId] : undefined);
+  const slides = itemsOf(content.lists.experiences).map((item) => ({ id: item.id, backdrop: <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="fx-still size-full" />, content: (
     <article className="flex h-full flex-col rounded-[22px] bg-espuma p-2.5 pb-5 text-noche shadow-yak">
-      <Picture file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="20rem" className="aspect-square rounded-[14px]" />
+      <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="aspect-square rounded-[14px]" />
       <div className="flex flex-1 flex-col items-start px-2"><h3 className="mt-4 text-2xl">{say(item, "name", lang)}</h3>
         <p className="mt-1 mb-3 flex-1 text-pretty">{say(item, "text", lang)}</p>
         <TourPrice item={item} lang={lang} />
         <TourButton item={item} ctx={ctx} className={webButton("primary", "mt-4 w-full px-4 tracking-[0.06em]")} /></div>
     </article>) }));
   return (
-    <section className={cn(section, "overflow-clip bg-noche text-espuma")}>
-      <div className={wrap}><Heading block={block} ctx={ctx} sub="tours" href={`${root}/experiences`} /></div>
-      <div className="mt-6"><CardCarousel slides={slides} label={say(block, "title", lang)} previous={t.previous} next={t.next} /></div>
+    <section className={cn(section, "relative overflow-x-clip bg-noche text-espuma")}>
+      <SubBrand name="tours" />
+      <div className={cn(wrap, "relative z-[1]")}><Heading block={block} ctx={ctx} href={`${root}/experiences`} /></div>
+      <div className="mt-6"><CardCarousel depth gap={36} slides={slides} slideClass="!w-[min(20rem,74vw)]" label={say(block, "title", lang)} previous={t.previous} next={t.next} /></div>
     </section>
   );
 }
 
-const cloudbedsUrl = (content: SiteContent, lang: WebLang) => (content.site.booking ?? "").replace("/es/", `/${lang}/`);
+export const cloudbedsUrl = (content: SiteContent, lang: WebLang) => (content.site.booking ?? "").replace("/es/", `/${lang}/`);
 
 /** Fichas de habitación listas para el navegador. `block`: el bloque que se edita, si es su propia página. */
-const roomCards = (items: WebItem[], ctx: BlockContext, block?: WebBlock): RoomCard[] => items.map((item) => {
+export const roomCards = (items: WebItem[], ctx: BlockContext, block?: WebBlock): RoomCard[] => items.map((item) => {
   const at = (key: string) => (block ? mark(ctx, block, key, item) : {});
   return {
-    id: item.id, name: say(item, "name", ctx.lang), text: say(item, "text", ctx.lang), kind: item.roomKind ?? "private", features: (item.features ?? []).filter(isRoomFeature), scene: item.scene,
+    id: item.id, href: `${ctx.root}/${roomPath(item, roomsOf(ctx.content))}`, name: say(item, "name", ctx.lang), text: say(item, "text", ctx.lang), kind: item.roomKind ?? "private", features: (item.features ?? []).filter(isRoomFeature), scene: item.scene,
     photos: [item.mediaId, ...(item.mediaIds ?? [])].flatMap((id) => (id && ctx.content.media[id]) || []), marks: { image: at("image"), name: at("name"), text: at("text") },
   };
 });
@@ -168,10 +168,11 @@ function RoomsPreview({ block, ctx }: Props) {
   const { lang, root, content } = ctx;
   const t = webStrings[lang];
   return (
-    <section className={section}>
+    <section className={cn(section, "relative")}>
+      <SubBrand name="rooms" />
       <div className={wrap}>
-        <Heading block={block} ctx={ctx} sub="rooms" href={`${root}/rooms`} />
-        <div className="mt-10 rounded-[22px] bg-agua px-3 py-8 sm:p-10"><RoomsBrowser rooms={roomCards(itemsOf(content.lists.rooms), ctx)} t={t.rooms} booking={t.booking} url={cloudbedsUrl(content, lang)} closeLabel={t.close} /></div>
+        <Heading block={block} ctx={ctx} href={`${root}/rooms`} />
+        <div className="mt-10 rounded-[22px] bg-agua px-3 py-8 sm:p-10"><RoomsBrowser rooms={roomCards(itemsOf(content.lists.rooms), ctx)} t={t.rooms} /></div>
       </div>
     </section>
   );
@@ -180,16 +181,14 @@ function RoomsPreview({ block, ctx }: Props) {
 /** Lo que hay en la casa. La lista viene de Cloudbeds. */
 function Amenities({ block, ctx }: Props) {
   const { lang, content } = ctx;
-  const names = webStrings[lang].amenities;
+  const { amenities: names, rooms: t } = webStrings[lang];
   return (
-    <section className={cn(section, "bg-agua")}>
+    <section className={cn(section, "overflow-x-clip bg-agua")}>
       <div className={cn(wrap, "text-center")}>
         <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
-        <ul className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">
-          {content.amenities.map((a, i) => { const Icon = amenityIcons[a]; return (
-            <li key={a} className={cn("flex min-h-36 flex-col max-sm:last:odd:col-span-2 items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 shadow-yak", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-sm font-bold text-balance uppercase sm:text-base">{names[a]}</span></li>); })}
-        </ul>
       </div>
+      <div className="mt-6"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.amenities.map((a, i) => { const Icon = amenityIcons[a]; return { id: a, content: (
+        <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-yak", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{names[a]}</span></div>) }; })} /></div>
     </section>
   );
 }
@@ -198,12 +197,13 @@ function Amenities({ block, ctx }: Props) {
 function Lagoon({ block, ctx }: Props) {
   const { lang, content } = ctx;
   return (
-    <section className="fx-zoom">
+    <section className="fx-zoom relative">
+      <SubBrand name="dock" />
       <div className="fx-zoom-view relative min-h-[34rem] overflow-clip">
         <div className="fx-zoom-photo absolute inset-0"><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="100vw" className="fx-still !absolute inset-0" /></div>
         <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-noche/50 to-transparent to-50%" />
         <div className={cn(wrap, "pointer-events-none relative pt-28 text-espuma [text-shadow:0_1px_14px_rgb(61_44_94/0.75)] *:pointer-events-auto sm:pt-32")}>
-          <SubBrand name="dock" /><h2 className="max-w-4xl text-5xl leading-none sm:text-7xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-5 max-w-2xl text-xl font-medium text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
+          <h2 className="max-w-4xl text-5xl leading-none sm:text-7xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-5 max-w-2xl text-xl font-medium text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
         </div>
       </div>
     </section>
@@ -294,11 +294,9 @@ function ActivitiesList({ block, ctx }: Props) {
 }
 
 function RoomsList({ block, ctx }: Props) {
-  const { lang, content } = ctx;
-  const t = webStrings[lang];
   return (
     <section className={section}>
-      <div className={wrap}><RoomsBrowser rooms={roomCards(block.items ?? [], ctx, block)} t={t.rooms} booking={t.booking} url={cloudbedsUrl(content, lang)} closeLabel={t.close} all={ctx.edit} level="h2" /></div>
+      <div className={wrap}><RoomsBrowser rooms={roomCards(block.items ?? [], ctx, block)} t={webStrings[ctx.lang].rooms} all={ctx.edit} level="h2" /></div>
     </section>
   );
 }
@@ -385,9 +383,9 @@ function Promos({ block, ctx }: Props) {
   const t = webStrings[lang];
   return (
     <section className="bg-arena">
-      <div className={cn(wrap, "py-12")}>
-        <SubBrand name="bar" /><h2 className="text-3xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
-        <ul className="mt-5 divide-y divide-noche/25">
+      <div className={cn(wrap, "relative py-12")}>
+        <SubBrand name="bar" className="top-3 translate-y-0" /><h2 className="pr-24 text-3xl sm:pr-32" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
+        <ul className="mt-10 divide-y divide-noche/25">
           {content.promos.map((p) => (
             <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-8 py-3">
               <div><h3 className="text-xl">{pickText(p.name, lang)}</h3><p>{pickText(p.description, lang)}</p>
@@ -408,9 +406,9 @@ function MenuBlock({ block, ctx }: Props) {
   return (
     <section className={section}>
       <div className={cn(wrap, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
-        <Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-yak" />
+        <div className="relative"><SubBrand name="kitchen" className="right-3 text-[0.6rem] sm:-right-5 sm:text-sm" /><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-yak" /></div>
         <div>
-          <SubBrand name="kitchen" /><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
+          <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
           {!!block.items?.length && <ul className="mt-6 divide-y divide-noche/20">{block.items.map((item) => (
             <li key={item.id} className="flex items-baseline justify-between gap-6 py-3"><div><h3 className="text-lg" {...mark(ctx, block, "name", item)}>{say(item, "name", lang)}</h3><p {...mark(ctx, block, "text", item)}>{say(item, "text", lang)}</p></div>{item.price !== undefined && <p className="font-bold">{money(item.price, lang)}</p>}</li>
           ))}</ul>}

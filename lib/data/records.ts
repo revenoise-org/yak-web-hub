@@ -24,7 +24,7 @@ const places: Partial<Record<FormId, { collection: "activities" | "events" | "ca
   promo: { collection: "promos", section: "agenda_promos", web: true },
   contact: { collection: "contacts", section: "contacts", web: true }, category: { collection: "categories", section: "contacts" },
   link: { collection: "links", section: "links" }, minute: { collection: "meetings", section: "minutes" },
-  link_category: { collection: "lists", section: "links" }, contact_status: { collection: "lists", section: "contacts" }, promotion: { collection: "promotions", section: "operations" },
+  link_category: { collection: "lists", section: "links" }, contact_status: { collection: "lists", section: "contacts" }, promotion: { collection: "promotions", section: "operations", web: true },
 };
 type Row = { id: Id };
 // Cada colección tiene su tipo; aquí solo se usa el id y los campos que ya revisó readForm.

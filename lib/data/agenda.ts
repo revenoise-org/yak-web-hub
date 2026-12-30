@@ -1,4 +1,5 @@
 import "server-only";
+import { isRibbonTone } from "@/lib/hub/ribbon";
 import { randomUUID } from "node:crypto";
 import { goalProgress, type Range, type Session } from "@/lib/agenda/results";
 import { cancunNow, copyWeek, daySlots, hasStarted, inScope, isMonday, moveSlot, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
@@ -175,11 +176,15 @@ export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "i
     await authorize("agenda_promos", "edit");
     await store.update("agendaSettings", ([s]) => [{ ...s, showPromos: change.showPromos === true }]);
   }
+  if ("showRibbon" in change || "ribbonTone" in change) {
+    await authorize("operations", "edit");
+    await store.update("agendaSettings", ([s]) => [{ ...s, ...("showRibbon" in change && { showRibbon: change.showRibbon === true }), ...(isRibbonTone(change.ribbonTone) && { ribbonTone: change.ribbonTone }) }]);
+  }
   if ("showPrices" in change || "showStatus" in change) {
     await manage();
     await store.update("agendaSettings", ([s]) => [{ ...s, showPrices: change.showPrices ?? s.showPrices, showStatus: change.showStatus ?? s.showStatus }]);
   }
-  await audit((await requireViewer()).user.id, "section_changed", "agenda_week");
+  await audit((await requireViewer()).user.id, "section_changed", "showRibbon" in change || "ribbonTone" in change ? "operations" : "agenda_week");
   refreshWeb();
 }
 
