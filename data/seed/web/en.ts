@@ -32,6 +32,7 @@ const en = {
   "faq.wifi.q": "Is there WiFi to work?", "faq.wifi.a": "Yes. For heavy video calls, the speed can vary with how busy the day is.",
   "faq.visit.q": "Can I come if I'm not staying?", "faq.visit.a": "Yes. The bar, the restaurant and some events are open to everyone. Ask us about the day pass and dock access.",
   "activities.title": "Activities", "activities.text": "Workshops, music and movement by the lagoon. Many are free or low cost.",
+  "agenda.title": "This week", "agenda.text": "What's on each day, Monday to Sunday.",
   "act.talent.n": "Talent Night", "act.talent.t": "Take the mic or cheer for the travelers who do.",
   "act.mixology.n": "Mixology Class", "act.mixology.t": "Learn to make cocktails with our bar team.",
   "act.party.n": "Party Night", "act.party.t": "DJ, new friends and good energy.",

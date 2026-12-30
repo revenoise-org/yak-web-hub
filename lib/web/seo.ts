@@ -1,5 +1,6 @@
 import type { WebLang, WebPage } from "@/lib/data/types";
 import type { SiteContent } from "@/lib/data/web";
+import { addDays } from "./booking";
 import { ADDRESS, SITE_URL } from "./config";
 import { pagePath } from "./content";
 import { WEB_LANGS } from "./langs";
@@ -17,7 +18,7 @@ export function pageTitle(page: WebPage, lang: WebLang) {
   return title.includes("Yak") ? title : `${title} | The Yak Lake House`;
 }
 
-/** Datos para buscadores. No incluye reseñas ni eventos: faltan reseñas reales y fechas de la agenda. */
+/** Datos para buscadores. No incluye reseñas: faltan reales. */
 export function structuredData(page: WebPage, content: SiteContent, lang: WebLang): object[] {
   const { site } = content;
   const hostel = {
@@ -27,6 +28,14 @@ export function structuredData(page: WebPage, content: SiteContent, lang: WebLan
   };
   const out: object[] = page.slug === "home" || page.slug === "contact" ? [hostel] : [];
   for (const block of page.blocks) {
+    if (block.type === "agenda") for (const { date, slots } of content.agenda?.days ?? []) for (const s of slots) {
+      const endDay = s.endTime <= s.startTime ? addDays(date, 1) : date;
+      out.push({
+        "@context": "https://schema.org", "@type": "Event", name: pickText(s.name, lang), description: pickText(s.description, lang) || undefined,
+        startDate: `${date}T${s.startTime}:00-05:00`, endDate: `${endDay}T${s.endTime}:00-05:00`, eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        location: { "@type": "Place", name: "The Yak Lake House", address: hostel.address }, organizer: { "@type": "Organization", name: "The Yak Lake House", url: SITE_URL },
+      });
+    }
     if (block.type === "rooms_list") for (const r of block.items ?? []) {
       out.push({ "@context": "https://schema.org", "@type": "HotelRoom", name: pickText(r.texts.name, lang), description: pickText(r.texts.text, lang), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } });
     }

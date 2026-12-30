@@ -32,6 +32,7 @@ const pt: SeedTexts = {
   "faq.wifi.q": "Tem WiFi para trabalhar?", "faq.wifi.a": "Sim. Em chamadas de vídeo pesadas, a velocidade pode variar conforme o movimento do dia.",
   "faq.visit.q": "Posso ir sem me hospedar?", "faq.visit.a": "Sim. O bar, o restaurante e alguns eventos são abertos a todos. Pergunte sobre o day pass e o acesso ao píer.",
   "activities.title": "Atividades", "activities.text": "Oficinas, música e movimento à beira da lagoa. Muitas são grátis ou de baixo custo.",
+  "agenda.title": "Esta semana", "agenda.text": "O que acontece a cada dia, de segunda a domingo.",
   "act.talent.n": "Talent Night", "act.talent.t": "Pegue o microfone ou torça por quem se anima.",
   "act.mixology.n": "Mixology Class", "act.mixology.t": "Aprenda a fazer drinques com a nossa equipe do bar.",
   "act.party.n": "Party Night", "act.party.t": "DJ, novos amigos e boa energia.",

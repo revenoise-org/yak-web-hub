@@ -1,7 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { seed } from "@/data/seed";
-import { publicPage } from "@/lib/web/content";
+import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from "@/lib/agenda/public";
+import { cancunNow } from "@/lib/agenda/week";
+import { publicPage, withNewBlocks } from "@/lib/web/content";
 import type { TableData } from "@/lib/web/table-form";
 import { notifyWho } from "./notifications";
 import { store } from "./store";
@@ -9,10 +12,15 @@ import type { MediaFile, WebPage, WebRecord } from "./types";
 
 /** Contenido público: no usa sesión, así las páginas se pueden preparar una sola vez. */
 
-/** Páginas guardadas, más las que el proyecto haya agregado después. */
+/** Una página guardada, con los bloques que el proyecto haya agregado después. */
+export function currentRecord(initial: WebRecord, saved: WebRecord[]): WebRecord {
+  const r = saved.find((s) => s.slug === initial.slug);
+  return r ? { ...r, published: withNewBlocks(r.published, initial.published), ...(r.draft && { draft: withNewBlocks(r.draft, initial.published) }) } : initial;
+}
+
 export async function readRecords(): Promise<WebRecord[]> {
   const saved = await store.read("web");
-  return seed.web.map((initial) => saved.find((r) => r.slug === initial.slug) ?? initial);
+  return seed.web.map((initial) => currentRecord(initial, saved));
 }
 
 export interface SiteContent {
@@ -21,10 +29,22 @@ export interface SiteContent {
   /** Fichas que Inicio toma de otras páginas. */
   lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"] };
   media: Record<string, MediaFile>;
+  /** Semana activa, sin nada interno. `null`: no hay o ya terminó. */
+  agenda: PublicAgenda | null;
+  promos: PublicPromo[];
+}
+
+/** Agenda y promos con solo lo público. */
+export async function readPublicAgenda() {
+  const [weeks, slots, activities, events, catalog, talents, promos, settings] = await Promise.all([
+    store.read("weeks"), store.read("slots"), store.read("activities"), store.read("events"), store.read("catalog"), store.read("talents"), store.read("promos"), store.read("agendaSettings"),
+  ]);
+  const today = cancunNow().date;
+  return { agenda: publicAgenda({ weeks, slots, activities, events, catalog, talents, settings: settings[0] }, today), promos: publicPromos(promos, settings[0], today) };
 }
 
 export async function composeContent(slug: string, pick: (record: WebRecord) => WebPage): Promise<SiteContent> {
-  const [records, media] = await Promise.all([readRecords(), store.read("media")]);
+  const [records, media, agenda] = await Promise.all([readRecords(), store.read("media"), readPublicAgenda()]);
   const get = (s: string) => {
     const record = records.find((r) => r.slug === s);
     return record && publicPage(pick(record));
@@ -34,6 +54,7 @@ export async function composeContent(slug: string, pick: (record: WebRecord) => 
     site: get("site")?.blocks[0]?.links ?? {},
     lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [] },
     media: Object.fromEntries(media.map((m) => [m.id, m])),
+    ...agenda,
   };
 }
 
@@ -48,3 +69,6 @@ export async function createTableReservation(data: TableData): Promise<void> {
     en: `New table reservation: ${name}, ${people} people, ${date} ${time}`,
   } });
 }
+
+/** Vuelve a preparar las páginas públicas después de un cambio. */
+export const refreshWeb = () => revalidatePath("/web/[lang]", "layout");

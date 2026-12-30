@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import type { WebBlock, WebItem, WebLang } from "@/lib/data/types";
+import type { PublicSlot } from "@/lib/agenda/public";
 import type { SiteContent } from "@/lib/data/web";
 import { webStrings } from "@/lib/i18n/web";
 import { ADDRESS } from "@/lib/web/config";
@@ -28,10 +29,12 @@ export const money = (n: number, lang: WebLang) =>
 const dayName = (day: number, lang: WebLang) =>
   new Intl.DateTimeFormat(LOCALES[lang], { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, day)));
 
-function Schedule({ item, lang }: { item: WebItem; lang: WebLang }) {
+/** Si la agenda de la semana incluye esta actividad, sus días mandan sobre los escritos a mano. */
+function Schedule({ item, ctx: { lang, content } }: { item: WebItem; ctx: BlockContext }) {
   const t = webStrings[lang];
-  if (!item.days?.length) return <span>{t.askSchedule}</span>;
-  return <span className="font-bold"><span className="inline-block first-letter:uppercase">{item.days.map((d) => dayName(d, lang)).join(", ")}</span>{item.time && `, ${item.time}`}</span>;
+  const { days, time } = content.agenda?.schedule[item.id] ?? item;
+  if (!days?.length) return <span>{t.askSchedule}</span>;
+  return <span className="font-bold"><span className="inline-block first-letter:uppercase">{days.map((d) => dayName(d, lang)).join(", ")}</span>{time && `, ${time}`}</span>;
 }
 
 function Hero({ block, ctx: { lang, content } }: Props) {
@@ -88,7 +91,7 @@ function ActivitiesPreview({ block, ctx }: Props) {
           {itemsOf(content.lists.activities).map((item) => (
             <li key={item.id} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[1fr_11rem]">
               <h3 className="text-2xl">{say(item, "name", lang)}</h3>
-              <p className="text-sm sm:row-span-2 sm:pt-2 sm:text-right"><Schedule item={item} lang={lang} /></p>
+              <p className="text-sm sm:row-span-2 sm:pt-2 sm:text-right"><Schedule item={item} ctx={ctx} /></p>
               <p className="text-pretty">{say(item, "text", lang)}</p>
             </li>
           ))}
@@ -228,7 +231,8 @@ function Faq({ block, ctx: { lang } }: Props) {
   );
 }
 
-function ActivitiesList({ block, ctx: { lang, content } }: Props) {
+function ActivitiesList({ block, ctx }: Props) {
+  const { lang, content } = ctx;
   const t = webStrings[lang];
   return (
     <section className={section}>
@@ -238,7 +242,7 @@ function ActivitiesList({ block, ctx: { lang, content } }: Props) {
             <Picture file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="(min-width:768px) 50vw, 100vw" className="aspect-[16/9] rounded-xl" />
             <h2 className="mt-4 text-3xl">{say(item, "name", lang)}</h2>
             <p className="mt-1 text-lg text-pretty">{say(item, "text", lang)}</p>
-            <p className="mt-2"><Schedule item={item} lang={lang} />{item.price !== undefined && <span className="ml-3 rounded-md bg-arena px-2 py-0.5 font-bold">{item.price === 0 ? t.free : money(item.price, lang)}</span>}</p>
+            <p className="mt-2"><Schedule item={item} ctx={ctx} />{item.price !== undefined && <span className="ml-3 rounded-md bg-arena px-2 py-0.5 font-bold">{item.price === 0 ? t.free : money(item.price, lang)}</span>}</p>
           </li>
         ))}
       </ul>
@@ -294,17 +298,62 @@ function Gallery({ block, ctx: { lang, content } }: Props) {
   );
 }
 
-function Promos({ block, ctx: { lang } }: Props) {
-  if (!block.items?.length) return null;
+function SlotPrice({ slot, lang }: { slot: PublicSlot; lang: WebLang }) {
+  const t = webStrings[lang];
+  const { guestPrice: a, externalPrice: b } = slot;
+  if (a === undefined || b === undefined) return null;
+  const say = (n: number) => (n === 0 ? t.free : money(n, lang));
+  return <p className="mt-1">{a === b ? say(a) : `${t.agenda.guests}: ${say(a)}. ${t.agenda.visitors}: ${say(b)}.`}</p>;
+}
+
+function Agenda({ block, ctx: { lang, content } }: Props) {
+  const t = webStrings[lang].agenda;
+  if (!content.agenda?.days.some((d) => d.slots.length)) return null;
+  const day = new Intl.DateTimeFormat(LOCALES[lang], { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return (
+    <section className={cn(section, "bg-noche text-espuma")}>
+      <div className={wrap}>
+        <h2 className={h2}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg">{say(block, "text", lang)}</p>
+        <ol className="mt-10 divide-y divide-espuma/25 border-y border-espuma/25">
+          {content.agenda.days.map(({ date, slots }) => (
+            <li key={date} className="grid gap-x-10 gap-y-3 py-6 md:grid-cols-[14rem_1fr]">
+              <h3 className="text-2xl first-letter:uppercase"><time dateTime={date}>{day.format(new Date(`${date}T00:00:00Z`))}</time></h3>
+              {!slots.length && <p className="self-center">{t.empty}</p>}
+              <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                {slots.map((s) => (
+                  <li key={s.id} className={cn("border-l-4 pl-4", s.kind === "night" ? "border-atardecer" : "border-laguna")}>
+                    <p className="tabular-nums">{s.startTime} – {s.endTime}</p>
+                    <h4 className="font-heading text-xl font-bold">{pickText(s.name, lang)}</h4>
+                    {(s.talent || s.details.length > 0) && <p className="font-medium text-arena">{[s.talent, ...s.details].filter(Boolean).join(", ")}</p>}
+                    <p className="text-pretty">{pickText(s.description, lang)}</p>
+                    <SlotPrice slot={s} lang={lang} />
+                    {s.status && s.status !== "cancelled" && <p className="mt-1 text-sm">{t.status[s.status]}</p>}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Promos({ block, ctx: { lang, content } }: Props) {
+  if (!content.promos.length) return null;
+  const t = webStrings[lang];
   return (
     <section className="bg-arena">
       <div className={cn(wrap, "py-12")}>
         <h2 className="text-3xl">{say(block, "title", lang)}</h2>
         <ul className="mt-5 divide-y divide-noche/25">
-          {block.items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-8 py-3">
-              <div><h3 className="text-xl">{say(item, "name", lang)}</h3><p>{say(item, "text", lang)}</p></div>
-              {item.price !== undefined && <p className="font-heading text-2xl font-bold">{money(item.price, lang)}</p>}
+          {content.promos.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-8 py-3">
+              <div><h3 className="text-xl">{pickText(p.name, lang)}</h3><p>{pickText(p.description, lang)}</p>
+                {/* Con descripción, el horario ya viene ahí. */}
+                {!pickText(p.description, lang) && <p className="first-letter:uppercase">{p.days.length < 7 && `${p.days.map((d) => dayName(d, lang)).join(", ")}, `}{p.startTime} – {p.endTime}</p>}
+                {p.validTo && <p className="text-sm">{t.agenda.until} {new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${p.validTo}T00:00:00Z`))}</p>}</div>
+              <p className="font-heading text-2xl font-bold">{p.price === 0 ? t.free : money(p.price, lang)}</p>
             </li>
           ))}
         </ul>
@@ -395,7 +444,7 @@ function Legal({ block, ctx: { lang } }: Props) {
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
   hero: Hero, page_title: PageTitle, direct: Direct, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
   reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
-  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null,
+  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, agenda: Agenda,
 };
 
 export function Block({ block, ctx }: Props) {

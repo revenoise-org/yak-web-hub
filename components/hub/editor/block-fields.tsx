@@ -71,6 +71,7 @@ function ItemFields({ item, saved, block, onChange, ctx }: { item: WebItem; save
       {def.plain?.map((k) => <PlainField key={k} t={t} label={t.fields[k]} value={item.plain[k] ?? ""} invalid={bad(k)} onChange={(v) => onChange({ ...item, plain: { ...item.plain, [k]: v } })} />)}
       {def.price && <div><PlainField t={t} type="number" min={0} step="any" inputMode="decimal" label={t.fields.price} value={item.price ?? ""} invalid={bad("price")} onChange={(v) => onChange({ ...item, price: v === "" ? undefined : Number(v) })} />
         {def.schedule && <p className="mt-1 text-sm text-muted-foreground">{t.free}</p>}</div>}
+      {def.schedule && <p className="text-sm text-muted-foreground">{t.scheduleNote}</p>}
       {def.schedule && (
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           <fieldset><legend className="mb-1 text-sm font-medium">{t.fields.days}</legend><div className="flex flex-wrap gap-1">
@@ -97,6 +98,7 @@ export function BlockFields({ block, saved, onChange, ctx }: { block: WebBlock; 
     <div className="flex flex-col gap-4 px-3 pb-5 sm:px-4">
       {block.toConfirm && <ConfirmData t={t} onConfirm={() => onChange({ ...block, toConfirm: undefined })} />}
       {block.type.endsWith("_preview") && <p className="text-sm text-muted-foreground">{t.fromPage}</p>}
+      {(block.type === "agenda" || block.type === "promos") && <p className="text-sm text-muted-foreground">{t.fromAgenda}</p>}
       {def.texts.map((k) => <TextField key={k} name={k} value={block.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...block, texts: { ...block.texts, [k]: v } })} />)}
       {def.links?.map((k) => <PlainField key={k} t={t} type="url" label={k === "button" ? `${t.fields.button} (https://…)` : t.fields[k]} value={block.links[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, links: { ...block.links, [k]: v } })} />)}
       {def.media?.map((kind) => <MediaPicker key={kind} kind={kind} label={t.fields[kind]} value={block.media[kind]} media={ctx.media} onAdd={ctx.addMedia} onChange={(id) => onChange({ ...block, media: { ...block.media, [kind]: id } })} t={t} />)}

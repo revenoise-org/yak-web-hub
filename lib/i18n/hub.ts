@@ -1,8 +1,10 @@
 import type { HubLang } from "@/lib/data/types";
+import { hubAgendaStrings } from "./hub-agenda";
 import { hubWebStrings } from "./hub-web";
 
 const es = {
   ...hubWebStrings.es,
+  ...hubAgendaStrings.es,
   skip: "Ir al contenido",
   menu: "Menú", openMenu: "Abrir menú", close: "Cerrar",
   lightMode: "Usar modo claro", darkMode: "Usar modo oscuro", signOut: "Salir",
@@ -19,7 +21,7 @@ const es = {
   wall: { title: "Wall", open: "Abrir Wall", text: "Aquí van a escribir los equipos de Yak y Revenoise. Se construye en la fase 5." },
   home: {
     hello: "Hola", arrivals: "Llegadas hoy", departures: "Salidas hoy", occupancy: "Ocupación", income: "Ingresos del mes",
-    previous: "Mes pasado", events: "Próximos eventos", activity: "Actividad", night: "Evento nocturno", sections: "Tus secciones",
+    previous: "Mes pasado", events: "Próximos eventos", noEvents: "La agenda no tiene nada próximo.", activity: "Actividad", night: "Evento nocturno", sections: "Tus secciones",
   },
   groups: { docs: "Documentación", metrics: "Métricas", agenda: "Agenda", operations: "Operación", web: "Web configuration", settings: "Settings" },
   levels: {
@@ -40,6 +42,7 @@ export type HubStrings = typeof es;
 
 const en: HubStrings = {
   ...hubWebStrings.en,
+  ...hubAgendaStrings.en,
   skip: "Skip to content",
   menu: "Menu", openMenu: "Open menu", close: "Close",
   lightMode: "Use light mode", darkMode: "Use dark mode", signOut: "Sign out",
@@ -56,7 +59,7 @@ const en: HubStrings = {
   wall: { title: "Wall", open: "Open Wall", text: "The Yak and Revenoise teams will post here. It will be built in phase 5." },
   home: {
     hello: "Hi", arrivals: "Arrivals today", departures: "Departures today", occupancy: "Occupancy", income: "Income this month",
-    previous: "Last month", events: "Upcoming events", activity: "Activity", night: "Night event", sections: "Your sections",
+    previous: "Last month", events: "Upcoming events", noEvents: "Nothing coming up in the agenda.", activity: "Activity", night: "Night event", sections: "Your sections",
   },
   groups: { docs: "Documentation", metrics: "Metrics", agenda: "Agenda", operations: "Operations", web: "Web configuration", settings: "Settings" },
   levels: {

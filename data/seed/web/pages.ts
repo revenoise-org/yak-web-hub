@@ -9,6 +9,8 @@ import pt from "./pt";
 
 type Key = keyof SeedTexts;
 const text = (key: Key): Localized => ({ values: { en: en[key], es: es[key], fr: fr[key], de: de[key], nl: nl[key], pt: pt[key], it: it[key] } });
+/** También lo usan los ejemplos de la agenda. */
+export const seedText = text;
 const texts = (map: Record<string, Key>) => Object.fromEntries(Object.entries(map).map(([k, key]) => [k, text(key)]));
 
 const block = (id: string, type: WebBlock["type"], map: Record<string, Key> = {}, extra: Partial<WebBlock> = {}): WebBlock =>
@@ -46,7 +48,7 @@ export const seedPages: WebPage[] = [
     }),
     block("faq", "faq", { title: "home.faq.title" }, { items: (["vibe", "solo", "lagoon", "times", "age", "pay", "wifi", "visit"] as const).map(question) }),
   ]),
-  titled("activities", [block("list", "activities_list", {}, {
+  titled("activities", [block("agenda", "agenda", { title: "agenda.title", text: "agenda.text" }), block("list", "activities_list", {}, {
     items: [
       activity("talent", { days: [1], scene: "night" }), activity("mixology", { days: [2], scene: "table" }), activity("party", { days: [3], time: "20:00", price: 0, scene: "night" }),
       activity("karaoke", { scene: "night" }), activity("dance", { scene: "sunrise" }), activity("dinner", { scene: "table" }), activity("yoga", { scene: "sunrise" }), activity("pilates", { scene: "lagoon" }),
@@ -60,7 +62,7 @@ export const seedPages: WebPage[] = [
     items: ([["dock", "sunrise"], ["lagoon", "lagoon"], ["night", "night"], ["room", "room"], ["table", "table"], ["paddle", "paddle"]] as const).map(([id, scene]) => item(id, { caption: `gal.${id}` }, { scene })),
   })]),
   titled("restaurant", [
-    block("promos", "promos", { title: "promos.title" }, { items: [item("happy", { name: "promo.happy.n", text: "promo.happy.t" }, { price: 180, toConfirm: true })] }),
+    block("promos", "promos", { title: "promos.title" }),
     block("menu", "menu", { title: "menu.title", text: "menu.text", button: "menu.button" }, { scene: "table", toConfirm: true, items: [], links: { menu: "https://toteat.app/r/mx/The-Yak-Lake-House/9910/checkin/menu" } }),
     block("table", "table_form", { title: "table.title", text: "table.text" }),
   ]),

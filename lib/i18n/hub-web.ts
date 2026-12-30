@@ -41,9 +41,9 @@ const es = {
     } as Record<PageSlug | "site", string>,
     blocks: {
       hero: "Portada", page_title: "Encabezado", direct: "Reserva directa", activities_preview: "Actividades", tours_preview: "Experiencias", rooms_preview: "Habitaciones", lagoon: "La laguna", location: "Ubicación", reviews: "Reseñas", faq: "Preguntas frecuentes",
-      activities_list: "Lista de actividades", rooms_list: "Lista de habitaciones", tours_list: "Lista de experiencias", gallery: "Fotos", promos: "Promos", menu: "Menú", table_form: "Formulario de mesa", groups: "Grupos", contact: "Escríbenos", engine: "Motor de reservas", legal: "Texto", site: "Enlaces",
+      activities_list: "Lista de actividades", rooms_list: "Lista de habitaciones", tours_list: "Lista de experiencias", gallery: "Fotos", promos: "Promos", menu: "Menú", table_form: "Formulario de mesa", groups: "Grupos", contact: "Escríbenos", engine: "Motor de reservas", legal: "Texto", site: "Enlaces", agenda: "Agenda de la semana",
     } as Record<BlockType, string>,
-    fromPage: "Las fichas se editan en su propia página.",
+    fromPage: "Las fichas se editan en su propia página.", fromAgenda: "El contenido sale de Agenda, en el menú. Aquí solo cambias estos textos.", scheduleNote: "Si esta actividad está ligada a la agenda, la web usa los días y la hora de la semana activa.",
     previewBar: "Vista previa del borrador. El público aún no la ve.", backToEditor: "Volver al editor",
   },
 };
@@ -89,9 +89,9 @@ const en: Strings = {
     },
     blocks: {
       hero: "Cover", page_title: "Heading", direct: "Direct booking", activities_preview: "Activities", tours_preview: "Experiences", rooms_preview: "Rooms", lagoon: "The lagoon", location: "Location", reviews: "Reviews", faq: "FAQ",
-      activities_list: "Activity list", rooms_list: "Room list", tours_list: "Experience list", gallery: "Photos", promos: "Deals", menu: "Menu", table_form: "Table form", groups: "Groups", contact: "Write to us", engine: "Booking engine", legal: "Text", site: "Links",
+      activities_list: "Activity list", rooms_list: "Room list", tours_list: "Experience list", gallery: "Photos", promos: "Deals", menu: "Menu", table_form: "Table form", groups: "Groups", contact: "Write to us", engine: "Booking engine", legal: "Text", site: "Links", agenda: "This week's agenda",
     },
-    fromPage: "The items are edited on their own page.",
+    fromPage: "The items are edited on their own page.", fromAgenda: "The content comes from Agenda, in the menu. Here you only change these texts.", scheduleNote: "If this activity is linked to the agenda, the website uses the days and time from the active week.",
     previewBar: "Draft preview. The public can't see it yet.", backToEditor: "Back to the editor",
   },
 };

@@ -23,7 +23,9 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   rooms_list: { texts: [], item: { texts: ["name", "text"], media: true } },
   tours_list: { texts: ["button"], item: { texts: ["name", "text", "priceNote"], media: true, price: true } },
   gallery: { texts: [], item: { texts: ["caption"], media: true } },
-  promos: { texts: ["title"], item: { texts: ["name", "text"], price: true } },
+  // Las promos y la agenda salen del Hub, en Agenda.
+  promos: { texts: ["title"] },
+  agenda: { texts: ["title", "text"] },
   menu: { texts: ["title", "text", "button"], media: ["image"], links: ["menu"], item: { texts: ["name", "text"], price: true } },
   table_form: { texts: ["title", "text"] },
   groups: { texts: ["title", "text", "button"], media: ["image"], links: ["button"] },

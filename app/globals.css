@@ -30,6 +30,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
 
   --font-sans: var(--font-dm-sans), sans-serif;
   --font-heading: var(--font-outfit), sans-serif;
@@ -58,6 +62,10 @@
   --border: #dce8ea;
   --input: #8b80a0;
   --ring: #3d2c5e;
+  --chart-1: #00949b;
+  --chart-2: #d9623f;
+  --good: #1d7a46;
+  --warn: #9a5b00;
 }
 
 /* Tonos oscuros derivados de Noche; la marca no usa negro. */
@@ -80,6 +88,10 @@
   --border: #46366b;
   --input: #8f80ae;
   --ring: #74b4b6;
+  --chart-1: #1f9da3;
+  --chart-2: #d9683f;
+  --good: #7fd6a2;
+  --warn: #feddaa;
 }
 
 @layer base {

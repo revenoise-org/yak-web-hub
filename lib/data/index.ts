@@ -2,8 +2,6 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { homeSample } from "@/data/seed/home";
-import { buildHome } from "@/lib/hub/home";
 import { can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
@@ -63,6 +61,3 @@ export async function savePreference(change: Partial<Pick<Preference, "lang" | "
   });
 }
 
-export async function getHome() {
-  return buildHome(await requireViewer(), homeSample);
-}

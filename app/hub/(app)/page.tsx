@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { PageIcon } from "@/components/hub/nav";
-import { getHome, requireViewer } from "@/lib/data";
+import { requireViewer } from "@/lib/data";
+import { getHome } from "@/lib/data/home";
+import { formatShortDay } from "@/lib/hub/format";
 import { visiblePages } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
 
@@ -13,7 +15,6 @@ export default async function HomePage() {
   const { lang } = viewer.preference;
   const t = hubStrings[lang];
   const money = new Intl.NumberFormat(lang === "es" ? "es-MX" : "en-US", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
-  const day = new Intl.RelativeTimeFormat(lang === "es" ? "es-MX" : "en-US", { numeric: "auto" });
   const { operation, income, events } = home;
   const stats = [
     ...(operation ? [
@@ -32,7 +33,7 @@ export default async function HomePage() {
           <h1 className="text-3xl">{t.home.hello}, {viewer.user.firstName}</h1>
           <p className="text-muted-foreground">{t.levels[viewer.level.id]}</p>
         </div>
-        {(stats.length > 0 || events) && <p className="rounded-lg bg-arena px-3 py-1 text-sm font-medium text-noche">{t.sampleData}</p>}
+        {stats.length > 0 && <p className="rounded-lg bg-arena px-3 py-1 text-sm font-medium text-noche">{t.sampleData}</p>}
       </div>
 
       {stats.length > 0 && (
@@ -50,11 +51,12 @@ export default async function HomePage() {
       {events && (
         <section aria-labelledby="eventos">
           <h2 id="eventos" className="mb-2 text-xl">{t.home.events}</h2>
+          {!events.length && <p className="text-muted-foreground">{t.home.noEvents}</p>}
           <ul className="divide-y border-y">
             {events.map((e) => (
               <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 py-3">
                 <span className="w-full text-sm text-muted-foreground tabular-nums sm:w-48 sm:text-base">
-                  <span className="inline-block first-letter:uppercase">{day.format(e.daysFromToday, "day")}</span>, {e.startTime}
+                  <span className="inline-block first-letter:uppercase">{formatShortDay(e.date, lang)}</span>, {e.startTime}
                 </span>
                 <span className="font-semibold">{e.name[lang]}</span>
                 <span className="text-sm text-muted-foreground">{t.home[e.kind]}</span>

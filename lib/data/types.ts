@@ -34,9 +34,12 @@ export interface Slot extends Timestamps {
   startTime: string; endTime: string; guestPrice: number; externalPrice: number;
   status: SlotStatus; talent: SlotTalent; internalNotes?: string;
 }
+export type ActivityColor = "laguna" | "arena" | "atardecer" | "agua" | "noche";
+/** Lo que ve el público de la agenda. Es un solo registro. */
+export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean }
 export interface SlotResult { slotId: Id; guestPax: number; externalPax: number; revenue: number; evidenceUrl?: string }
-export interface Activity { id: Id; name: Localized; description: Localized; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; color: string; internalNotes?: string }
-export interface NightEvent { id: Id; date?: string; typeId: Id; name: string; genreId?: Id; talentId?: Id; warmUpId?: Id; themeId?: Id; dresscodeId?: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; description: Localized; mediaUrl?: string; internalNotes?: string }
+export interface Activity { id: Id; name: Localized; description: Localized; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; color: ActivityColor; /** Ficha de la web que toma de aquí sus días y su hora. */ webItemId?: string; internalNotes?: string }
+export interface NightEvent { id: Id; date?: string; typeId: Id; name: string; genreId?: Id; talentId?: Id; warmUpId?: Id; themeId?: Id; dresscodeId?: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; description: Localized; mediaUrl?: string; webItemId?: string; internalNotes?: string }
 export interface CatalogItem { id: Id; kind: "genre" | "event_type" | "theme" | "dresscode"; name: string; description?: Localized; internalNotes?: string }
 export interface BarPromo { id: Id; name: Localized; description: Localized; price: number; startTime: string; endTime: string; days: number[]; validFrom?: string; validTo?: string; internalTerms?: string; active: boolean }
 export interface WeekGoal { weekId: Id; revenue?: number; pax?: number; guestPax?: number; externalPax?: number; minVolunteers?: number; byCatalogId: Record<Id, { revenue?: number; pax?: number }> }
@@ -50,7 +53,7 @@ export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle"
 export type BlockType =
   | "hero" | "page_title" | "direct" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "agenda";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que Yak debe confirmar. */
@@ -100,5 +103,5 @@ export interface AuditEntry { id: Id; userId: Id; action: string; target: string
 export interface HomeData {
   operation: { arrivals: number; departures: number; occupancy: number };
   income: { month: number; previousMonth: number };
-  events: { id: Id; name: Record<HubLang, string>; daysFromToday: number; startTime: string; kind: "activity" | "night" }[];
+  events: { id: Id; name: Record<HubLang, string>; date: string; startTime: string; kind: "activity" | "night" }[];
 }

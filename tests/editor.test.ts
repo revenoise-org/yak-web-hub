@@ -6,7 +6,7 @@ import type { Localized, MediaFile, WebPage, WebRecord } from "@/lib/data/types"
 import { detectFile } from "@/lib/files";
 import { usersWho } from "@/lib/hub/recipients";
 import { confirmText, editText, pendingByLang, safeUrl, sanitizePage } from "@/lib/web/edit";
-import { publicPage } from "@/lib/web/content";
+import { publicPage, withNewBlocks } from "@/lib/web/content";
 import { discardDraft, MAX_VERSIONS, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
 import { WEB_LANGS } from "@/lib/web/langs";
 
@@ -83,17 +83,17 @@ describe("limpieza de lo que manda el editor", () => {
   });
   test("valida precio, días y hora de cada ficha", () => {
     const p = page("activities");
-    const items = p.blocks[1].items!;
+    const items = p.blocks[2].items!;
     Object.assign(items[0], { price: -5, days: [1, 1, 9, 3], time: "99:00" });
     const r = clean(page("activities"), p);
     expect(r.errors).toEqual(["list.talent.price", "list.talent.time"]);
     items[0].price = 0; items[0].time = "21:15";
-    expect(clean(page("activities"), p).page!.blocks[1].items![0]).toMatchObject({ price: 0, days: [1, 3], time: "21:15" });
+    expect(clean(page("activities"), p).page!.blocks[2].items![0]).toMatchObject({ price: 0, days: [1, 3], time: "21:15" });
   });
   test("se pueden agregar y quitar fichas", () => {
     const p = page("activities");
-    p.blocks[1].items = [{ id: "nueva", visible: true, texts: { name: { values: { es: "Fogata" } } }, plain: {} }, p.blocks[1].items![0]];
-    const items = clean(page("activities"), p).page!.blocks[1].items!;
+    p.blocks[2].items = [{ id: "nueva", visible: true, texts: { name: { values: { es: "Fogata" } } }, plain: {} }, p.blocks[2].items![0]];
+    const items = clean(page("activities"), p).page!.blocks[2].items!;
     expect(items.map((i) => i.id)).toEqual(["nueva", "talent"]);
     expect(items[0].texts).toEqual({ name: { values: { es: "Fogata" } }, text: { values: {} } });
   });
@@ -161,4 +161,12 @@ test("los avisos llegan solo a quien puede actuar", () => {
   expect(usersWho(users, levels, "requests", "edit")).toEqual(["u-super", "u-admin"]);
   expect(usersWho(users, levels, "table_reservations", "edit")).toEqual(["u-super", "u-admin", "u-staff", "u-exception"]);
   expect(usersWho(users.map((u) => ({ ...u, active: u.id !== "u-super" })), levels, "web_editor", "edit")).toEqual([]);
+});
+
+test("una página guardada antes recibe los bloques nuevos en su lugar, sin tocar lo editado", () => {
+  const initial = page("activities");
+  const old = { ...initial, blocks: initial.blocks.filter((b) => b.id !== "agenda").map((b) => ({ ...b, visible: false })) };
+  const out = withNewBlocks(old, initial);
+  expect(out.blocks.map((b) => [b.id, b.visible])).toEqual([["title", false], ["agenda", true], ["list", false]]);
+  expect(withNewBlocks(initial, initial)).toBe(initial);
 });

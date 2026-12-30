@@ -6,6 +6,7 @@ import { levels } from "@/data/seed/levels";
 import { homeSample } from "@/data/seed/home";
 import type { LevelId } from "@/lib/permissions/types";
 
+const sample = { ...homeSample, events: [{ id: "e1", name: { es: "Yoga", en: "Yoga" }, date: "2026-12-29", startTime: "08:00", kind: "activity" as const }] };
 const as = (id: LevelId) => ({ level: levels.find((l) => l.id === id)! });
 
 describe("menú", () => {
@@ -29,19 +30,19 @@ describe("menú", () => {
 
 describe("Home solo entrega lo permitido", () => {
   test("Admin Yak recibe operación, ingresos y eventos", () => {
-    const h = buildHome(as("admin_yak"), homeSample);
-    expect(h).toEqual({ operation: homeSample.operation, income: homeSample.income, events: homeSample.events });
+    const h = buildHome(as("admin_yak"), sample);
+    expect(h).toEqual({ operation: sample.operation, income: sample.income, events: sample.events });
   });
   test("Staff no recibe ingresos", () => {
-    const h = buildHome(as("staff"), homeSample);
+    const h = buildHome(as("staff"), sample);
     expect(h.operation).toBeDefined();
     expect("income" in h).toBe(false);
   });
   test("ver ingresos de la agenda no da acceso a los del hostal", () => {
-    expect("income" in buildHome(as("activities_manager"), homeSample)).toBe(false);
+    expect("income" in buildHome(as("activities_manager"), sample)).toBe(false);
   });
   test("Voluntario solo recibe eventos", () => {
-    expect(Object.keys(buildHome(as("volunteer"), homeSample))).toEqual(["events"]);
+    expect(Object.keys(buildHome(as("volunteer"), sample))).toEqual(["events"]);
   });
 });
 

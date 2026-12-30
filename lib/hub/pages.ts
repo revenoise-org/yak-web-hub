@@ -26,7 +26,7 @@ export const hubPages: readonly HubPage[] = [
   page("home", "/", "home", 1),
   page("branding", "/docs/branding", "branding", 5, "docs"),
   page("links", "/docs/links", "links", 5, "docs"),
-  page("contacts", "/docs/contacts", "contacts", 5, "docs"),
+  page("contacts", "/docs/contacts", "contacts", 4, "docs"),
   page("minutes", "/docs/minutes", "minutes", 5, "docs"),
   page("agenda_week", "/agenda/week", "agenda_week", 4, "agenda"),
   page("agenda_activities", "/agenda/activities", "agenda_activities", 4, "agenda"),

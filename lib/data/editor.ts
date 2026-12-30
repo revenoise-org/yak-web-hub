@@ -12,7 +12,7 @@ import { discardDraft, publishDraft, restoreVersion, saveDraft } from "@/lib/web
 import { authorize } from "./index";
 import { dataDir, store } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
-import { composeContent, readRecords } from "./web";
+import { composeContent, currentRecord, readRecords, refreshWeb } from "./web";
 
 /** Editor de la web: todo exige permiso de web_editor. */
 export interface EditorState {
@@ -51,8 +51,8 @@ export async function getPreview(slug: string) {
 async function change(slug: string, apply: (record: WebRecord) => WebRecord | null): Promise<EditorResult> {
   let result: WebRecord | null = null;
   await store.update("web", (rows) => {
-    const record = rows.find((r) => r.slug === slug) ?? seed.web.find((r) => r.slug === slug);
-    result = record ? apply(structuredClone(record)) : null;
+    const initial = seed.web.find((r) => r.slug === slug);
+    result = initial ? apply(structuredClone(currentRecord(initial, rows))) : null;
     return result ? [...rows.filter((r) => r.slug !== slug), result] : rows;
   });
   return result ? { ok: true, state: await toState(result) } : { ok: false, error: "conflict", fields: [] };
@@ -76,7 +76,7 @@ export async function publishPage(slug: string, rev: number): Promise<EditorResu
   const { user } = await authorize("web_editor", "edit");
   const result = await change(slug, (r) => publishDraft(r, rev, stamp(user.id)));
   if (result.ok) {
-    revalidatePath("/web/[lang]", "layout");
+    refreshWeb();
     for (const lang of WEB_LANGS) revalidatePath(`/web/${lang}/og`);
   }
   return result;

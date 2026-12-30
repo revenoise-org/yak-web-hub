@@ -32,6 +32,7 @@ const nl: SeedTexts = {
   "faq.wifi.q": "Is er wifi om te werken?", "faq.wifi.a": "Ja. Bij zware videogesprekken kan de snelheid verschillen als het druk is.",
   "faq.visit.q": "Kan ik langskomen als ik hier niet slaap?", "faq.visit.a": "Ja. De bar, het restaurant en sommige evenementen zijn open voor iedereen. Vraag ons naar de day pass en toegang tot de steiger.",
   "activities.title": "Activiteiten", "activities.text": "Workshops, muziek en beweging aan de lagune. Veel is gratis of goedkoop.",
+  "agenda.title": "Deze week", "agenda.text": "Wat er elke dag te doen is, van maandag tot en met zondag.",
   "act.talent.n": "Talent Night", "act.talent.t": "Pak de microfoon of moedig de reizigers aan die het durven.",
   "act.mixology.n": "Mixology Class", "act.mixology.t": "Leer cocktails maken met ons barteam.",
   "act.party.n": "Party Night", "act.party.t": "Dj, nieuwe vrienden en goede energie.",

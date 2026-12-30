@@ -41,7 +41,7 @@ export const isFixed = (block: WebBlock) => block.type === "hero" || block.type 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const obj = (v: unknown) => (isObject(v) ? v : {});
 
-function cleanText(input: unknown): Localized {
+export function cleanText(input: unknown): Localized {
   const { values, pending } = obj(input);
   const out: Localized["values"] = {};
   for (const l of WEB_LANGS) {

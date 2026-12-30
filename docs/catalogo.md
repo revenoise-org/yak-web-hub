@@ -77,6 +77,17 @@
 | `NotificationBell` · `StatusTag` · `Dialog` · `fieldClass` | Campana, estado, ventana y campos | `components/hub/` · `components/ui/` |
 | `formatDateTime` · `formatDay` | Fechas en hora de Cancún | `lib/hub/format.ts` |
 | `createLimiter` | Freno a envíos repetidos | `lib/rate-limit.ts` |
+| Reglas de la semana | Topes por día, mover, copiar y zona horaria de Cancún | `lib/agenda/week.ts` |
+| `publicAgenda` · `publicPromos` | Lo único de la agenda que sale a la web | `lib/agenda/public.ts` |
+| `summarize` · `goalProgress` · `light` | Resultados, avance de objetivos y semáforo | `lib/agenda/results.ts` |
+| `forms` · `readForm` | Campos de cada formulario y su revisión en el servidor | `lib/hub/forms.ts` |
+| `saveRecord` · `deleteRecord` | Guardar y borrar catálogos y contactos con permisos | `lib/data/records.ts` |
+| Agenda y resultados | Leer y guardar con alcance e ingresos protegidos | `lib/data/agenda.ts` · `lib/data/catalogs.ts` |
+| `RecordManager` · `FieldInput` | Lista con buscador y ventana de edición para cualquier formulario | `components/hub/records/` |
+| `WeekBoard` · `SlotDialog` | Tablero de 7 días y su ficha | `components/hub/agenda/` |
+| `Bars` · `DataTable` · `Stats` · `Light` | Gráfica de barras, tabla, cifras y semáforo | `components/hub/charts/` |
+| `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
+| `withNewBlocks` · `refreshWeb` | Suma bloques nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
 
 ## Acceso simulado (se elimina en la fase 8)
 
@@ -101,3 +112,4 @@ Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhos
 - 2026-12-29 · Fase 1: base del proyecto, dos dominios locales, marca, menú, permisos, entrada simulada y Home con datos de ejemplo.
 - 2026-12-29 · Fase 2: web en 7 idiomas con 11 páginas, barra de reserva, formulario de mesa, cookies y datos para buscadores.
 - 2026-12-29 · Fase 3: editor con borrador, vista previa y versiones; solicitudes, reservaciones de mesa y campana de avisos.
+- 2026-12-29 · Fase 4: Agenda (semana, catálogos, promos, resultados, objetivos y voluntarios), Contactos y agenda pública en la web.

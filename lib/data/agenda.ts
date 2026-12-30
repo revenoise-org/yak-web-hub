@@ -1,0 +1,250 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { goalProgress, type Range, type Session } from "@/lib/agenda/results";
+import { cancunNow, copyWeek, daySlots, hasStarted, inScope, isMonday, moveSlot, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
+import { forms, readForm } from "@/lib/hub/forms";
+import { access, can, fieldAccess } from "@/lib/permissions/check";
+import type { Action, PermissionHolder } from "@/lib/permissions/types";
+import { addDays } from "@/lib/web/booking";
+import { authorize, requireViewer } from "./index";
+import { getChoices, type SaveResult } from "./records";
+import { store } from "./store";
+import type { ActivityColor, AgendaSettings, HubLang, Id, Localized, Slot, SlotResult, SlotTalent, WeekGoal } from "./types";
+import { refreshWeb } from "./web";
+
+/** Semana, resultados y objetivos. Quien tiene alcance "night" solo recibe y cambia eventos nocturnos. */
+const both = (t: Localized): Record<HubLang, string> => ({ es: t.values.es ?? t.values.en ?? "", en: t.values.en ?? t.values.es ?? "" });
+/** Los ingresos de la agenda los ve quien tenga ingresos "all" o solo "agenda". */
+const seesRevenue = (who: PermissionHolder) => ["all", "agenda"].includes(fieldAccess(who, "income"));
+
+export interface SlotView extends Slot { name: Record<HubLang, string>; details: string[]; color?: ActivityColor; talentId?: Id; talentName?: string; started: boolean; result?: Partial<SlotResult> }
+
+async function describe(slots: Slot[]): Promise<SlotView[]> {
+  const [activities, events, catalog, contacts, talents] = await Promise.all([store.read("activities"), store.read("events"), store.read("catalog"), store.read("contacts"), store.read("talents")]);
+  const now = cancunNow(), itemOf = (id?: Id) => catalog.find((c) => c.id === id)?.name;
+  return slots.map((s) => {
+    const activity = s.kind === "activity" ? activities.find((a) => a.id === s.catalogId) : undefined;
+    const event = s.kind === "night" ? events.find((e) => e.id === s.catalogId) : undefined;
+    const talentId = talentOf(s.talent, (activity ?? event)?.talentId);
+    return {
+      ...s, name: activity ? both(activity.name) : { es: event?.name ?? "", en: event?.name ?? "" }, color: activity?.color, started: hasStarted(s, now),
+      details: event ? [event.typeId, event.genreId, event.themeId, event.dresscodeId].flatMap((id) => itemOf(id) ?? []).filter((d) => d !== event.name) : [],
+      talentId, talentName: talentId && (talents.find((t) => t.contactId === talentId)?.stageName || contacts.find((c) => c.id === talentId)?.firstName),
+    };
+  });
+}
+
+export async function getWeek(startsOn: string) {
+  const viewer = await authorize("agenda_week", "view");
+  const lang = viewer.preference.lang;
+  const scope = access(viewer, "agenda_week", "view");
+  const [weeks, all, results, settings, activities, events, choices] = await Promise.all([
+    store.read("weeks"), store.read("slots"), store.read("results"), store.read("agendaSettings"), store.read("activities"), store.read("events"), getChoices(lang),
+  ]);
+  const mine = all.filter((s) => inScope(s.kind, scope));
+  const showResults = can(viewer, "agenda_results", "view"), revenue = seesRevenue(viewer);
+  const slots = (await describe(mine.filter((s) => s.weekId === weekId(startsOn)))).map((s) => {
+    const r = showResults ? results.find((x) => x.slotId === s.id) : undefined;
+    if (!r) return s;
+    const { revenue: sold, ...rest } = r;
+    return { ...s, result: { ...rest, ...(revenue && { revenue: sold }) } };
+  });
+  const edit = access(viewer, "agenda_week", "edit"), create = access(viewer, "agenda_week", "create");
+  const pick = <T extends { id: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id }>(kind: Slot["kind"], label: (x: T) => string) => (x: T) => ({
+    kind, value: x.id, label: label(x), startTime: x.startTime, endTime: x.endTime, guestPrice: x.guestPrice, externalPrice: x.externalPrice, talent: choices.talents.find((t) => t.value === x.talentId)?.label,
+  });
+  const active = weeks.find((w) => w.active)?.startsOn;
+  return {
+    slots, days: weekDates(startsOn), active, activeEnded: !!active && addDays(active, 6) < cancunNow().date,
+    weeks: weeks.map((w) => ({ startsOn: w.startsOn, active: w.active, count: mine.filter((s) => s.weekId === w.id).length })).filter((w) => w.count || w.active).sort((a, b) => b.startsOn.localeCompare(a.startsOn)),
+    catalog: [...activities.map(pick("activity", (a) => both(a.name)[lang])), ...events.map(pick("night", (e) => (e.date ? `${e.name} (${e.date})` : e.name)))].filter((c) => inScope(c.kind, edit) || inScope(c.kind, create)),
+    talents: choices.talents, settings: settings[0],
+    can: { create, edit, delete: access(viewer, "agenda_week", "delete"), manage: edit === "all" && create === "all", results: showResults && can(viewer, "agenda_results", "edit"), seeResults: showResults, revenue },
+  };
+}
+export type WeekView = Awaited<ReturnType<typeof getWeek>>;
+
+const ensureWeek = (startsOn: string) => store.update("weeks", (rows) => (rows.some((w) => w.startsOn === startsOn) ? rows : [...rows, { id: weekId(startsOn), startsOn, active: false }]));
+
+/** Revisa todo antes de guardar. `result` solo se guarda si la ficha ya empezó. */
+export async function saveSlot(id: Id | null, input: unknown, result?: unknown): Promise<SaveResult | { ok: false; reason: "full" }> {
+  const viewer = await authorize("agenda_week", id ? "edit" : "create");
+  const scope = access(viewer, "agenda_week", id ? "edit" : "create");
+  const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  const { data, errors } = readForm(forms.slot, raw, {});
+  const kind = raw.kind === "night" ? "night" : "activity";
+  if (!inScope(kind, scope)) throw new Error("Sin permiso para este tipo de ficha");
+  const status = SLOT_STATUSES.find((s) => s === raw.status);
+  const source = (await store.read(kind === "night" ? "events" : "activities")).some((x) => x.id === raw.catalogId);
+  const talents = (await getChoices("es")).talents;
+  const talent: SlotTalent | null = raw.talent === "inherit" || raw.talent === "none" ? { mode: raw.talent } : talents.some((t) => t.value === raw.talent) ? { mode: "set", contactId: raw.talent as Id } : null;
+  if (!source) errors.unshift("catalogId");
+  if (!status) errors.push("status");
+  if (!talent) errors.push("talent");
+
+  let outcome: { data: Record<string, unknown> } | undefined;
+  if (result !== undefined) {
+    if (!can(viewer, "agenda_results", "edit")) throw new Error("Sin permiso para resultados");
+    const read = readForm(seesRevenue(viewer) ? forms.result : forms.result.filter((d) => d.key !== "revenue"), result, {});
+    errors.push(...read.errors, ...["guestPax", "externalPax"].filter((k) => !read.errors.includes(k) && !Number.isInteger(read.data[k])));
+    outcome = read;
+  }
+  if (errors.length) return { ok: false, errors };
+
+  const values = data as unknown as Pick<Slot, "date" | "startTime" | "endTime" | "guestPrice" | "externalPrice" | "internalNotes">;
+  const startsOn = weekStart(values.date), now = new Date().toISOString(), slotId = id ?? randomUUID();
+  let problem: "gone" | "full" | null = null;
+  await store.update("slots", (rows) => {
+    const old = rows.find((s) => s.id === id);
+    if (id && (!old || !inScope(old.kind, scope))) { problem = "gone"; return rows; }
+    const next = placeSlot(rows, { ...values, id: slotId, weekId: weekId(startsOn), order: old?.order ?? 0, kind, catalogId: raw.catalogId as Id, status: status!, talent: talent!, createdAt: old?.createdAt ?? now, updatedAt: now });
+    if (!next) problem = "full";
+    return next ?? rows;
+  });
+  if (problem) return { ok: false, reason: problem };
+  await ensureWeek(startsOn);
+  if (outcome && hasStarted(values, cancunNow())) await store.update("results", (rows) => {
+    const before = rows.find((r) => r.slotId === slotId);
+    const { guestPax, externalPax, revenue, evidenceUrl } = outcome.data as unknown as SlotResult;
+    return [...rows.filter((r) => r.slotId !== slotId), { slotId, guestPax, externalPax, revenue: revenue ?? before?.revenue ?? 0, ...(evidenceUrl && { evidenceUrl }) }];
+  });
+  refreshWeb();
+  return { ok: true };
+}
+
+const slotFor = async (id: Id, action: Action) => {
+  const viewer = await authorize("agenda_week", action);
+  const slot = (await store.read("slots")).find((s) => s.id === id);
+  return slot && inScope(slot.kind, access(viewer, "agenda_week", action)) ? slot : null;
+};
+
+export async function deleteSlot(id: Id): Promise<SaveResult> {
+  if (!(await slotFor(id, "delete"))) return { ok: false, reason: "gone" };
+  await store.update("slots", (rows) => rows.filter((s) => s.id !== id));
+  await store.update("results", (rows) => rows.filter((r) => r.slotId !== id));
+  refreshWeb();
+  return { ok: true };
+}
+
+export async function reorderSlot(id: Id, to: number): Promise<void> {
+  if (!Number.isInteger(to) || !(await slotFor(id, "edit"))) return;
+  await store.update("slots", (rows) => moveSlot(rows, id, to));
+  refreshWeb();
+}
+
+/** Acciones de toda la semana: hace falta poder editar todo, no solo la noche. */
+async function manage() {
+  const viewer = await authorize("agenda_week", "edit");
+  if (access(viewer, "agenda_week", "edit") !== "all" || access(viewer, "agenda_week", "create") !== "all") throw new Error("Sin permiso para la semana completa");
+}
+
+export async function publishWeek(startsOn: string): Promise<void> {
+  await manage();
+  if (!isMonday(startsOn)) throw new Error("La semana empieza en lunes");
+  await store.update("weeks", (rows) => [...rows.filter((w) => w.startsOn !== startsOn).map((w) => ({ ...w, active: false })), { id: weekId(startsOn), startsOn, active: true }]);
+  refreshWeb();
+}
+
+export async function duplicateWeek(from: string, to: string, replace: boolean): Promise<{ ok: true } | { ok: false; count: number }> {
+  await manage();
+  if (!isMonday(from) || !isMonday(to) || from === to) throw new Error("Semana no válida");
+  let removed: Id[] = [], count = 0;
+  await store.update("slots", (rows) => {
+    const target = rows.filter((s) => s.weekId === weekId(to));
+    count = target.length;
+    if (count && !replace) return rows;
+    removed = target.map((s) => s.id);
+    return [...rows.filter((s) => s.weekId !== weekId(to)), ...copyWeek(rows, from, to, randomUUID, new Date().toISOString())];
+  });
+  if (count && !replace) return { ok: false, count };
+  if (removed.length) await store.update("results", (rows) => rows.filter((r) => !removed.includes(r.slotId)));
+  await ensureWeek(to);
+  refreshWeb();
+  return { ok: true };
+}
+
+export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "id">>): Promise<void> {
+  if ("showPromos" in change) {
+    await authorize("agenda_promos", "edit");
+    await store.update("agendaSettings", ([s]) => [{ ...s, showPromos: change.showPromos === true }]);
+  }
+  if ("showPrices" in change || "showStatus" in change) {
+    await manage();
+    await store.update("agendaSettings", ([s]) => [{ ...s, showPrices: change.showPrices ?? s.showPrices, showStatus: change.showStatus ?? s.showStatus }]);
+  }
+  refreshWeb();
+}
+
+/** Lo que sigue, para Home. Las canceladas no cuentan. */
+export async function upcomingSlots(limit = 5) {
+  const viewer = await requireViewer();
+  const scope = access(viewer, "agenda_week", "view"), now = cancunNow();
+  const rows = (await store.read("slots")).filter((s) => inScope(s.kind, scope) && s.status !== "cancelled" && s.date >= now.date && (s.date > now.date || s.endTime > now.time || s.endTime <= s.startTime));
+  const next = rows.sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)).slice(0, limit);
+  return (await describe(next)).map(({ id, name, date, startTime, kind }) => ({ id, name, date, startTime, kind }));
+}
+
+// Resultados
+
+export async function getResults(range: Range) {
+  const viewer = await authorize("agenda_results", "view");
+  const revenue = seesRevenue(viewer);
+  const [slots, results, goals, volunteers, activities, events] = await Promise.all([store.read("slots"), store.read("results"), store.read("goals"), store.read("volunteers"), store.read("activities"), store.read("events")]);
+  const toSessions = async (from: string, to: string): Promise<Session[]> => {
+    const byId = new Map(results.map((r) => [r.slotId, r]));
+    const rows = await describe(slots.filter((s) => s.date >= from && s.date <= to && s.status !== "cancelled" && byId.has(s.id)));
+    return rows.map((s) => {
+      const r = byId.get(s.id)!;
+      return { slotId: s.id, date: s.date, startTime: s.startTime, kind: s.kind, catalogId: s.catalogId, name: s.name, color: s.color, talentId: s.talentId, talent: s.talentName, guestPax: r.guestPax, externalPax: r.externalPax, ...(revenue && { revenue: r.revenue }), evidenceUrl: r.evidenceUrl, notes: s.internalNotes };
+    }).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
+  };
+  const hide = <T extends { revenue?: number }>(g: T): T => { if (revenue) return g; const { revenue: _, ...rest } = g; return rest as T; };
+  const safe = (g: WeekGoal): WeekGoal => ({ ...hide(g), byCatalogId: Object.fromEntries(Object.entries(g.byCatalogId).map(([k, v]) => [k, hide(v)])) });
+  const safeGoals = goals.map(safe);
+  const lastWeek = weekStart(range.to);
+  return {
+    showRevenue: revenue, canEdit: can(viewer, "agenda_results", "edit"),
+    sessions: await toSessions(range.from, range.to), trend: await toSessions(addDays(lastWeek, -35), addDays(lastWeek, 6)),
+    goal: goalProgress(safeGoals, range), goals: safeGoals,
+    volunteers: volunteers.map((v) => ({ startsOn: v.weekId.slice(2), actual: v.actual, minimum: goals.find((g) => g.weekId === v.weekId)?.minVolunteers })).sort((a, b) => b.startsOn.localeCompare(a.startsOn)),
+    catalog: [...activities.map((a) => ({ id: a.id, name: both(a.name) })), ...events.map((e) => ({ id: e.id, name: { es: e.name, en: e.name } }))],
+    calendar: weekDates(weekStart(range.from)).map((date) => ({ date, slots: ["activity", "night"].flatMap((k) => daySlots(slots.filter((s) => s.status !== "cancelled"), date, k as Slot["kind"])).map((s) => s.id) })),
+  };
+}
+
+const goalNumber = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
+
+export async function saveGoals(startsOn: string, input: unknown, alsoWeeks = 0): Promise<void> {
+  const viewer = await authorize("agenda_results", "edit");
+  if (!isMonday(startsOn) || !Number.isInteger(alsoWeeks) || alsoWeeks < 0 || alsoWeeks > 26) throw new Error("Semana no válida");
+  const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  const known = new Set([...(await store.read("activities")), ...(await store.read("events"))].map((x) => x.id));
+  const showsRevenue = seesRevenue(viewer);
+  const rowsIn = Object.entries((raw.byCatalogId ?? {}) as Record<string, Record<string, unknown> | null>).filter(([id]) => known.has(id));
+  await store.update("goals", (rows) => {
+    let next = rows;
+    for (let i = 0; i <= alsoWeeks; i++) {
+      const id = weekId(addDays(startsOn, 7 * i)), old = rows.find((g) => g.weekId === id);
+      const money = (v: unknown, before?: number) => (showsRevenue ? goalNumber(v, 10_000_000) : before);
+      const goal: WeekGoal = {
+        weekId: id, revenue: money(raw.revenue, old?.revenue), pax: goalNumber(raw.pax, 100_000), guestPax: goalNumber(raw.guestPax, 100_000), externalPax: goalNumber(raw.externalPax, 100_000), minVolunteers: goalNumber(raw.minVolunteers, 1000),
+        byCatalogId: Object.fromEntries(rowsIn.map(([k, v]) => [k, { pax: goalNumber(v?.pax, 100_000), revenue: money(v?.revenue, old?.byCatalogId[k]?.revenue) }] as const).filter(([, v]) => v.pax !== undefined || v.revenue !== undefined)),
+      };
+      next = [...next.filter((g) => g.weekId !== id), goal];
+    }
+    return next;
+  });
+}
+
+export async function deleteGoals(startsOn: string): Promise<void> {
+  await authorize("agenda_results", "delete");
+  await store.update("goals", (rows) => rows.filter((g) => g.weekId !== weekId(startsOn)));
+}
+
+/** Sin `actual`, borra el registro. No se aceptan semanas que aún no empiezan. */
+export async function setVolunteers(startsOn: string, actual?: number): Promise<void> {
+  await authorize("agenda_results", actual === undefined ? "delete" : "edit");
+  if (!isMonday(startsOn)) throw new Error("Semana no válida");
+  if (actual !== undefined && (goalNumber(actual, 1000) === undefined || !Number.isInteger(actual) || startsOn > cancunNow().date)) throw new Error("Dato no válido");
+  await store.update("volunteers", (rows) => [...rows.filter((v) => v.weekId !== weekId(startsOn)), ...(actual === undefined ? [] : [{ weekId: weekId(startsOn), actual }])]);
+}

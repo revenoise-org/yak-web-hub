@@ -8,6 +8,9 @@ import { isWebLang, LOCALES } from "@/lib/web/langs";
 import { pickText } from "@/lib/web/localized";
 import { absolute, languageAlternates, pageTitle, structuredData } from "@/lib/web/seo";
 
+/** Se prepara al guardar un cambio; además se renueva cada hora, por si la semana terminó. */
+export const revalidate = 3600;
+
 type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 
 export const generateStaticParams = () => PAGE_SLUGS.map((slug) => ({ slug: slug === "home" ? [] : [slug] }));

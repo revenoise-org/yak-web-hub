@@ -1,0 +1,63 @@
+import type { Id, Slot, SlotTalent } from "@/lib/data/types";
+import type { Access } from "@/lib/permissions/types";
+import { addDays, isDate } from "@/lib/web/booking";
+
+/** Reglas de la semana. Fechas "YYYY-MM-DD" y horas "HH:mm" en hora de Cancún. */
+export const DAY_LIMIT: Record<Slot["kind"], number> = { activity: 5, night: 3 };
+export const SLOT_STATUSES = ["approved", "scheduled", "pending", "cancelled"] as const satisfies readonly Slot["status"][];
+
+/** 1 = lunes. */
+export const weekdayOf = (date: string) => ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+export const weekStart = (date: string) => addDays(date, 1 - weekdayOf(date));
+export const weekDates = (startsOn: string) => Array.from({ length: 7 }, (_, i) => addDays(startsOn, i));
+export const isMonday = (date: string) => isDate(date) && weekdayOf(date) === 1;
+export const weekId = (startsOn: string): Id => `w-${startsOn}`;
+
+export function cancunNow(now = new Date()) {
+  const [date, time] = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Cancun", dateStyle: "short", timeStyle: "short" }).format(now).split(" ");
+  return { date, time };
+}
+export const hasStarted = (s: Pick<Slot, "date" | "startTime">, now: { date: string; time: string }) => `${s.date} ${s.startTime}` <= `${now.date} ${now.time}`;
+
+/** DJ Manager trabaja solo con eventos nocturnos. */
+export const inScope = (kind: Slot["kind"], access: Access) => access === "all" || (access === "night" && kind === "night");
+
+export const daySlots = <T extends Pick<Slot, "date" | "kind" | "order">>(slots: T[], date: string, kind: Slot["kind"]) =>
+  slots.filter((s) => s.date === date && s.kind === kind).sort((a, b) => a.order - b.order);
+
+const withOrder = (slots: Slot[], day: Slot[]) => {
+  const order = new Map(day.map((s, i) => [s.id, i]));
+  return slots.map((s) => (order.has(s.id) ? { ...s, order: order.get(s.id)! } : s));
+};
+
+/** Agrega o cambia una ficha. `null`: ese día ya está lleno. */
+export function placeSlot(slots: Slot[], slot: Slot): Slot[] | null {
+  const old = slots.find((s) => s.id === slot.id);
+  if (old && old.date === slot.date && old.kind === slot.kind) return slots.map((s) => (s.id === slot.id ? { ...slot, order: old.order } : s));
+  const rest = slots.filter((s) => s.id !== slot.id);
+  const day = daySlots(rest, slot.date, slot.kind);
+  if (day.length >= DAY_LIMIT[slot.kind]) return null;
+  const at = day.findIndex((s) => s.startTime > slot.startTime);
+  day.splice(at < 0 ? day.length : at, 0, slot);
+  return withOrder([...rest, slot], day);
+}
+
+/** Cambia el lugar de una ficha dentro de su día. */
+export function moveSlot(slots: Slot[], id: Id, to: number): Slot[] {
+  const slot = slots.find((s) => s.id === id);
+  if (!slot || to < 0) return slots;
+  const day = daySlots(slots, slot.date, slot.kind).filter((s) => s.id !== id);
+  day.splice(to, 0, slot);
+  return withOrder(slots, day);
+}
+
+/** Copia el plan. Los resultados viven aparte y no se copian. */
+export function copyWeek(slots: Slot[], from: string, to: string, newId: () => Id, now: string): Slot[] {
+  const shift = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  return slots.filter((s) => s.weekId === weekId(from)).map((s) => ({ ...s, id: newId(), weekId: weekId(to), date: addDays(s.date, shift), createdAt: now, updatedAt: now }));
+}
+
+/** Quitado a propósito no es lo mismo que sin tocar. */
+export function talentOf(talent: SlotTalent, fromCatalog?: Id): Id | undefined {
+  return talent.mode === "set" ? talent.contactId : talent.mode === "none" ? undefined : fromCatalog;
+}

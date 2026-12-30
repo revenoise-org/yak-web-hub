@@ -1,5 +1,9 @@
+import type {
+  Activity, AgendaSettings, BankDetails, BarPromo, CatalogItem, Contact, ContactCategory, NightEvent, Slot, SlotResult, TalentProfile, VolunteerCount, Week, WeekGoal,
+} from "@/lib/data/types";
 import type { ChangeRequest, MediaFile, Notification, Preference, RequestComment, TableReservation, User, WebRecord } from "@/lib/data/types";
 import type { Level } from "@/lib/permissions/types";
+import * as agenda from "./agenda";
 import { levels } from "./levels";
 import { comments, notifications, requests, tables } from "./requests";
 import { users } from "./users";
@@ -16,10 +20,25 @@ export interface Collections extends Record<string, unknown[]> {
   requests: ChangeRequest[];
   comments: RequestComment[];
   notifications: Notification[];
+  weeks: Week[];
+  slots: Slot[];
+  results: SlotResult[];
+  goals: WeekGoal[];
+  volunteers: VolunteerCount[];
+  activities: Activity[];
+  events: NightEvent[];
+  catalog: CatalogItem[];
+  promos: BarPromo[];
+  agendaSettings: AgendaSettings[];
+  categories: ContactCategory[];
+  contacts: Contact[];
+  talents: TalentProfile[];
+  bank: BankDetails[];
 }
 
 export const seed: Collections = {
   users, levels, preferences: [],
   web: seedPages.map((page) => ({ slug: page.slug, rev: 0, published: page, versions: [] })),
   media: [], tables, requests, comments, notifications,
+  ...agenda,
 };

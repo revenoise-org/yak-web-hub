@@ -32,6 +32,7 @@ const fr: SeedTexts = {
   "faq.wifi.q": "Y a-t-il du WiFi pour travailler ?", "faq.wifi.a": "Oui. Pour les appels vidéo exigeants, le débit peut varier selon l'affluence du jour.",
   "faq.visit.q": "Puis-je venir sans loger sur place ?", "faq.visit.a": "Oui. Le bar, le restaurant et certains événements sont ouverts à tous. Renseigne-toi sur le day pass et l'accès au ponton.",
   "activities.title": "Activités", "activities.text": "Ateliers, musique et mouvement au bord de la lagune. Beaucoup sont gratuits ou à petit prix.",
+  "agenda.title": "Cette semaine", "agenda.text": "Le programme de chaque jour, du lundi au dimanche.",
   "act.talent.n": "Talent Night", "act.talent.t": "Prends le micro ou encourage les voyageurs qui se lancent.",
   "act.mixology.n": "Mixology Class", "act.mixology.t": "Apprends à préparer des cocktails avec notre équipe du bar.",
   "act.party.n": "Party Night", "act.party.t": "DJ, nouveaux amis et bonne énergie.",
