@@ -112,7 +112,7 @@ Valores iniciales, todos editables en Settings:
 | Solicitudes | Pedir cambios con adjuntos y seguir su estado | Nuevo → En revisión → En progreso → Listo o Rechazado. Contador mensual y total, sin límite |
 | Editor de la web | Se edita sobre la página real: clic en un texto o foto y el cambio se ve al momento, en computadora o celular | Ver sección 8 |
 | Reservaciones de mesa | Solicitudes del formulario del restaurante | Pendiente, Confirmada, Cancelada |
-| Settings | Usuarios, niveles, permisos, llaves, llave de Claude, monitoreo | De una llave guardada solo se ven los últimos 4 caracteres |
+| Settings | Usuarios, niveles, permisos, listas, llaves, monitoreo y Mi cuenta (la llave de Claude de cada persona). Listas, llaves, monitoreo y reportes se dan por permiso, aunque la persona no sea Super admin | De una llave guardada solo se ven los últimos 4 caracteres |
 
 ## 7. Agenda
 

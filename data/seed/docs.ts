@@ -1,11 +1,22 @@
-import type { BrandFile, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
+import type { BrandFile, ListItem, ManualPromotion, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
 
 /** Ejemplos inventados, salvo los enlaces públicos de Yak. */
+export const lists: ListItem[] = [
+  { id: "lc-brand", list: "link_category", name: { es: "Marca", en: "Brand" }, tone: "arena" },
+  { id: "lc-web", list: "link_category", name: { es: "Web", en: "Website" }, tone: "laguna" },
+  { id: "lc-ops", list: "link_category", name: { es: "Operación", en: "Operations" }, tone: "neutral" },
+  { id: "cs-active", list: "contact_status", name: { es: "Activo", en: "Active" }, tone: "strong" },
+  { id: "cs-pending", list: "contact_status", name: { es: "Pendiente", en: "Pending" }, tone: "arena" },
+  { id: "cs-inactive", list: "contact_status", name: { es: "Inactivo", en: "Inactive" }, tone: "outline" },
+];
+export const promotions: ManualPromotion[] = [
+  { id: "mp-1", name: "Semana de estudiantes", discount: 12, minNights: 2, validFrom: "2027-02-01", validTo: "2027-02-28", code: "ESTUDIA", active: true, internalNotes: "Pedir credencial al llegar." },
+];
 export const links: UsefulLink[] = [
-  { id: "l-brandbook", category: "Marca", title: "Brandbook oficial", url: "https://brandbookyak.netlify.app/" },
-  { id: "l-web", category: "Web", title: "Web actual de Yak", url: "https://yakbacalar.com" },
-  { id: "l-cloudbeds", category: "Operación", title: "Cloudbeds", url: "https://hotels.cloudbeds.com" },
-  { id: "l-metricool", category: "Operación", title: "Metricool", url: "https://app.metricool.com" },
+  { id: "l-brandbook", categoryId: "lc-brand", title: "Brandbook oficial", url: "https://brandbookyak.netlify.app/", tags: ["logo", "diseño"] },
+  { id: "l-web", categoryId: "lc-web", title: "Web actual de Yak", url: "https://yakbacalar.com", tags: ["reservas"] },
+  { id: "l-cloudbeds", categoryId: "lc-ops", title: "Cloudbeds", url: "https://hotels.cloudbeds.com", tags: ["reservas", "recepción"] },
+  { id: "l-metricool", categoryId: "lc-ops", title: "Metricool", url: "https://app.metricool.com", tags: ["redes"] },
 ];
 export const meetings: Meeting[] = [
   { id: "m-1", title: "Plan de fin de año", date: "2026-12-22", startTime: "11:00", attendeeIds: ["u-super", "u-admin", "u-activities"], topics: ["Fiesta de Año Nuevo", "Seguridad"], notes: "Se revisó el horario y la lista de invitados.", agreements: ["Iker confirma el talento", "Bruno contrata seguridad extra"] },

@@ -6,18 +6,18 @@ const es = {
     name: "Nombre", description: "Descripción para el público", startTime: "Empieza", endTime: "Termina", guestPrice: "Precio huéspedes (MXN)", externalPrice: "Precio visitantes (MXN)", talentId: "Talento", color: "Color en Resultados",
     webItemId: "Ficha en la web", internalNotes: "Notas internas", typeId: "Tipo de evento", date: "Fecha", genreId: "Género", warmUpId: "Warm up", themeId: "Temática", dresscodeId: "Dresscode", mediaUrl: "Enlace a fotos o video",
     price: "Precio (MXN)", days: "Días", validFrom: "Vigente desde", validTo: "Vigente hasta", internalTerms: "Términos internos", active: "Activa",
-    categoryId: "Categoría", firstName: "Nombre", lastName: "Apellido", phone: "Teléfono", email: "Correo", stageName: "Nombre artístico", country: "País", instagram: "Instagram (enlace)", mixesUrl: "Enlace a mixes", hasPlayedAtYak: "Ya tocó en The Yak",
+    categoryId: "Categoría", firstName: "Nombre", lastName: "Apellido", phone: "Teléfono", email: "Correo", stageName: "Nombre artístico", country: "País", instagram: "Instagram (enlace)", mixesUrl: "Enlace a mixes", statusId: "Estatus", tone: "Color", tags: "Etiquetas", calendarEventId: "Reunión del calendario", discount: "Descuento (%)", minNights: "Noches mínimas", code: "Código",
     bank: "Banco", account: "Cuenta", clabe: "CLABE", notes: "Notas", nameEs: "Nombre en español", nameEn: "Nombre en inglés", kind: "Se usa como", category: "Categoría", title: "Título", url: "Enlace", attendeeIds: "Asistentes", topics: "Temas", agreements: "Acuerdos",
     guestPax: "Huéspedes que asistieron", externalPax: "Visitantes que asistieron", revenue: "Venta real (MXN)", evidenceUrl: "Enlace a la foto",
   },
   hints: {
-    internalNotes: "No salen en la web.", internalTerms: "No salen en la web.", webItemId: "Esa ficha toma sus días y su hora de la agenda.", account: "Nunca escribas números de tarjeta.", guestPrice: "Escribe 0 si es gratis.", notes: "No escribas números de tarjeta.", topics: "Uno por renglón.", agreements: "Uno por renglón. Escribe quién lo hace.",
+    internalNotes: "No salen en la web.", internalTerms: "No salen en la web.", webItemId: "Esa ficha toma sus días y su hora de la agenda.", account: "Nunca escribas números de tarjeta.", guestPrice: "Escribe 0 si es gratis.", notes: "No escribas números de tarjeta.", topics: "Uno por renglón.", agreements: "Uno por renglón. Escribe quién lo hace.", calendarEventId: "Opcional. Una minuta también puede ir sola.",
   } as Record<string, string>,
   records: {
     search: "Buscar", edit: "Editar", noMatch: "Nada coincide con tu búsqueda.", empty: "Aún no hay nada aquí.", save: "Guardar", saving: "Guardando…", saved: "Guardado", remove: "Borrar", removed: "Borrado", cancel: "Cancelar", close: "Cerrar", none: "Sin elegir",
     confirmRemove: "¿Borrar para siempre?", confirmText: "No se puede deshacer.", dirty: "Tienes cambios sin guardar. Si sales, se pierden.", leave: "Salir sin guardar", stay: "Seguir editando",
     required: "Falta este dato", invalid: "Revisa este dato", fix: "Hay campos por corregir.", failed: "No se pudo guardar. Inténtalo de nuevo.", gone: "Este registro ya no existe. Recarga la página.",
-    in_use: "No se puede borrar porque se usa en otra parte: en la agenda, un evento o un contacto.", loading: "Cargando…", loadFailed: "No pudimos cargar los datos bancarios. Cierra e inténtalo de nuevo.",
+    in_use: "No se puede borrar porque se usa en otra parte.", addOption: "Agregar", optionName: "Nombre de la opción", addShort: "Agregar", tagHint: "Escribe una y presiona Enter", loading: "Cargando…", loadFailed: "No pudimos cargar los datos bancarios. Cierra e inténtalo de nuevo.",
     language: "Idioma del texto", yes: "Sí", no: "No", hiddenPhone: "Tu nivel no muestra teléfonos.",
   },
   colors: { laguna: "Laguna", arena: "Arena", atardecer: "Atardecer", agua: "Agua", noche: "Noche" },
@@ -32,7 +32,7 @@ const es = {
     publicTitle: "Qué ve el público", showPrices: "Mostrar precios", showStatus: "Mostrar estatus", showPromos: "Mostrar promos en la página Restaurante", publicNote: "La web nunca muestra ventas, asistencia, notas ni datos personales. Las canceladas no salen.",
     upcoming: "Próximos y sin fecha", past: "Ya pasaron", everyDay: "Todos los días", inactive: "Apagada", expired: "Vencida", valid: "Vigente", until: "hasta el", noDate: "Sin fecha fija",
     tabs: { event: "Eventos", event_type: "Tipos de evento", genre: "Géneros", theme: "Temáticas", dresscode: "Dresscodes" }, talentLink: "El talento está en Contactos",
-    newRecord: { activity: "Nueva actividad", event: "Nuevo evento", event_type: "Nuevo tipo", genre: "Nuevo género", theme: "Nueva temática", dresscode: "Nuevo dresscode", promo: "Nueva promo", contact: "Nuevo contacto", category: "Nueva categoría", link: "Nuevo enlace" },
+    newRecord: { activity: "Nueva actividad", event: "Nuevo evento", event_type: "Nuevo tipo", genre: "Nuevo género", theme: "Nueva temática", dresscode: "Nuevo dresscode", promo: "Nueva promo", contact: "Nuevo contacto", category: "Nueva categoría", link: "Nuevo enlace", link_category: "Nueva categoría", contact_status: "Nuevo estatus", promotion: "Nueva promoción" },
   },
   results: {
     tabs: { overview: "Resumen", history: "Historial", goals: "Objetivos", volunteers: "Voluntarios", talent: "Talento" },
@@ -44,7 +44,7 @@ const es = {
     volunteersIntro: "Cuántos voluntarios hubo realmente cada semana.", actual: "Reales", state: "Estado", met: "Cumplió", under: "Faltaron", noMinimum: "Sin mínimo", record: "Registrar", remove: "Borrar", proportional: "Si el periodo toma solo parte de una semana, el objetivo cuenta esos días.",
   },
   contacts: {
-    all: "Todos", categories: "Categorías", manageCategories: "Administrar categorías", kinds: { supplier: "Proveedores", team: "Equipo", talent: "Talento", other: "Otra" }, call: "Llamar", write: "Escribir", hasBank: "Con datos bancarios", played: "Ya tocó en The Yak",
+    all: "Todos", categories: "Categorías", manageCategories: "Administrar categorías", kinds: { supplier: "Proveedores", team: "Equipo", talent: "Talento", other: "Otra" }, call: "Llamar", write: "Escribir", hasBank: "Con datos bancarios",
     simulated: "Todavía no escribas cuentas ni CLABE reales: se cifran hasta la fase 8.",
   },
 };
@@ -55,18 +55,18 @@ const en: AgendaStrings = {
     name: "Name", description: "Description for the public", startTime: "Starts", endTime: "Ends", guestPrice: "Guest price (MXN)", externalPrice: "Visitor price (MXN)", talentId: "Talent", color: "Color in Results",
     webItemId: "Item on the website", internalNotes: "Internal notes", typeId: "Event type", date: "Date", genreId: "Genre", warmUpId: "Warm up", themeId: "Theme", dresscodeId: "Dresscode", mediaUrl: "Link to photos or video",
     price: "Price (MXN)", days: "Days", validFrom: "Valid from", validTo: "Valid until", internalTerms: "Internal terms", active: "Active",
-    categoryId: "Category", firstName: "First name", lastName: "Last name", phone: "Phone", email: "Email", stageName: "Stage name", country: "Country", instagram: "Instagram (link)", mixesUrl: "Link to mixes", hasPlayedAtYak: "Has played at The Yak",
+    categoryId: "Category", firstName: "First name", lastName: "Last name", phone: "Phone", email: "Email", stageName: "Stage name", country: "Country", instagram: "Instagram (link)", mixesUrl: "Link to mixes", statusId: "Status", tone: "Color", tags: "Tags", calendarEventId: "Calendar meeting", discount: "Discount (%)", minNights: "Minimum nights", code: "Code",
     bank: "Bank", account: "Account", clabe: "CLABE", notes: "Notes", nameEs: "Name in Spanish", nameEn: "Name in English", kind: "Used as", category: "Category", title: "Title", url: "Link", attendeeIds: "Attendees", topics: "Topics", agreements: "Agreements",
     guestPax: "Guests who came", externalPax: "Visitors who came", revenue: "Actual sales (MXN)", evidenceUrl: "Link to the photo",
   },
   hints: {
-    internalNotes: "Not shown on the website.", internalTerms: "Not shown on the website.", webItemId: "That item takes its days and time from the agenda.", account: "Never write card numbers.", guestPrice: "Write 0 if it's free.", notes: "Don't write card numbers.", topics: "One per line.", agreements: "One per line. Write who does it.",
+    internalNotes: "Not shown on the website.", internalTerms: "Not shown on the website.", webItemId: "That item takes its days and time from the agenda.", account: "Never write card numbers.", guestPrice: "Write 0 if it's free.", notes: "Don't write card numbers.", topics: "One per line.", agreements: "One per line. Write who does it.", calendarEventId: "Optional. Minutes can also stand on their own.",
   },
   records: {
     search: "Search", edit: "Edit", noMatch: "Nothing matches your search.", empty: "Nothing here yet.", save: "Save", saving: "Saving…", saved: "Saved", remove: "Delete", removed: "Deleted", cancel: "Cancel", close: "Close", none: "Not chosen",
     confirmRemove: "Delete forever?", confirmText: "This can't be undone.", dirty: "You have unsaved changes. If you leave, you'll lose them.", leave: "Leave without saving", stay: "Keep editing",
     required: "This is missing", invalid: "Check this value", fix: "Some fields need fixing.", failed: "We couldn't save. Try again.", gone: "This record no longer exists. Reload the page.",
-    in_use: "It can't be deleted because it's used elsewhere: in the agenda, an event or a contact.", loading: "Loading…", loadFailed: "We couldn't load the bank details. Close and try again.",
+    in_use: "It can't be deleted because it's used elsewhere.", addOption: "Add", optionName: "Option name", addShort: "Add", tagHint: "Type one and press Enter", loading: "Loading…", loadFailed: "We couldn't load the bank details. Close and try again.",
     language: "Text language", yes: "Yes", no: "No", hiddenPhone: "Your level doesn't show phones.",
   },
   colors: { laguna: "Lagoon", arena: "Sand", atardecer: "Sunset", agua: "Water", noche: "Night" },
@@ -81,7 +81,7 @@ const en: AgendaStrings = {
     publicTitle: "What the public sees", showPrices: "Show prices", showStatus: "Show status", showPromos: "Show promos on the Restaurant page", publicNote: "The website never shows sales, attendance, notes or personal details. Cancelled items don't appear.",
     upcoming: "Upcoming and undated", past: "Past", everyDay: "Every day", inactive: "Off", expired: "Expired", valid: "Valid", until: "until", noDate: "No fixed date",
     tabs: { event: "Events", event_type: "Event types", genre: "Genres", theme: "Themes", dresscode: "Dresscodes" }, talentLink: "Talent is in Contacts",
-    newRecord: { activity: "New activity", event: "New event", event_type: "New type", genre: "New genre", theme: "New theme", dresscode: "New dresscode", promo: "New promo", contact: "New contact", category: "New category", link: "New link" },
+    newRecord: { activity: "New activity", event: "New event", event_type: "New type", genre: "New genre", theme: "New theme", dresscode: "New dresscode", promo: "New promo", contact: "New contact", category: "New category", link: "New link", link_category: "New category", contact_status: "New status", promotion: "New promotion" },
   },
   results: {
     tabs: { overview: "Overview", history: "History", goals: "Goals", volunteers: "Volunteers", talent: "Talent" },
@@ -93,7 +93,7 @@ const en: AgendaStrings = {
     volunteersIntro: "How many volunteers there actually were each week.", actual: "Actual", state: "Status", met: "Met", under: "Short by", noMinimum: "No minimum", record: "Record", remove: "Delete", proportional: "If the period covers only part of a week, the goal counts those days.",
   },
   contacts: {
-    all: "All", categories: "Categories", manageCategories: "Manage categories", kinds: { supplier: "Suppliers", team: "Team", talent: "Talent", other: "Other" }, call: "Call", write: "Write", hasBank: "Has bank details", played: "Has played at The Yak",
+    all: "All", categories: "Categories", manageCategories: "Manage categories", kinds: { supplier: "Suppliers", team: "Team", talent: "Talent", other: "Other" }, call: "Call", write: "Write", hasBank: "Has bank details",
     simulated: "Don't enter real accounts or CLABE yet: they aren't encrypted until phase 8.",
   },
 };

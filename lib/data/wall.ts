@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { can } from "@/lib/permissions/check";
+import { audit } from "./audit";
 import { authorize } from "./index";
 import { notify } from "./notifications";
 import { names } from "./people";
@@ -31,6 +32,7 @@ export async function publish(text: string): Promise<void> {
   const { user } = await authorize("wall", "create");
   const post = { id: randomUUID(), authorId: user.id, text: clean(text), createdAt: new Date().toISOString() };
   await store.update("wallPosts", (rows) => [...rows, post]);
+  await audit(user.id, "section_created", "wall");
 }
 
 /** Avisa a quien publicó y a quienes ya comentaron. */
@@ -41,6 +43,7 @@ export async function commentPost(postId: Id, text: string): Promise<void> {
   const comment = { id: randomUUID(), postId, authorId: user.id, text: clean(text), createdAt: new Date().toISOString() };
   let others: Id[] = [];
   await store.update("wallComments", (rows) => { others = rows.filter((c) => c.postId === postId).map((c) => c.authorId); return [...rows, comment]; });
+  await audit(user.id, "section_created", "wall");
   await notify([post.authorId, ...others].filter((id) => id !== user.id), { path: "/?wall=1", text: { es: `${user.firstName} comentó en el Wall`, en: `${user.firstName} commented on the Wall` } });
 }
 
@@ -54,4 +57,5 @@ export async function removeFromWall(kind: "post" | "comment", id: Id): Promise<
     await store.update("wallPosts", (rows) => rows.filter((x) => x.id !== id));
     await store.update("wallComments", (rows) => rows.filter((x) => x.postId !== id));
   } else await store.update("wallComments", (rows) => rows.filter((x) => x.id !== id));
+  await audit(viewer.user.id, "section_deleted", "wall");
 }

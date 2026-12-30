@@ -2,10 +2,12 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { BOARDS, cleanBoard } from "@/lib/hub/charts";
 import { visiblePages } from "@/lib/hub/pages";
 import { can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
+import { audit } from "./audit";
 import { store } from "./store";
 import type { HubLang, Preference, User } from "./types";
 
@@ -45,7 +47,10 @@ export async function requireViewer(): Promise<Viewer> {
 /** Para acciones y archivos: quien no tiene permiso no pasa, aunque llegue por enlace directo. */
 export async function authorize(section: Section, action: Action): Promise<Viewer> {
   const viewer = await requireViewer();
-  if (!can(viewer, section, action)) throw new Error(`Sin permiso: ${section}/${action}`);
+  if (!can(viewer, section, action)) {
+    await audit(viewer.user.id, "denied", section);
+    throw new Error(`Sin permiso: ${section}/${action}`);
+  }
   return viewer;
 }
 
@@ -54,7 +59,7 @@ export async function listDemoUsers(): Promise<User[]> {
   return (await store.read("users")).filter((u) => u.active);
 }
 
-export async function savePreference(change: Partial<Pick<Preference, "lang" | "theme" | "favorites">>): Promise<void> {
+export async function savePreference(change: Partial<Pick<Preference, "lang" | "theme" | "favorites" | "boards">>): Promise<void> {
   const { preference } = await requireViewer();
   await store.update("preferences", (rows) => {
     const current = rows.find((p) => p.userId === preference.userId) ?? preference;
@@ -69,4 +74,14 @@ export async function saveFavorite(id: string, on: boolean): Promise<void> {
   const allowed = visiblePages(viewer).map((p) => p.id as string);
   const rest = (viewer.preference.favorites ?? []).filter((x) => x !== id && allowed.includes(x));
   await savePreference({ favorites: on && allowed.includes(id) ? [...rest, id] : rest });
+}
+
+export const recordSignIn = (userId: string) => audit(userId, "signed_in", "");
+
+/** Guarda el acomodo de un tablero para quien entra. Una lista vacía regresa al acomodo inicial. */
+export async function saveBoard(id: string, input: unknown): Promise<void> {
+  const viewer = await requireViewer();
+  if (!(BOARDS as readonly string[]).includes(id)) throw new Error("Tablero desconocido");
+  const { [id]: _, ...rest } = viewer.preference.boards ?? {}, items = cleanBoard(input);
+  await savePreference({ boards: items.length ? { ...rest, [id]: items } : rest });
 }

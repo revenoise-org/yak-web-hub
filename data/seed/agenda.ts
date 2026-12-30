@@ -15,16 +15,16 @@ export const categories: ContactCategory[] = [
   { id: "suppliers", name: { es: "Proveedores", en: "Suppliers" }, kind: "supplier" },
 ];
 export const contacts: Contact[] = [
-  { id: "t-marea", categoryId: "talent", firstName: "Lucía", lastName: "Inventada", phone: "+52 000 000 0011", email: "marea@example.com", ...at },
-  { id: "t-norte", categoryId: "talent", firstName: "Teo", lastName: "Ficticio", phone: "+52 000 000 0012", email: "norte@example.com", ...at },
-  { id: "t-sol", categoryId: "talent", firstName: "Marisol", lastName: "Supuesta", phone: "+52 000 000 0013", email: "sol@example.com", notes: "Trae sus propios tapetes.", ...at },
-  { id: "c-camila", categoryId: "team", firstName: "Camila", lastName: "Ejemplo", phone: "+52 000 000 0021", email: "staff@example.com", ...at },
-  { id: "c-hielo", categoryId: "suppliers", firstName: "Hielo", lastName: "de Muestra", phone: "+52 000 000 0031", email: "hielo@example.com", notes: "Entrega antes de las 10 am.", ...at },
+  { id: "t-marea", categoryId: "talent", statusId: "cs-active", firstName: "Lucía", lastName: "Inventada", phone: "+52 000 000 0011", email: "marea@example.com", ...at },
+  { id: "t-norte", categoryId: "talent", statusId: "cs-pending", firstName: "Teo", lastName: "Ficticio", phone: "+52 000 000 0012", email: "norte@example.com", ...at },
+  { id: "t-sol", categoryId: "talent", statusId: "cs-active", firstName: "Marisol", lastName: "Supuesta", phone: "+52 000 000 0013", email: "sol@example.com", notes: "Trae sus propios tapetes.", ...at },
+  { id: "c-camila", categoryId: "team", statusId: "cs-active", firstName: "Camila", lastName: "Ejemplo", phone: "+52 000 000 0021", email: "staff@example.com", ...at },
+  { id: "c-hielo", categoryId: "suppliers", statusId: "cs-active", firstName: "Hielo", lastName: "de Muestra", phone: "+52 000 000 0031", email: "hielo@example.com", notes: "Entrega antes de las 10 am.", ...at },
 ];
 export const talents: TalentProfile[] = [
-  { contactId: "t-marea", stageName: "DJ Marea", country: "México", hasPlayedAtYak: true },
-  { contactId: "t-norte", stageName: "Norte Norte", country: "Argentina", hasPlayedAtYak: false },
-  { contactId: "t-sol", stageName: "Sol", country: "México", hasPlayedAtYak: true },
+  { contactId: "t-marea", stageName: "DJ Marea", country: "México" },
+  { contactId: "t-norte", stageName: "Norte Norte", country: "Argentina" },
+  { contactId: "t-sol", stageName: "Sol", country: "México" },
 ];
 export const bank: BankDetails[] = [
   { contactId: "t-marea", bank: "Banco Ejemplo", account: "0000000011", clabe: "000000000000000011" },

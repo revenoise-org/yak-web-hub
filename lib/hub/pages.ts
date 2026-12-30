@@ -39,13 +39,16 @@ export const hubPages: readonly HubPage[] = [
   page("metrics_ads", "/metrics/ads", "metrics", "metrics"),
   page("metrics_organic", "/metrics/organic", "metrics", "metrics"),
   page("metrics_operation", "/metrics/operation", "metrics", "metrics"),
+  page("metrics_reports", "/metrics/reports", "reports", "metrics"),
   page("request_new", "/web/request", "requests", "web", "create"),
   page("request_status", "/web/requests", "requests", "web"),
   page("web_editor", "/web/editor", "web_editor", "web"),
   page("settings_users", "/settings/users", "settings", "settings"),
   page("settings_levels", "/settings/levels", "settings", "settings"),
-  page("settings_keys", "/settings/keys", "settings", "settings"),
-  page("settings_monitoring", "/settings/monitoring", "settings", "settings"),
+  page("settings_lists", "/settings/lists", "lists", "settings"),
+  page("settings_keys", "/settings/keys", "keys", "settings"),
+  page("settings_monitoring", "/settings/monitoring", "monitoring", "settings"),
+  page("settings_account", "/settings/account", "reports", "settings"),
 ];
 
 export function canOpen(who: PermissionHolder, p: HubPage): boolean {

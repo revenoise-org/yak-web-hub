@@ -5,7 +5,7 @@ export type Action = (typeof ACTIONS)[number];
 export const SECTIONS = [
   "home", "branding", "links", "contacts", "minutes", "metrics",
   "agenda_week", "agenda_activities", "agenda_events", "agenda_promos", "agenda_results",
-  "operations", "requests", "table_reservations", "web_editor", "settings", "wall",
+  "operations", "requests", "table_reservations", "web_editor", "reports", "lists", "keys", "monitoring", "settings", "wall",
 ] as const;
 export type Section = (typeof SECTIONS)[number];
 

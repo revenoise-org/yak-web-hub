@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { ExternalLink, Inbox, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { fieldClass } from "@/components/ui/field";
-import { Badge, EmptyState, type BadgeTone } from "@/components/ui/surface";
+import { EmptyState } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
@@ -27,15 +28,21 @@ export interface RecordRow {
   /** Un dato por columna de la tabla. */
   cells?: Record<string, React.ReactNode>;
   /** Texto que también encuentra el buscador. */
-  find?: string[]; /** Valor de cada filtro. */ filters?: Record<string, string>;
-  tags?: { label: string; tone?: BadgeTone }[]; values: FormValues; swatch?: string;
+  find?: string[]; /** Valor de cada filtro. */ filters?: Record<string, string | string[]>;
+  values: FormValues; swatch?: string;
   /** Campos que esta persona no puede ver en este registro. */
   hide?: string[];
   /** Si tiene, el nombre abre esa dirección y la edición queda en las acciones. */
   href?: string;
+  /** Página propia del registro: el nombre y "Editar" llevan ahí. */
+  to?: string;
+  /** Viene de otra herramienta: se ve, pero no se cambia aquí. */
+  locked?: boolean;
 }
 interface Props {
   form: FormId; rows: RecordRow[]; columns: RecordColumn[]; filters?: RecordFilter[]; /** Vista al entrar. */ view?: ViewMode; choices?: Partial<Record<OptionKey, Choice[]>>; can: { create: boolean; edit: boolean; delete: boolean };
+  /** Listas que esta persona puede ampliar desde el mismo menú. */
+  addable?: OptionKey[]; /** Página para crear, en lugar de la ventana. */ newHref?: string;
   newLabel: string; defaults?: FormValues; hideForNew?: string[]; /** Registro que se abre al entrar, por ejemplo desde un aviso. */ openId?: string;
   /** Categorías que piden los datos de talento. */
   talentCategories?: string[]; bankOnOpen?: boolean; notice?: string; lang: HubLang; t: HubStrings;
@@ -44,7 +51,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 
 /** Buscador, filtros, tabla o tarjetas, y ventanas para agregar, cambiar o borrar. La búsqueda y los filtros viven en la dirección. */
 export function RecordManager(props: Props) {
-  const { rows, columns, filters = [], can, newLabel, defaults, t } = props;
+  const { rows, columns, filters = [], can, newLabel, newHref, defaults, t } = props;
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(filters.flatMap((f) => { const v = params.get(f.key); return v && f.options.some((o) => o.value === v) ? [[f.key, v]] : []; })));
@@ -60,7 +67,7 @@ export function RecordManager(props: Props) {
   };
   const choose = (key: string, value: string) => { setChosen((old) => ({ ...old, [key]: value })); address(key, value); };
   const words = plain(query.trim());
-  const shown = rows.filter((r) => filters.every((f) => !chosen[f.key] || r.filters?.[f.key] === chosen[f.key]) && plain([r.title, r.subtitle ?? "", ...(r.find ?? []), ...(r.tags ?? []).map((x) => x.label)].join(" ")).includes(words));
+  const shown = rows.filter((r) => filters.every((f) => !chosen[f.key] || [r.filters?.[f.key]].flat().includes(chosen[f.key])) && plain([r.title, r.subtitle ?? "", ...(r.find ?? [])].join(" ")).includes(words));
   const preset = Object.fromEntries(filters.flatMap((f) => (f.field && chosen[f.key] ? [[f.field, chosen[f.key]]] : [])));
   const remove = (row: RecordRow) => start(async () => {
     try { const r = await deleteRecordAction(props.form, row.id); toast(r.ok ? t.records.removed : t.records[("reason" in r && r.reason) || "failed"], !r.ok); } catch { toast(t.records.failed, true); }
@@ -68,18 +75,19 @@ export function RecordManager(props: Props) {
   });
 
   const editable = can.edit || can.delete;
-  const actions = (r: RecordRow) => editable && (
+  const addNew = (outline?: boolean) => newHref ? <Button asChild variant={outline ? "outline" : "default"} className={outline ? undefined : "max-sm:flex-1 sm:ml-auto"}><Link href={newHref}><Plus aria-hidden />{newLabel}</Link></Button> : <Button variant={outline ? "outline" : "default"} className={outline ? undefined : "max-sm:flex-1 sm:ml-auto"} onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>;
+  const actions = (r: RecordRow) => editable && !r.locked && (
     <div className="flex justify-end gap-0.5">
-      {can.edit && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t.records.edit}: ${r.title}`} title={t.records.edit} onClick={() => setOpen(r)}><Pencil aria-hidden /></Button>}
+      {can.edit && !r.to && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t.records.edit}: ${r.title}`} title={t.records.edit} onClick={() => setOpen(r)}><Pencil aria-hidden /></Button>}
       {can.delete && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`${t.records.remove}: ${r.title}`} title={t.records.remove} onClick={() => setRemoving(r)}><Trash2 aria-hidden /></Button>}
     </div>
   );
   const name = (r: RecordRow, cover?: boolean) => {
     const className = cn("text-left font-medium break-words underline-offset-4 hover:underline", cover && "after:absolute after:inset-0 after:rounded-xl");
+    if (r.to) return <Link href={r.to} className={className}>{r.title}</Link>;
     return r.href ? <a href={r.href} target="_blank" rel="noopener noreferrer" className={className}>{r.title}</a> : <button type="button" className={className} onClick={() => setOpen(r)}>{r.title}</button>;
   };
   const dot = (r: RecordRow) => r.swatch && <span aria-hidden className="size-3 shrink-0 rounded-full ring-1 ring-foreground/20" style={{ background: `var(--color-${r.swatch})` }} />;
-  const tags = (r: RecordRow) => r.tags?.map((x) => <Badge key={x.label} tone={x.tone}>{x.label}</Badge>);
 
   return (
     <div>
@@ -89,14 +97,14 @@ export function RecordManager(props: Props) {
         {filters.map((f) => <label key={f.key} className="min-w-0 flex-1 basis-40 sm:max-w-56"><span className="sr-only">{f.label}</span>
           <select value={chosen[f.key] ?? ""} onChange={(e) => choose(f.key, e.target.value)} className={fieldClass}><option value="">{f.label}: {f.all.toLowerCase()}</option>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}
         <ViewToggle value={view} labels={t.shell} onChange={(v) => { setView(v); address("view", v); }} />
-        {can.create && <Button className="max-sm:flex-1 sm:ml-auto" onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>}
+        {can.create && addNew()}
       </div>
       <p role="status" className="sr-only">{shown.length} {shown.length === 1 ? t.shell.one : t.shell.count}</p>
-      {!shown.length ? <EmptyState icon={Inbox} title={rows.length ? t.records.noMatch : t.records.empty}>{!rows.length && can.create && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>}</EmptyState> : view === "table" ? (
+      {!shown.length ? <EmptyState icon={Inbox} title={rows.length ? t.records.noMatch : t.records.empty}>{!rows.length && can.create && addNew(true)}</EmptyState> : view === "table" ? (
         <Table label={newLabel} head={[{ label: t.columns.name }, ...columns, ...(editable ? [{ label: t.shell.actions, className: "text-right" }] : [])]}>
           {shown.map((r) => (
             <Row key={r.id}>
-              <Cell className="md:min-w-48"><div className="flex items-center gap-2.5">{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div>{r.tags && r.tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{tags(r)}</div>}</Cell>
+              <Cell className="md:min-w-48"><div className="flex items-center gap-2.5">{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div></Cell>
               {columns.map((c) => <Cell key={c.key} label={c.label} className={c.className}>{r.cells?.[c.key]}</Cell>)}
               {editable && <Cell className="md:w-24">{actions(r)}</Cell>}
             </Row>
@@ -112,7 +120,6 @@ export function RecordManager(props: Props) {
                 <div className="relative z-10 -mt-1.5 -mr-2 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">{actions(r)}</div>
               </div>
               <dl className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">{columns.map((c) => { const v = r.cells?.[c.key]; return v !== undefined && v !== null && v !== "" && <div key={c.key} className="flex gap-2"><dt className="shrink-0 text-muted-foreground">{c.label}:</dt><dd className="relative z-10 min-w-0 break-words">{v}</dd></div>; })}</dl>
-              {r.tags && r.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{tags(r)}</div>}
             </li>
           ))}
         </ul>
@@ -123,8 +130,8 @@ export function RecordManager(props: Props) {
   );
 }
 
-function RecordDialog({ form, row, choices, can, newLabel, defaults, hideForNew, talentCategories, bankOnOpen, notice, lang, t, onClose }: Props & { row?: RecordRow; onClose: (message?: string) => void }) {
-  const editable = row ? can.edit : can.create;
+function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hideForNew, talentCategories, bankOnOpen, notice, lang, t, onClose }: Props & { row?: RecordRow; onClose: (message?: string) => void }) {
+  const editable = row ? can.edit && !row.locked : can.create;
   const [saved, setSaved] = useState<FormValues>(row?.values ?? defaults ?? {});
   const [values, setValues] = useState(saved);
   const [errors, setErrors] = useState<string[]>([]);
@@ -166,7 +173,7 @@ function RecordDialog({ form, row, choices, can, newLabel, defaults, hideForNew,
             <select value={textLang} onChange={(e) => setTextLang(e.target.value as WebLang)} className={`mt-1 ${fieldClass}`}>{WEB_LANGS.toSorted((a, b) => Number(b === "es") - Number(a === "es")).map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label>}
           <div className="grid gap-4 sm:grid-cols-2">
             {defs.map((d) => <div key={d.key} className={isWide(d) ? "sm:col-span-2" : undefined}>
-              <FieldInput def={d} value={values[d.key]} saved={saved[d.key]} onChange={(v) => setValues((old) => ({ ...old, [d.key]: v }))} choices={d.from && choices?.[d.from]} error={errors.includes(d.key)} textLang={textLang} hubLang={lang} t={t} /></div>)}
+              <FieldInput def={d} value={values[d.key]} saved={saved[d.key]} onChange={(v) => setValues((old) => ({ ...old, [d.key]: v }))} choices={d.from && choices?.[d.from]} addable={!!d.from && addable?.includes(d.from)} error={errors.includes(d.key)} textLang={textLang} hubLang={lang} t={t} /></div>)}
           </div>
           {problem && <p role="alert" className="mt-4 font-medium text-destructive">{problem}</p>}
           {asking ? (
@@ -201,6 +208,8 @@ function show(def: FieldDef, value: FormValue, choices: Props["choices"], lang: 
   if (def.type === "days") return (value as number[]).map((d) => weekdayShort(d, lang)).join(", ");
   if (def.type === "select") return choices?.[def.from!]?.find((c) => c.value === value)?.label ?? "";
   if (def.type === "people") return (value as string[]).map((id) => choices?.people?.find((c) => c.value === id)?.label).filter(Boolean).join(", ");
+  if (def.type === "tags") return (value as string[]).join(", ");
+  if (def.type === "percent") return `${value}%`;
   if (def.type.startsWith("localized")) { const { values } = value as Localized; return values[lang] ?? values.es ?? values.en ?? ""; }
   return String(value);
 }

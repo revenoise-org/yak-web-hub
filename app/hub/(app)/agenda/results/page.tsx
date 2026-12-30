@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { GoalsForm, VolunteersForm } from "@/components/hub/agenda/result-forms";
-import { Bars, DataTable, Stats, TableToggle } from "@/components/hub/charts/bars";
+import { Board, type BoardModule } from "@/components/hub/charts/board";
+import { Bars, DataTable, Stats } from "@/components/hub/charts/bars";
 import { Light } from "@/components/hub/charts/light";
 import { openPage } from "@/components/hub/open-page";
 import { Tabs } from "@/components/hub/tabs";
@@ -11,6 +12,7 @@ import { fieldClass } from "@/components/ui/field";
 import { byCatalog, byTalent, byWeek, byWeekday, light, periodRange, PERIODS, summarize, type Group, type Session } from "@/lib/agenda/results";
 import { cancunNow, weekId, weekStart } from "@/lib/agenda/week";
 import { getResults } from "@/lib/data/agenda";
+import type { ChartType } from "@/lib/data/types";
 import { formatDay, formatMoney, formatNumber, formatShortDay, weekdayShort } from "@/lib/hub/format";
 import { can } from "@/lib/permissions/check";
 import { addDays, isDate } from "@/lib/web/booking";
@@ -50,7 +52,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const line = (label: string, g: Group) => [label, num(g.sessions), num(g.guestPax), num(g.externalPax), ...(showRevenue ? [money(g.revenue ?? 0)] : [])];
   const legend = measure === "pax" ? [t.guests, t.visitors] : undefined;
   const chart = (title: string, first: string, rows: { label: string; g: Group; note?: React.ReactNode }[]) => (
-    <section><h2 className="mb-3 text-xl">{title}</h2><Bars legend={legend} rows={rows.map((r) => bar(r.label, r.g, r.note))} /><TableToggle label={t.table}><DataTable caption={title} head={head(first)} rows={rows.map((r) => line(r.label, r.g))} /></TableToggle></section>
+    <section><h2 className="mb-3 text-xl">{title}</h2><Bars legend={legend} rows={rows.map((r) => bar(r.label, r.g, r.note))} /><div className="mt-6"><DataTable caption={title} head={head(first)} rows={rows.map((r) => line(r.label, r.g))} /></div></section>
   );
   const photo = (s: Session) => s.evidenceUrl && <a href={s.evidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{t.photo}</a>;
   const withPeriod = tab === "overview" || tab === "history" || tab === "talent";
@@ -87,6 +89,17 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   function Overview() {
     const s = summarize(sessions), days = byWeekday(sessions);
     const weekView = period === "this_week" || period === "last_week";
+    const row = (label: string, g: Group, note?: string) => ({ key: g.key, label, values: measure === "revenue" ? [g.revenue ?? 0] : [g.guestPax, g.externalPax], note });
+    const goalNote = (g: Group) => { const target = goal.byCatalogId[g.key]?.[measure]; return target ? `${Math.round((100 * (measure === "revenue" ? (g.revenue ?? 0) : g.pax)) / target)}% ${t.ofGoal}` : undefined; };
+    const module = (id: string, title: string, rows: ReturnType<typeof row>[], more: { type: ChartType; h?: number }): BoardModule => ({ id, title, nature: "parts", unit: measure === "revenue" ? "money" : "number", rows, series: legend, w: 6, h: 6, ...more });
+    const modules: BoardModule[] = [
+      module("activity", t.byActivity, byCatalog(sessions).map((g) => row(g.name![lang], g, goalNote(g))), { type: "bar", h: 8 }),
+      module("week", t.byWeek, byWeek(data.trend).map((g) => row(formatShortDay(g.key, lang), g)), { type: "column", h: 8 }),
+      module("weekday", t.byWeekday, days.map((g) => row(weekdayShort(Number(g.key), lang), g)), { type: "column" }),
+      ...(weekView ? [{ id: "calendar", title: t.calendar, w: 6, h: 6, node: <ol className="divide-y border-y">
+        {data.calendar.map(({ date, slots }) => <li key={date} className="grid grid-cols-[6rem_1fr] gap-3 py-2.5"><span className="text-sm text-muted-foreground">{formatShortDay(date, lang)}</span>
+          <ul className="flex flex-wrap gap-2">{slots.flatMap((id) => sessions.find((x) => x.slotId === id) ?? []).map((x) => <li key={x.slotId} className="rounded-md bg-secondary px-2 py-1 text-sm">{x.name[lang]} <strong className="tabular-nums">{num(x.guestPax + x.externalPax)}</strong></li>)}</ul></li>)}</ol> }] : []),
+    ];
     return (
       <div className="flex flex-col gap-10">
         <Stats items={[
@@ -96,14 +109,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
         ]} />
         {goal.pax !== undefined || goal.revenue !== undefined ? <p className="-mt-5 text-sm text-muted-foreground">{t.proportional}</p> : null}
         {showRevenue && <nav aria-label={t.measure} className="-mb-4 flex items-center gap-1"><span className="mr-2 text-sm text-muted-foreground">{t.measure}</span>{(["revenue", "pax"] as const).map((m) => <Button key={m} asChild variant={m === measure ? "default" : "outline"}><Link href={href({ m })} aria-current={m === measure ? "true" : undefined} scroll={false}>{t[m]}</Link></Button>)}</nav>}
-        <div className="grid gap-10 lg:grid-cols-2">
-          {chart(t.byActivity, t.activity, byCatalog(sessions).map((g) => ({ label: g.name![lang], g, note: progress(measure === "revenue" ? (g.revenue ?? 0) : g.pax, goal.byCatalogId[g.key]?.[measure]) })))}
-          {chart(t.byWeek, t.week, byWeek(data.trend).map((g) => ({ label: formatShortDay(g.key, lang), g })))}
-          {chart(t.byWeekday, t.day, days.map((g) => ({ label: weekdayShort(Number(g.key), lang), g })))}
-          {weekView && <section><h2 className="mb-3 text-xl">{t.calendar}</h2><ol className="divide-y border-y">
-            {data.calendar.map(({ date, slots }) => <li key={date} className="grid grid-cols-[6rem_1fr] gap-3 py-2.5"><span className="text-sm text-muted-foreground">{formatShortDay(date, lang)}</span>
-              <ul className="flex flex-wrap gap-2">{slots.flatMap((id) => sessions.find((x) => x.slotId === id) ?? []).map((x) => <li key={x.slotId} className="rounded-md bg-secondary px-2 py-1 text-sm">{x.name[lang]} <strong className="tabular-nums">{num(x.guestPax + x.externalPax)}</strong></li>)}</ul></li>)}</ol></section>}
-        </div>
+        <Board key={measure} id="agenda_results" modules={modules} saved={viewer.preference.boards?.agenda_results} lang={lang} t={all} />
       </div>
     );
   }

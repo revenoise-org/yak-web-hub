@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { hubStrings } from "@/lib/i18n/hub";
 import { access, can, canSeeField } from "@/lib/permissions/check";
+import { audit } from "./audit";
 import { authorize, requireViewer, type Viewer } from "./index";
 import { readAttachmentFile, saveAttachments } from "./attachments";
 import { idsWho, notify, notifyWho } from "./notifications";
@@ -46,6 +47,7 @@ export async function createRequest(input: { title: string; description: string;
   const now = new Date().toISOString();
   const id = randomUUID();
   await store.update("requests", (rows) => [...rows, { id, title: input.title, description: input.description, status: "new" as const, authorId: user.id, attachments, createdAt: now, updatedAt: now }]);
+  await audit(user.id, "section_created", "requests");
   await notifyWho("requests", "edit", { path: `/web/requests/${id}`, text: {
     es: `${user.firstName} envió una solicitud: ${input.title}`, en: `${user.firstName} sent a request: ${input.title}`,
   } }, user.id);
@@ -58,6 +60,7 @@ export async function addComment(requestId: Id, text: string): Promise<void> {
   if (!request) throw new Error("La solicitud no existe");
   const createdAt = new Date().toISOString();
   await store.update("comments", (rows) => [...rows, { id: randomUUID(), requestId, authorId: user.id, text, createdAt }]);
+  await audit(user.id, "section_changed", "requests");
   const people = [request.authorId, ...request.comments.map((c) => c.authorId), ...(await idsWho("requests", "edit"))];
   await notify(people.filter((id) => id !== user.id), { path: `/web/requests/${requestId}`, text: {
     es: `${user.firstName} comentó en: ${request.title}`, en: `${user.firstName} commented on: ${request.title}`,
@@ -68,6 +71,7 @@ export async function setRequestStatus(id: Id, status: RequestStatus): Promise<v
   const { user } = await authorize("requests", "edit");
   let changed: ChangeRequest | undefined;
   await store.update("requests", (rows) => rows.map((r) => (r.id === id && r.status !== status ? (changed = { ...r, status, updatedAt: new Date().toISOString() }) : r)));
+  if (changed) await audit(user.id, "section_changed", "requests");
   if (!changed || changed.authorId === user.id) return;
   const text = (lang: HubLang) => hubStrings[lang].requests.status[status];
   await notify([changed.authorId], { path: `/web/requests/${id}`, text: { es: `Tu solicitud ahora está en “${text("es")}”: ${changed.title}`, en: `Your request is now “${text("en")}”: ${changed.title}` } });
@@ -91,8 +95,9 @@ export async function listTables() {
 }
 
 export async function setTableStatus(id: Id, status: TableReservation["status"]): Promise<void> {
-  await authorize("table_reservations", "edit");
+  const { user } = await authorize("table_reservations", "edit");
   await store.update("tables", (rows) => rows.map((r) => (r.id === id ? { ...r, status, updatedAt: new Date().toISOString() } : r)));
+  await audit(user.id, "section_changed", "table_reservations");
 }
 
 export async function myNotifications(): Promise<Notification[]> {

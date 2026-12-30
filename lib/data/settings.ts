@@ -2,13 +2,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { levels as initialLevels } from "@/data/seed/levels";
 import { cleanAccess, cleanOverrides, hasAdmin } from "@/lib/hub/access-form";
-import { checks, isSample, providers } from "@/lib/integrations";
 import type { LevelId } from "@/lib/permissions/types";
+import { alertSecurity } from "./alerts";
 import { audit } from "./audit";
 import { authorize } from "./index";
-import { names } from "./people";
 import { store } from "./store";
-import type { Id, Provider, User } from "./types";
+import type { Id, User } from "./types";
 import { refreshWeb } from "./web";
 
 /** Settings: solo Super admin. Cada cambio queda en el registro. */
@@ -40,6 +39,7 @@ export async function saveUser(id: Id, input: unknown): Promise<{ ok: true } | {
   });
   if (problem) return { ok: false, reason: problem };
   await audit(user.id, "user_changed", `${saved!.firstName} ${saved!.lastName}`);
+  await alertSecurity({ es: `${user.firstName} cambió el acceso de ${saved!.firstName}`, en: `${user.firstName} changed ${saved!.firstName}'s access` }, user.id);
   return { ok: true };
 }
 
@@ -81,39 +81,6 @@ async function replaceLevel(id: string, input: unknown, action: "level_changed" 
 }
 export const saveLevel = (id: string, input: unknown) => replaceLevel(id, input, "level_changed");
 export const resetLevel = (id: string) => replaceLevel(id, initialLevels.find((l) => l.id === id), "level_reset");
-
-/** Solo dice si están puestas. Una llave corta no muestra nada, para no revelar buena parte de ella. */
-export async function listKeys() {
-  await authorize("settings", "view");
-  return providers.map(({ id, vars }) => ({ id, vars: vars.map(({ name, secret }) => {
-    const value = process.env[name]?.trim() ?? "";
-    return { name, set: !!value, ...(secret && value.length >= 12 && { last4: value.slice(-4) }) };
-  }) }));
-}
-
-const CONNECTIONS = ["cloudbeds", "metricool", "ga4"] as const satisfies readonly Provider[];
-export async function getMonitoring() {
-  await authorize("settings", "view");
-  const [saved, log, people] = await Promise.all([store.read("integrations"), store.read("audit"), names()]);
-  return {
-    integrations: CONNECTIONS.map((provider) => saved.find((i) => i.provider === provider) ?? { provider, state: "sample" as const }),
-    audit: log.slice(0, 100).map((a) => ({ ...a, author: people.get(a.userId) ?? "" })),
-  };
-}
-export async function checkConnection(id: string): Promise<void> {
-  await authorize("settings", "edit");
-  const provider = CONNECTIONS.find((p) => p === id);
-  if (!provider) throw new Error("Conexión desconocida");
-  const started = performance.now(), lastCallAt = new Date().toISOString();
-  let lastError: string | undefined;
-  // El mensaje original puede traer datos de la conexión: se guarda solo el tipo de error.
-  try { await checks[provider]!(); } catch (e) { lastError = e instanceof Error ? e.name : "Error"; }
-  const latencyMs = Math.round(performance.now() - started);
-  await store.update("integrations", (rows) => {
-    const old = rows.find((r) => r.provider === provider);
-    return [...rows.filter((r) => r.provider !== provider), { provider, state: lastError ? "error" as const : isSample(provider) ? "sample" as const : "ok" as const, lastCallAt, latencyMs, errors: (old?.errors ?? 0) + (lastError ? 1 : 0), ...(lastError ? { lastError } : old?.lastError && { lastError: old.lastError }) }];
-  });
-}
 
 /** Vuelve a los datos de ejemplo. Lo que había se mueve a una carpeta de respaldo, no se borra. */
 export async function restoreSamples(): Promise<void> {

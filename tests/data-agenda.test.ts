@@ -78,7 +78,7 @@ describe("resultados", () => {
 });
 
 describe("contactos", () => {
-  const talent = { categoryId: "talent", firstName: "Lucía", lastName: "Nueva", stageName: "DJ Marea", hasPlayedAtYak: true };
+  const talent = { categoryId: "talent", firstName: "Lucía", lastName: "Nueva", stageName: "DJ Marea" };
   test("quien coordina DJs solo ve talento", async () => {
     as("dj");
     const { contacts, categories } = await records.listContacts();

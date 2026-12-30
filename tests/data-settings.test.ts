@@ -8,17 +8,17 @@ vi.mock("next/cache", () => mocks.cache);
 vi.mock("next/navigation", () => mocks.navigation);
 vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (f: unknown) => f }));
 
-let s: typeof import("@/lib/data/settings"), m: typeof import("@/lib/data/metrics"), wall: typeof import("@/lib/data/wall"), docs: typeof import("@/lib/data/docs");
+let k: typeof import("@/lib/data/keys"), mon: typeof import("@/lib/data/monitoring"), s: typeof import("@/lib/data/settings"), m: typeof import("@/lib/data/metrics"), wall: typeof import("@/lib/data/wall"), docs: typeof import("@/lib/data/docs");
 beforeEach(async () => {
   freshData();
-  s = await import("@/lib/data/settings"); m = await import("@/lib/data/metrics"); wall = await import("@/lib/data/wall"); docs = await import("@/lib/data/docs");
+  k = await import("@/lib/data/keys"); mon = await import("@/lib/data/monitoring"); s = await import("@/lib/data/settings"); m = await import("@/lib/data/metrics"); wall = await import("@/lib/data/wall"); docs = await import("@/lib/data/docs");
 });
 
 describe("usuarios", () => {
   test("nadie fuera de Super admin entra a Settings", async () => {
     for (const id of ["admin", "staff", "reader"]) {
       as(id);
-      for (const f of [() => s.listPeople(), () => s.saveUser("u-admin", { levelId: "super_admin" }), () => s.invite("a@example.com", "staff"), () => s.listLevels(), () => s.saveLevel("staff", {}), () => s.listKeys(), () => s.getMonitoring(), () => s.restoreSamples()]) await expect(f()).rejects.toThrow("Sin permiso");
+      for (const f of [() => s.listPeople(), () => s.saveUser("u-admin", { levelId: "super_admin" }), () => s.invite("a@example.com", "staff"), () => s.listLevels(), () => s.saveLevel("staff", {}), () => k.listKeys(), () => mon.getMonitoring(), () => s.restoreSamples()]) await expect(f()).rejects.toThrow("Sin permiso");
     }
   });
   test("siempre queda un Super admin activo que puede entrar a Settings", async () => {
@@ -73,22 +73,22 @@ describe("niveles", () => {
 describe("llaves y monitoreo", () => {
   test("de una llave solo salen los últimos 4 caracteres", async () => {
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", "secreto-de-prueba-9876");
-    const text = JSON.stringify(await s.listKeys());
+    const text = JSON.stringify(await k.listKeys());
     expect(text).toContain("9876");
     expect(text).not.toContain("secreto");
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", "corta");
-    expect(JSON.stringify(await s.listKeys())).not.toContain("orta");
+    expect(JSON.stringify(await k.listKeys())).not.toContain("orta");
     vi.unstubAllEnvs();
   });
   test("comprobar una conexión deja registro", async () => {
-    await s.checkConnection("cloudbeds");
-    const row = (await s.getMonitoring()).integrations.find((i) => i.provider === "cloudbeds")!;
+    await mon.checkConnection("cloudbeds");
+    const row = (await mon.getMonitoring()).integrations.find((i) => i.provider === "cloudbeds")!;
     expect(row).toMatchObject({ state: "sample" });
     expect(row.lastCallAt).toBeTruthy();
   });
   test("los cambios quedan con nombre y sin datos sensibles", async () => {
     await s.saveUser("u-staff", { active: false });
-    const [entry] = (await s.getMonitoring()).audit;
+    const [entry] = (await mon.getMonitoring()).audit;
     expect(entry).toMatchObject({ author: "Renata Ejemplo", action: "user_changed", target: "Camila Ejemplo" });
   });
   test("restaurar los ejemplos guarda antes un respaldo", async () => {
@@ -102,26 +102,26 @@ describe("llaves y monitoreo", () => {
 });
 
 describe("métricas", () => {
-  test("sin permiso no se abren", async () => { as("staff"); await expect(m.webMetrics("28")).rejects.toThrow("Sin permiso"); });
+  test("sin permiso no se abren", async () => { as("staff"); await expect(m.webMetrics({ d: "28" })).rejects.toThrow("Sin permiso"); });
   test("quien ve métricas pero no ingresos no recibe dinero del hostal", async () => {
     as("exception");
-    const report = await m.operationMetrics("28");
+    const report = await m.operationMetrics({ d: "28" });
     expect(report.showIncome).toBe(false);
     expect(JSON.stringify(report)).not.toMatch(/"(revenue|adr)"/);
     as("admin");
-    expect((await m.operationMetrics("28")).now.revenue).toBeGreaterThan(0);
+    expect((await m.operationMetrics({ d: "28" })).now.revenue).toBeGreaterThan(0);
   });
-  test("el periodo termina ayer, se compara con uno igual y solo acepta 7, 28 o 90", async () => {
-    const r = await m.webMetrics("7");
+  test("el periodo termina ayer, se compara con uno igual y lo que no existe vuelve a 28", async () => {
+    const r = await m.webMetrics({ d: "7" });
     expect(r.days).toHaveLength(7);
-    expect((await m.webMetrics("99999")).days).toHaveLength(28);
+    expect((await m.webMetrics({ d: "99999" })).days).toHaveLength(28);
   });
   test("el embudo nunca crece de un paso al siguiente", async () => {
-    const { funnel } = await m.webMetrics("90");
+    const { funnel } = await m.webMetrics({ d: "90" });
     funnel.slice(1).forEach((f, i) => expect(f.count).toBeLessThanOrEqual(funnel[i].count));
   });
   test("todo dice que es de ejemplo mientras no haya conexión", async () => {
-    for (const r of [await m.webMetrics("7"), await m.adsMetrics("7"), await m.organicMetrics("7"), await m.operationMetrics("7"), await m.getRooms(), await m.getPromotions(), await m.getAvailability()]) expect(r.sample).toBe(true);
+    for (const r of [await m.webMetrics({ d: "7" }), await m.adsMetrics({ d: "7" }), await m.organicMetrics({ d: "7" }), await m.operationMetrics({ d: "7" }), await m.getRooms(), await m.getPromotions(), await m.getAvailability()]) expect(r.sample).toBe(true);
   });
   test("disponibilidad: 14 días desde hoy o después, nunca más cuartos de los que hay", async () => {
     const a = await m.getAvailability("2020-01-01");

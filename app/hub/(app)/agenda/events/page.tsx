@@ -19,7 +19,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   if (denied) return denied;
   const wanted = (await searchParams).tab;
   const tab = TABS.find((x) => x === wanted) ?? "event";
-  const { events, catalog, choices, can } = await getEvents();
+  const { events, catalog, choices, addable, can } = await getEvents();
   const today = cancunNow().date;
   const label = (key: keyof typeof choices, id?: string) => choices[key].find((c) => c.value === id)?.label;
   const k = t.columns, price = (n: number) => (n ? formatMoney(n, lang) : t.agenda.free);
@@ -30,7 +30,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         {may(viewer, "contacts", "view") && <Button asChild variant="ghost" className="max-sm:mb-3"><Link href="/docs/contacts?c=talent">{t.agenda.talentLink}</Link></Button>}
       </div>
       {tab === "event" ? (
-        <RecordManager key={tab} form="event" lang={lang} t={t} can={can} choices={choices} newLabel={t.agenda.newRecord.event} defaults={{ guestPrice: 0, externalPrice: 0 }}
+        <RecordManager key={tab} form="event" lang={lang} t={t} can={can} addable={addable} choices={choices} newLabel={t.agenda.newRecord.event} defaults={{ guestPrice: 0, externalPrice: 0 }}
           filters={[{ key: "when", label: k.when, all: t.shell.all, options: [{ value: "upcoming", label: t.agenda.upcoming }, { value: "past", label: t.agenda.past }] }, { key: "type", label: k.type, all: t.shell.all, options: choices.types, field: "typeId" }]}
           columns={[{ key: "date", label: k.date, className: "md:whitespace-nowrap" }, { key: "time", label: k.time, className: "md:whitespace-nowrap tabular-nums" }, { key: "type", label: k.type }, { key: "talent", label: k.talent }, { key: "genre", label: k.genre }, { key: "price", label: k.visitors }]}
           rows={events.map(({ id, ...e }) => {

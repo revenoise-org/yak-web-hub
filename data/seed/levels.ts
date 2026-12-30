@@ -13,7 +13,7 @@ export const levels: Level[] = [
     sections: {
       home: all, branding: all, links: all, contacts: all, minutes: allOf("own"), metrics: all,
       agenda_week: all, agenda_activities: all, agenda_events: all, agenda_promos: all, agenda_results: all,
-      operations: all, requests: all, table_reservations: all, web_editor: all, settings: all, wall: all,
+      operations: all, requests: all, table_reservations: all, web_editor: all, reports: all, lists: all, keys: all, monitoring: all, settings: all, wall: all,
     },
     fields: { income: "all", phone: "all", account: "all", clabe: "all" },
   },
@@ -22,7 +22,7 @@ export const levels: Level[] = [
     sections: {
       home: view, branding: all, links: all, contacts: all, minutes: allOf("own"), metrics: view,
       agenda_week: all, agenda_activities: all, agenda_events: all, agenda_promos: all, agenda_results: all,
-      operations: view, requests: all, table_reservations: all, wall: viewCreate,
+      operations: all, requests: all, table_reservations: all, reports: all, lists: all, wall: viewCreate,
     },
     fields: { income: "all", phone: "all", account: "all", clabe: "all" },
   },

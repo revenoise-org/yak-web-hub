@@ -1,9 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { cancelInvitation, checkConnection, invite, listLevels, resetLevel, restoreSamples, saveLevel, saveUser } from "@/lib/data/settings";
+import { removeKey, removeOwnKey, saveKey, saveOwnKey, testOwnKey } from "@/lib/data/keys";
+import { checkConnection, checkServices, saveAlerts } from "@/lib/data/monitoring";
+import { createReport, deleteReport } from "@/lib/data/reports";
+import { cancelInvitation, invite, listLevels, resetLevel, restoreSamples, saveLevel, saveUser } from "@/lib/data/settings";
 
-/** Solo Super admin: el permiso se revisa en lib/data/settings.ts, dentro de cada función. */
+/** El permiso se revisa en lib/data, dentro de cada función. */
 async function then<T>(work: Promise<T>): Promise<T> {
   const result = await work;
   refresh();
@@ -20,3 +23,12 @@ export async function resetLevelAction(id: string) {
 }
 export const checkConnectionAction = async (id: string) => then(checkConnection(String(id)));
 export const restoreSamplesAction = async () => then(restoreSamples());
+export const checkServicesAction = async () => then(checkServices());
+export const saveAlertsAction = async (rules: unknown) => then(saveAlerts(rules));
+export const saveKeyAction = async (name: string, value: string) => then(saveKey(String(name), value));
+export const removeKeyAction = async (name: string) => then(removeKey(String(name)));
+export const saveOwnKeyAction = async (value: string) => then(saveOwnKey(value));
+export const removeOwnKeyAction = async () => then(removeOwnKey());
+export const testOwnKeyAction = async () => testOwnKey();
+export const createReportAction = async (dashboard: string, query: Record<string, string>, question: string) => createReport(String(dashboard), query, String(question));
+export const deleteReportAction = async (id: string) => then(deleteReport(String(id)));

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Provider } from "@/lib/data/types";
+import { todayInCancun } from "@/lib/web/booking";
 import * as sample from "./sample";
 import type { DateRange } from "./types";
 
@@ -17,12 +18,14 @@ export const cloudbeds = {
   availability: async (days: string[]) => sample.rooms.map((r) => ({ id: r.id, name: r.name, units: r.units, free: days.map((d) => sample.freeOn(r, d)) })),
 };
 
+/** Reuniones de la persona. Google Calendar se conecta en la fase 8. */
+export const calendar = { events: async (_userId: string) => sample.calendarEvents(todayInCancun()) };
+
 /** Nombres en .env.local. `secret`: solo se muestran sus últimos 4 caracteres. */
 export const providers: { id: Provider; vars: { name: string; secret: boolean }[] }[] = [
   { id: "cloudbeds", vars: [{ name: "YAK_CLOUDBEDS_API_KEY", secret: true }, { name: "YAK_CLOUDBEDS_PROPERTY_ID", secret: false }] },
   { id: "metricool", vars: [{ name: "YAK_METRICOOL_TOKEN", secret: true }, { name: "YAK_METRICOOL_USER_ID", secret: false }, { name: "YAK_METRICOOL_BRAND_ID", secret: false }] },
   { id: "ga4", vars: [{ name: "YAK_GA4_PROPERTY_ID", secret: false }, { name: "YAK_GA4_CLIENT_EMAIL", secret: false }, { name: "YAK_GA4_PRIVATE_KEY", secret: true }] },
-  { id: "claude", vars: [{ name: "YAK_CLAUDE_API_KEY", secret: true }] },
 ];
 /** Una prueba ligera de cada conexión, para Monitoreo. */
 export const checks: Partial<Record<Provider, () => Promise<unknown>>> = {

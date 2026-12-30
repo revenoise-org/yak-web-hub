@@ -5,7 +5,7 @@ import path from "node:path";
  * Guarda cada colección en un archivo. Si aún no hay cambios, entrega los datos de ejemplo.
  * En la fase 8 se reemplaza por Supabase con estas mismas dos funciones.
  */
-export function createFileStore<T extends Record<string, unknown[]>>(dir: string, seed: T) {
+export function createFileStore<T extends Record<string, unknown[]>>(dir: string, seed: T, /** Archivos que `reset` no mueve. */ keep: string[] = []) {
   const queues = new Map<keyof T, Promise<unknown>>();
   const fileOf = (name: keyof T) => path.join(dir, `${String(name)}.json`);
 
@@ -47,7 +47,7 @@ export function createFileStore<T extends Record<string, unknown[]>>(dir: string
   /** Mueve todo a una carpeta de respaldo; después se vuelven a leer los ejemplos. */
   async function reset(): Promise<void> {
     await Promise.all(queues.values());
-    const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => !f.startsWith("respaldo-"));
+    const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => !f.startsWith("respaldo-") && !keep.includes(f));
     if (!files.length) return;
     const backup = path.join(dir, `respaldo-${new Date().toISOString().replace(/[:.]/g, "-")}`);
     await mkdir(backup, { recursive: true });

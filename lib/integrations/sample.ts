@@ -1,6 +1,6 @@
 import type { HubLang } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
-import type { AdsReport, Count, DateRange, OrganicReport, Promotion, Room, StayReport, WebReport } from "./types";
+import type { CalendarEvent, AdsReport, Count, DateRange, OrganicReport, Promotion, Room, StayReport, WebReport } from "./types";
 
 /** Números inventados. La misma fecha siempre da el mismo número, para que los periodos se puedan comparar. */
 function noise(seed: string): number {
@@ -24,6 +24,8 @@ export function webReport(range: DateRange): WebReport {
     funnel: [...share(sessions, [["visit", both("Visitas", "Visits"), 1], ["rooms", both("Vieron habitaciones", "Viewed rooms"), 0.46], ["search", both("Buscaron fechas", "Searched dates"), 0.17], ["begin_checkout", both("Empezaron a reservar", "Started booking"), 0.062]]), { key: "purchase", name: both("Reservaron", "Booked"), count: bookings }],
     sources: share(sessions, [["search", both("Buscadores", "Search engines"), 0.41], ["social", both("Redes sociales", "Social media"), 0.27], ["direct", both("Directo", "Direct"), 0.19], ["ads", both("Anuncios", "Ads"), 0.09], ["other", both("Otros sitios", "Other sites"), 0.04]]),
     languages: share(sessions, [["en", both("Inglés", "English"), 0.44], ["es", both("Español", "Spanish"), 0.31], ["fr", both("Francés", "French"), 0.09], ["de", both("Alemán", "German"), 0.07], ["it", both("Italiano", "Italian"), 0.04], ["nl", both("Neerlandés", "Dutch"), 0.03], ["pt", both("Portugués", "Portuguese"), 0.02]]),
+    devices: share(sessions, [["mobile", both("Celular", "Phone"), 0.72], ["desktop", both("Computadora", "Computer"), 0.23], ["tablet", both("Tableta", "Tablet"), 0.05]]),
+    pages: share(sessions * 2.4, [["home", both("Inicio", "Home"), 0.34], ["rooms", both("Habitaciones", "Rooms"), 0.27], ["activities", both("Actividades", "Activities"), 0.14], ["tours", both("Tours", "Tours"), 0.11], ["restaurant", both("Restaurante", "Restaurant"), 0.08], ["faq", both("Preguntas", "FAQ"), 0.06]]),
   };
 }
 
@@ -61,15 +63,23 @@ export const freeOn = (room: Room, date: string) => Math.min(room.units, Math.fl
 export function stayReport(range: DateRange): StayReport {
   const units = sum(rooms.map((r) => r.units));
   let nights = 0, revenue = 0;
+  const soldBy = rooms.map(() => 0);
   const days = datesOf(range).map((date) => {
     const sold = rooms.map((r) => r.units - freeOn(r, date));
     nights += sum(sold);
-    revenue += sum(sold.map((n, i) => n * rooms[i].priceFrom));
-    return { date, occupancy: Math.round((100 * sum(sold)) / units) };
+    sold.forEach((n, i) => { soldBy[i] += n; });
+    const income = sum(sold.map((n, i) => n * rooms[i].priceFrom));
+    revenue += income;
+    return { date, occupancy: Math.round((100 * sum(sold)) / units), revenue: income, arrivals: between(`in${date}`, 6, 13), departures: between(`out${date}`, 6, 13) };
   });
-  const reservations = Math.round(nights / 2.7);
+  const stay = Math.round(10 * (2.4 + noise(`stay${range.to}`) * 0.7)) / 10, reservations = Math.round(nights / stay), available = units * days.length;
   return {
-    days, nights, reservations, revenue, adr: Math.round(revenue / nights), occupancy: Math.round((100 * nights) / (units * days.length)),
+    days, nights, reservations, revenue, adr: Math.round(revenue / nights), occupancy: Math.round((100 * nights) / available), available, revpar: Math.round(revenue / available),
+    stay, lead: between(`lead${range.to}`, 12, 21), cancelled: between(`can${range.to}`, 6, 13), noShow: between(`ns${range.to}`, 1, 4), direct: 43,
+    byRoom: rooms.map((r, i) => ({ key: r.id, name: r.name, occupancy: Math.round((100 * soldBy[i]) / (r.units * days.length)), revenue: soldBy[i] * r.priceFrom })),
+    stayLengths: share(reservations, [["1", both("1 noche", "1 night"), 0.24], ["2", both("2 noches", "2 nights"), 0.33], ["3", both("3 noches", "3 nights"), 0.21], ["4", both("4 a 6 noches", "4 to 6 nights"), 0.16], ["7", both("7 o más", "7 or more"), 0.06]]),
+    leadTimes: share(reservations, [["0", both("El mismo día", "Same day"), 0.13], ["1", both("1 a 7 días", "1 to 7 days"), 0.31], ["8", both("8 a 30 días", "8 to 30 days"), 0.34], ["31", both("Más de 30 días", "Over 30 days"), 0.22]]),
+    countries: share(reservations, [["mx", both("México", "Mexico"), 0.29], ["de", both("Alemania", "Germany"), 0.14], ["fr", both("Francia", "France"), 0.13], ["us", both("Estados Unidos", "United States"), 0.12], ["nl", both("Países Bajos", "Netherlands"), 0.09], ["gb", both("Reino Unido", "United Kingdom"), 0.08], ["other", both("Otros", "Other"), 0.15]]),
     sources: share(reservations, [["direct", both("Web propia", "Own website"), 0.34], ["booking", both("Booking.com", "Booking.com"), 0.31], ["hostelworld", both("Hostelworld", "Hostelworld"), 0.26], ["walkin", both("En recepción", "Walk-in"), 0.09]]),
   };
 }
@@ -79,3 +89,11 @@ export const promotions: Promotion[] = [
   { id: "p2", name: "Reserva directa", discount: 5, from: "2026-01-01", to: "2027-12-31", minNights: 1, active: true },
   { id: "p3", name: "Temporada tranquila", discount: 15, from: "2026-09-01", to: "2026-10-31", minNights: 2, active: false },
 ];
+
+/** Una junta semanal los lunes y otras sueltas. El id sale de la fecha, así que la minuta conserva su enlace. */
+export function calendarEvents(today: string): CalendarEvent[] {
+  return Array.from({ length: 29 }, (_, i) => addDays(today, i - 14)).flatMap((date): CalendarEvent[] => {
+    const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+    return day === 1 ? [{ id: `cal-${date}`, title: "Junta semanal de operación", date, startTime: "10:00" }] : day === 4 ? [{ id: `cal-${date}`, title: "Revisión de redes y web", date, startTime: "16:00" }] : [];
+  });
+}

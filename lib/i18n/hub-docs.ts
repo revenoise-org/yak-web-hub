@@ -11,7 +11,7 @@ const es = {
     names: { espuma: "Espuma", laguna: "Laguna", noche: "Noche", agua: "Agua", arena: "Arena", atardecer: "Atardecer" },
     logos: "Logos", noLogos: "Aquí aparecen los archivos que suba el equipo.", download: "Descargar", addLogo: "Subir un logo", logoName: "Nombre del logo", file: "Archivo", fileHint: "PNG, JPG, WebP o PDF, hasta 8 MB.", upload: "Subir", uploading: "Subiendo…", bad: "Escribe un nombre y elige un PNG, JPG, WebP o PDF de hasta 8 MB.", remove: "Borrar", sure: "¿Borrar para siempre?", cancel: "Cancelar",
   },
-  minutes: { new: "Nueva minuta", upcoming: "Próximas", past: "Anteriores", private: "Solo las ven sus asistentes. Quien la guarda siempre queda en la lista.", calendar: "La conexión con Google Calendar llega en la fase 8.", topics: "temas", agreements: "acuerdos" },
+  minutes: { new: "Nueva minuta", upcoming: "Próximas", past: "Anteriores", private: "Solo las ven sus asistentes. Quien la guarda siempre queda en la lista.", calendar: "Las reuniones del calendario son de ejemplo hasta conectar Google Calendar (fase 8).", meetings: "Reuniones de tu calendario sin minuta", openMinute: "Abrir minuta", linked: "Enlazada", back: "Todas las minutas", history: "Registro", topics: "temas", agreements: "acuerdos" },
 };
 export type DocsStrings = typeof es;
 
@@ -26,7 +26,7 @@ const en: DocsStrings = {
     names: { espuma: "Foam", laguna: "Lagoon", noche: "Night", agua: "Water", arena: "Sand", atardecer: "Sunset" },
     logos: "Logos", noLogos: "Files the team uploads will show up here.", download: "Download", addLogo: "Upload a logo", logoName: "Logo name", file: "File", fileHint: "PNG, JPG, WebP or PDF, up to 8 MB.", upload: "Upload", uploading: "Uploading…", bad: "Write a name and choose a PNG, JPG, WebP or PDF up to 8 MB.", remove: "Delete", sure: "Delete forever?", cancel: "Cancel",
   },
-  minutes: { new: "New minutes", upcoming: "Upcoming", past: "Previous", private: "Only attendees can see them. Whoever saves them always stays on the list.", calendar: "The Google Calendar connection arrives in phase 8.", topics: "topics", agreements: "agreements" },
+  minutes: { new: "New minutes", upcoming: "Upcoming", past: "Previous", private: "Only attendees can see them. Whoever saves them always stays on the list.", calendar: "Calendar meetings are samples until Google Calendar is connected (phase 8).", meetings: "Meetings in your calendar without minutes", openMinute: "Open minutes", linked: "Linked", back: "All minutes", history: "Log", topics: "topics", agreements: "agreements" },
 };
 
 /** Textos de Wall, Branding y Minutas. Se unen a `hubStrings`. */

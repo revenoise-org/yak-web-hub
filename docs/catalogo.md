@@ -1,6 +1,6 @@
 # Catálogo · Yak Web + Yak Hub
 
-> Actualizado: 2026-12-29 · Fase 6 + rediseño. Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
+> Actualizado: 2026-12-30 · Fase 6 + ajustes de Mario. Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
 
 ## Ficha
 
@@ -91,16 +91,26 @@
 | Agenda y resultados | Leer y guardar con alcance e ingresos protegidos | `lib/data/agenda.ts` · `lib/data/catalogs.ts` |
 | `RecordManager` · `FieldInput` | Tabla o tarjetas con buscador, filtros y ventana de edición para cualquier formulario | `components/hub/records/` |
 | `WeekBoard` · `SlotDialog` | Tablero de 7 días y su ficha | `components/hub/agenda/` |
-| `Bars` · `DataTable` · `Stats` · `Light` | Gráfica de barras, tabla, cifras y semáforo | `components/hub/charts/` |
+| `Bars` · `DataTable` · `Stats` · `Light` | Barras simples, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
 | `getWall` · `Wall` | Muro de los dos equipos | `lib/data/wall.ts` · `components/hub/wall.tsx` |
 | `listMinutes` · `listLinks` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
 | Conexiones | Cloudbeds, Metricool y GA4. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
-| Métricas y Operación | Periodos de 7, 28 y 90 días, comparación e ingresos protegidos | `lib/data/metrics.ts` |
-| `LineChart` · `Daily` · `Shares` · `PageHead` · `SampleTag` | Gráfica por día, partes de un total y etiqueta "Datos de ejemplo" | `components/hub/charts/` |
-| Settings | Usuarios, invitaciones simuladas, niveles, llaves y monitoreo | `lib/data/settings.ts` · `components/hub/settings/` |
+| Métricas y Operación | Periodos de 7, 28 y 90 días o fechas libres (hasta un año), comparación e ingresos protegidos | `lib/data/metrics.ts` |
+| `Board` | Tablero con módulos que se mueven y cambian de tamaño arrastrando o desde su menú; cada persona guarda el suyo | `components/hub/charts/board.tsx` |
+| `Chart` · `typesFor` · `cleanBoard` | Barras horizontales, verticales, pastel, 100% y línea; qué tipos tienen sentido para cada dato | `components/hub/charts/chart.tsx` · `lib/hub/charts.ts` |
+| `getDashboard` · `DashboardPage` | Cifras y módulos de cada tablero de Métricas; los usan la pantalla y el reporte | `lib/data/dashboards.ts` · `components/hub/charts/dashboard-page.tsx` |
+| `RangeNav` | Atajos de periodo y fechas libres | `components/hub/range-nav.tsx` |
+| Reportes con IA | Piden a Claude un reporte según *storytelling with data*, con la llave de cada persona | `lib/data/reports.ts` · `lib/integrations/claude.ts` |
+| Llaves | Guardado cifrado; `readKey` es la única forma de leer una completa, solo en el servidor | `lib/data/keys.ts` · `components/hub/settings/keys.tsx` |
+| Monitoreo | Estado público de las plataformas, caídas documentadas, registro y avisos | `lib/data/monitoring.ts` · `lib/integrations/status.ts` · `lib/data/alerts.ts` |
+| `onRequestError` | Todo error del servidor queda en Monitoreo → Caídas | `instrumentation.ts` |
+| `LISTS` · `addOption` · `Picker` · `TagInput` | Listas desplegables con "+", configurables en Settings → Listas, y etiquetas | `lib/hub/lists.ts` · `lib/data/records.ts` · `components/ui/` |
+| `MinuteEditor` · `RoomsView` | Minuta en su propia página y tarjetas de cuartos con disponibilidad | `components/hub/` |
+| `LineChart` · `PageHead` · `SampleTag` | Línea por día y etiqueta "Datos de ejemplo" | `components/hub/charts/` |
+| Settings | Usuarios, invitaciones simuladas y niveles | `lib/data/settings.ts` · `components/hub/settings/` |
 | `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
 | `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
@@ -117,23 +127,26 @@ Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhos
 | `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
 | `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Medición. Sin esto no se carga nada |
 
-## Llaves de las conexiones (en `.env.local`, se usan desde la fase 7)
+## Llaves de las conexiones (se usan desde la fase 7)
+
+Se pegan en Settings → Llaves. También sirven desde `.env.local`; si están en los dos lados, gana la del Hub.
 
 | Conexión | Nombres |
 |---|---|
 | Cloudbeds | `YAK_CLOUDBEDS_API_KEY` · `YAK_CLOUDBEDS_PROPERTY_ID` |
 | Metricool | `YAK_METRICOOL_TOKEN` · `YAK_METRICOOL_USER_ID` · `YAK_METRICOOL_BRAND_ID` (la única marca que se consulta) |
 | Google Analytics | `YAK_GA4_PROPERTY_ID` · `YAK_GA4_CLIENT_EMAIL` · `YAK_GA4_PRIVATE_KEY` |
-| Claude | `YAK_CLAUDE_API_KEY` |
 
-Settings → Llaves dice cuáles están puestas.
+La llave de Claude es de cada persona y se pega en Settings → Mi cuenta.
+
+La clave que cifra todo es `YAK_SECRET`. En esta computadora, si no existe, se crea sola en `data/local/secret.key`; sin ese archivo las llaves guardadas no se pueden leer. Al publicar es obligatorio poner `YAK_SECRET`.
 
 ## Pendiente para la fase 8
 
 - Fotos, videos y adjuntos suben directo al almacenamiento de Supabase: Vercel limita cada envío a 4.5 MB.
 - El freno a envíos repetidos vive en memoria; con varios servidores debe pasar a la base.
-- Los avisos por correo, incluidos los de conexiones caídas, y el envío de invitaciones.
-- Capturar llaves en Settings, ya cifradas, y una llave de Claude por Super admin.
+- Los avisos por correo, incluidos los de Monitoreo, y el envío de invitaciones.
+- Vigilancia de plataformas de día y noche: hoy se revisa al abrir Monitoreo.
 
 ## Bitácora
 
@@ -144,3 +157,4 @@ Settings → Llaves dice cuáles están puestas.
 - 2026-12-29 · Fase 5: Branding con logos descargables, Links, Minutas privadas y Wall.
 - 2026-12-29 · Fase 6: Métricas, Operación, Home y Settings con datos de ejemplo, registro de cambios y monitoreo.
 - 2026-12-29 · Rediseño: estructura del Hub de Revenoise con marca Yak, brandbook integrado, editor sobre la página real, fotos y efectos en la web.
+- 2026-12-30 · Ajustes del Hub: listas con "+", minutas en su página, cuartos por fecha, promociones manuales, tableros movibles, reportes con IA, llaves cifradas y monitoreo.

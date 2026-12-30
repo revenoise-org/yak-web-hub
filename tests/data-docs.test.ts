@@ -17,7 +17,7 @@ describe("minutas", () => {
   const minute = { title: "Junta", date: "2027-01-05", startTime: "10:00", attendeeIds: ["u-staff"], topics: "Uno\n\n Dos ", notes: "", agreements: "Comprar hielo" };
   test("solo las ven sus asistentes, ni siquiera Super admin", async () => {
     as("staff");
-    expect(await records.saveRecord("minute", null, minute)).toEqual({ ok: true });
+    expect(await records.saveRecord("minute", null, minute)).toMatchObject({ ok: true });
     const mine = (await docs.listMinutes()).minutes.find((m) => m.title === "Junta")!;
     expect(mine.topics).toEqual(["Uno", "Dos"]);
     as("super");
@@ -48,10 +48,10 @@ describe("minutas", () => {
 
 describe("links y logos", () => {
   test("solo enlaces seguros, y solo los cambia quien puede", async () => {
-    expect(await records.saveRecord("link", null, { category: "Otros", title: "X", url: "javascript:alert(1)" })).toMatchObject({ errors: ["url"] });
-    expect(await records.saveRecord("link", null, { category: "Otros", title: "X", url: "https://example.com" })).toEqual({ ok: true });
+    expect(await records.saveRecord("link", null, { categoryId: "lc-web", title: "X", url: "javascript:alert(1)" })).toMatchObject({ errors: ["url"] });
+    expect(await records.saveRecord("link", null, { categoryId: "lc-web", title: "X", url: "https://example.com" })).toMatchObject({ ok: true });
     as("staff");
-    await expect(records.saveRecord("link", null, { category: "a", title: "b", url: "https://example.com" })).rejects.toThrow("Sin permiso");
+    await expect(records.saveRecord("link", null, { categoryId: "lc-web", title: "b", url: "https://example.com" })).rejects.toThrow("Sin permiso");
     expect((await docs.listLinks()).links.some((l) => l.title === "X")).toBe(true);
   });
   test("un logo se sube, se descarga y se borra; otros tipos no entran", async () => {

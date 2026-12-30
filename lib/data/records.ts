@@ -1,10 +1,12 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { forms, isFormId, readForm, type FormId, type FormValues, type OptionKey, type Options } from "@/lib/hub/forms";
-import { access, canSeeField, fieldAccess } from "@/lib/permissions/check";
-import type { PermissionHolder, Section } from "@/lib/permissions/types";
+import { LISTS, listOf, SIMPLE_LISTS, TONES } from "@/lib/hub/lists";
+import { calendar } from "@/lib/integrations";
+import { access, can, canSeeField, fieldAccess } from "@/lib/permissions/check";
+import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { audit } from "./audit";
-import { authorize, type Viewer } from "./index";
+import { authorize, requireViewer, type Viewer } from "./index";
 import { notify } from "./notifications";
 import { peopleFor } from "./people";
 import { store } from "./store";
@@ -12,9 +14,9 @@ import type { BankDetails, Contact, Id, Meeting, TalentProfile } from "./types";
 import { readRecords, refreshWeb } from "./web";
 
 /** Alta, cambio y baja de catálogos, contactos y links con una sola puerta. */
-export type SaveResult = { ok: true } | { ok: false; errors?: string[]; reason?: "gone" | "in_use" };
+export type SaveResult = { ok: true; id?: Id } | { ok: false; errors?: string[]; reason?: "gone" | "in_use" };
 
-const places: Partial<Record<FormId, { collection: "activities" | "events" | "catalog" | "promos" | "contacts" | "categories" | "links" | "meetings"; section: Section; web?: true }>> = {
+const places: Partial<Record<FormId, { collection: "activities" | "events" | "catalog" | "promos" | "contacts" | "categories" | "links" | "meetings" | "lists" | "promotions"; section: Section; web?: true }>> = {
   activity: { collection: "activities", section: "agenda_activities", web: true },
   event: { collection: "events", section: "agenda_events", web: true },
   genre: { collection: "catalog", section: "agenda_events", web: true }, event_type: { collection: "catalog", section: "agenda_events", web: true },
@@ -22,6 +24,7 @@ const places: Partial<Record<FormId, { collection: "activities" | "events" | "ca
   promo: { collection: "promos", section: "agenda_promos", web: true },
   contact: { collection: "contacts", section: "contacts", web: true }, category: { collection: "categories", section: "contacts" },
   link: { collection: "links", section: "links" }, minute: { collection: "meetings", section: "minutes" },
+  link_category: { collection: "lists", section: "links" }, contact_status: { collection: "lists", section: "contacts" }, promotion: { collection: "promotions", section: "operations" },
 };
 type Row = { id: Id };
 // Cada colección tiene su tipo; aquí solo se usa el id y los campos que ya revisó readForm.
@@ -29,12 +32,15 @@ const update = (collection: string, change: (rows: Row[]) => Row[]) => store.upd
 
 export interface Choice { value: string; label: string }
 /** Opciones de cada lista, con nombres seguros de mostrar. */
-export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<OptionKey, "colors" | "kinds" | "people">, Choice[]>> {
-  const [catalog, contacts, talents, categories, pages] = await Promise.all([store.read("catalog"), store.read("contacts"), store.read("talents"), store.read("categories"), readRecords()]);
+export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<OptionKey, "colors" | "kinds" | "people" | "tones" | "calendar">, Choice[]>> {
+  const [lists, links, catalog, contacts, talents, categories, pages] = await Promise.all([store.read("lists"), store.read("links"), store.read("catalog"), store.read("contacts"), store.read("talents"), store.read("categories"), readRecords()]);
   const of = (kind: string) => catalog.filter((c) => c.kind === kind).map((c) => ({ value: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label));
   const talentIds = new Set(categories.filter((c) => c.kind === "talent").map((c) => c.id));
   const items = pages.find((p) => p.slug === "activities")!.published.blocks.flatMap((b) => b.items ?? []);
+  const simple = (list: string) => lists.filter((x) => x.list === list).map((x) => ({ value: x.id, label: x.name[lang] }));
   return {
+    linkCategories: simple("link_category"), contactStatuses: simple("contact_status"),
+    tags: [...new Set(links.flatMap((l) => l.tags ?? []))].sort((a, b) => a.localeCompare(b)).map((x) => ({ value: x, label: x })),
     talents: contacts.filter((c) => talentIds.has(c.categoryId)).map((c) => ({ value: c.id, label: talents.find((t) => t.contactId === c.id)?.stageName || c.firstName })),
     categories: categories.map((c) => ({ value: c.id, label: c.name[lang] })),
     types: of("event_type"), genres: of("genre"), themes: of("theme"), dresscodes: of("dresscode"),
@@ -43,27 +49,70 @@ export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<Opti
 }
 const allowed = async (): Promise<Options> => ({
   ...Object.fromEntries(Object.entries(await getChoices("es")).map(([k, v]) => [k, v.map((c) => c.value)])),
-  colors: ["laguna", "arena", "atardecer", "agua", "noche"], kinds: ["supplier", "team", "talent", "other"],
+  colors: ["laguna", "arena", "atardecer", "agua", "noche"], kinds: ["supplier", "team", "talent", "other"], tones: [...TONES],
 });
+
+/** Las listas las cambia quien puede en su sección o quien administra listas en Settings. */
+const mayChange = (viewer: Viewer, form: FormId, section: Section, action: Action) => access(viewer, section, action) === "all" || (!!listOf(form) && access(viewer, "lists", action) === "all");
+async function gate(form: FormId, section: Section, action: Action): Promise<Viewer> {
+  if (listOf(form)) {
+    const viewer = await requireViewer();
+    if (!mayChange(viewer, form, section, action)) throw new Error(`Sin permiso: ${section}/${action}`);
+    return viewer;
+  }
+  return authorize(section, action);
+}
+
+/** Listas donde esta persona puede agregar opciones desde el menú. */
+export async function addableLists(): Promise<OptionKey[]> {
+  const viewer = await requireViewer();
+  return [...LISTS.filter((l) => mayChange(viewer, l.form, l.section, "create")).map((l) => l.key), ...(access(viewer, "contacts", "create") === "all" ? ["talents" as const] : [])];
+}
+/** El "+" de cada menú. Si ya existe una con ese nombre, la entrega sin repetirla. */
+export async function addOption(key: string, text: string): Promise<{ ok: true; value: Id; label: string } | { ok: false }> {
+  const viewer = await requireViewer(), name = text.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (!(await addableLists()).includes(key as OptionKey)) throw new Error("Sin permiso para agregar opciones");
+  if (!name) return { ok: false };
+  const lang = viewer.preference.lang;
+  const same = (await getChoices(lang))[key as "types"].find((c) => c.label.toLowerCase() === name.toLowerCase());
+  if (same) return { ok: true, ...same };
+  const list = LISTS.find((l) => l.key === key);
+  const talentCategory = list ? undefined : (await store.read("categories")).find((c) => c.kind === "talent")?.id;
+  const both = { nameEs: name, nameEn: name };
+  const r = list ? await saveRecord(list.form, null, list.form === "category" ? { ...both, kind: "other" } : (SIMPLE_LISTS as readonly string[]).includes(list.form) ? { ...both, tone: "neutral" } : { name }) : await saveRecord("contact", null, { categoryId: talentCategory, firstName: name, stageName: name });
+  return r.ok && r.id ? { ok: true, value: r.id, label: name } : { ok: false };
+}
+
+/** Todas las listas, para Settings → Listas. */
+export async function getLists() {
+  const viewer = await authorize("lists", "view");
+  const [lists, categories, catalog, links, contacts, events] = await Promise.all([store.read("lists"), store.read("categories"), store.read("catalog"), store.read("links"), store.read("contacts"), store.read("events")]);
+  const uses = (id: Id) => links.filter((l) => l.categoryId === id).length + contacts.filter((c) => c.categoryId === id || c.statusId === id).length + events.filter((e) => [e.typeId, e.genreId, e.themeId, e.dresscodeId].includes(id)).length;
+  return { lists, categories, catalog, uses: Object.fromEntries([...lists, ...categories, ...catalog].map((x) => [x.id, uses(x.id)])), can: { create: can(viewer, "lists", "create"), edit: can(viewer, "lists", "edit"), delete: can(viewer, "lists", "delete") } };
+}
 
 export async function saveRecord(form: string, id: Id | null, input: unknown): Promise<SaveResult> {
   const place = isFormId(form) ? places[form] : undefined;
   if (!place || !isFormId(form)) throw new Error("Formulario desconocido");
-  const viewer = await authorize(place.section, id ? "edit" : "create");
+  const viewer = await gate(form, place.section, id ? "edit" : "create");
   if (form === "contact") return saveContact(viewer, id, input);
   if (form === "minute") return saveMinute(viewer, id, input);
-  if (access(viewer, place.section, id ? "edit" : "create") !== "all") throw new Error("Sin permiso");
+  if (!mayChange(viewer, form, place.section, id ? "edit" : "create")) throw new Error("Sin permiso");
   const { data, errors } = readForm(forms[form], input, await allowed());
+  if (form === "promotion" && !errors.length && data.validTo! < data.validFrom!) errors.push("validTo");
   if (errors.length) return { ok: false, errors };
-  const record = place.collection === "catalog" ? { ...data, kind: form } : form === "category" ? { kind: data.kind, name: { es: data.nameEs, en: data.nameEn } } : data;
+  const name = { es: data.nameEs, en: data.nameEn };
+  const record: Record<string, unknown> = place.collection === "catalog" ? { ...data, kind: form } : form === "category" ? { kind: data.kind, name } : place.collection === "lists" ? { list: form, name, tone: data.tone } : data;
+  const newId = randomUUID();
   let found = !id;
   await update(place.collection, (rows) => {
-    if (!id) return [...rows, { id: randomUUID(), ...record }];
+    if (!id) return [...rows, { ...record, id: newId }];
     return rows.map((r) => (r.id === id ? ((found = true), { ...record, id }) : r));
   });
   if (!found) return { ok: false, reason: "gone" };
+  await audit(viewer.user.id, id ? "record_changed" : "record_created", nameOf(record));
   if (place.web) refreshWeb();
-  return { ok: true };
+  return { ok: true, id: id ?? newId };
 }
 
 /** Nombre corto para el registro de cambios. */
@@ -75,6 +124,9 @@ function nameOf(r: Record<string, unknown>): string {
 /** Si algo lo usa, no se borra: se perderían la semana o los resultados. */
 async function inUse(form: FormId, id: Id): Promise<boolean> {
   const [slots, events, activities, contacts] = await Promise.all([store.read("slots"), store.read("events"), store.read("activities"), store.read("contacts")]);
+  if (form === "promotion" || form === "link" || form === "promo") return false;
+  if (form === "link_category") return (await store.read("links")).some((l) => l.categoryId === id);
+  if (form === "contact_status") return contacts.some((c) => c.statusId === id);
   if (form === "activity" || form === "event") return slots.some((s) => s.catalogId === id && (s.kind === "activity") === (form === "activity"));
   if (form === "category") return contacts.some((c) => c.categoryId === id);
   if (form === "contact") return activities.some((a) => a.talentId === id) || events.some((e) => e.talentId === id || e.warmUpId === id) || slots.some((s) => s.talent.mode === "set" && s.talent.contactId === id);
@@ -84,15 +136,15 @@ async function inUse(form: FormId, id: Id): Promise<boolean> {
 export async function deleteRecord(form: string, id: Id): Promise<SaveResult> {
   const place = isFormId(form) ? places[form] : undefined;
   if (!place || !isFormId(form)) throw new Error("Formulario desconocido");
-  const viewer = await authorize(place.section, "delete");
+  const viewer = await gate(form, place.section, "delete");
   if (form === "contact") { if (!(await visibleContact(viewer, id, "delete"))) return { ok: false, reason: "gone" }; }
   else if (form === "minute") { if (!(await store.read("meetings")).some((m) => m.id === id && m.attendeeIds.includes(viewer.user.id))) return { ok: false, reason: "gone" }; }
-  else if (access(viewer, place.section, "delete") !== "all") throw new Error("Sin permiso");
+  else if (!mayChange(viewer, form, place.section, "delete")) throw new Error("Sin permiso");
   if (await inUse(form, id)) return { ok: false, reason: "in_use" };
   let gone: Record<string, unknown> | undefined;
   await update(place.collection, (rows) => rows.filter((r) => (r.id === id ? ((gone = r as unknown as Record<string, unknown>), false) : true)));
   // Las minutas son privadas: su título no va al registro.
-  if (gone && form !== "minute") await audit(viewer.user.id, "record_deleted", nameOf(gone));
+  if (gone) await audit(viewer.user.id, form === "minute" ? "minute_deleted" : "record_deleted", form === "minute" ? "" : nameOf(gone));
   if (form === "contact") {
     await store.update("talents", (rows) => rows.filter((r) => r.contactId !== id));
     await store.update("bank", (rows) => rows.filter((r) => r.contactId !== id));
@@ -109,13 +161,14 @@ async function saveMinute({ user }: Viewer, id: Id | null, input: unknown): Prom
   if (id && !before) return { ok: false, reason: "gone" };
   // Quien ya estaba puede seguir en la lista aunque haya cambiado de nivel.
   const people = [...(await peopleFor("minutes")).map((p) => p.value), ...(before?.attendeeIds ?? [])];
-  const { data, errors } = readForm(forms.minute, input, { people });
+  const { data, errors } = readForm(forms.minute, input, { people, calendar: [...(await calendar.events(user.id)).map((e) => e.id), ...(before?.calendarEventId ? [before.calendarEventId] : [])] });
   if (errors.length) return { ok: false, errors };
   const v = data as unknown as Omit<Meeting, "id">;
   const meeting: Meeting = { ...before, id: id ?? randomUUID(), ...v, notes: v.notes ?? "", attendeeIds: [...new Set([...v.attendeeIds, user.id])] };
   await store.update("meetings", (rows) => (id ? rows.map((m) => (m.id === id ? meeting : m)) : [...rows, meeting]));
-  await notify(meeting.attendeeIds.filter((a) => a !== user.id && !before?.attendeeIds.includes(a)), { path: `/docs/minutes?m=${meeting.id}`, text: { es: `${user.firstName} te agregó a una minuta: ${meeting.title}`, en: `${user.firstName} added you to minutes: ${meeting.title}` } });
-  return { ok: true };
+  await notify(meeting.attendeeIds.filter((a) => a !== user.id && !before?.attendeeIds.includes(a)), { path: `/docs/minutes/${meeting.id}`, text: { es: `${user.firstName} te agregó a una minuta: ${meeting.title}`, en: `${user.firstName} added you to minutes: ${meeting.title}` } });
+  await audit(user.id, "minute_saved", "");
+  return { ok: true, id: meeting.id };
 }
 
 // Contactos
@@ -142,11 +195,11 @@ async function visibleContact(viewer: Viewer, id: Id, action: "view" | "edit" | 
 export async function listContacts() {
   const viewer = await authorize("contacts", "view");
   const scope = access(viewer, "contacts", "view");
-  const [contacts, all, talents, bank] = await Promise.all([store.read("contacts"), store.read("categories"), store.read("talents"), store.read("bank")]);
+  const [lists, contacts, all, talents, bank] = await Promise.all([store.read("lists"), store.read("contacts"), store.read("categories"), store.read("talents"), store.read("bank")]);
   const categories = scope === "talent" ? all.filter((c) => c.kind === "talent") : all;
   const showBank = canSeeBank(viewer);
   return {
-    categories,
+    addable: await addableLists(), categories, statuses: lists.filter((x) => x.list === "contact_status"),
     contacts: contacts.flatMap((c) => {
       const category = categories.find((x) => x.id === c.categoryId);
       if (!category) return [];
@@ -159,7 +212,7 @@ export async function listContacts() {
       }];
     }).sort((a, b) => (a.talent?.stageName || a.contact.firstName).localeCompare(b.talent?.stageName || b.contact.firstName)),
     hideForNew: hiddenFields(viewer, true).filter((f) => f !== "phone" || fieldAccess(viewer, "phone") === "none"),
-    can: { create: access(viewer, "contacts", "create") === "all", edit: access(viewer, "contacts", "edit") !== "none", delete: access(viewer, "contacts", "delete") !== "none", manageCategories: access(viewer, "contacts", "edit") === "all" && access(viewer, "contacts", "create") === "all" },
+    can: { create: access(viewer, "contacts", "create") === "all", edit: access(viewer, "contacts", "edit") !== "none", delete: access(viewer, "contacts", "delete") !== "none", lists: can(viewer, "lists", "view") },
   };
 }
 
@@ -176,20 +229,20 @@ async function saveContact(viewer: Viewer, id: Id | null, input: unknown): Promi
   if (id && !old) return { ok: false, reason: "gone" };
   const categories = await store.read("categories");
   const kindOf = (categoryId: unknown) => categories.find((c) => c.id === categoryId)?.kind;
-  const options = { categories: categories.filter((c) => scope === "all" || c.kind === "talent").map((c) => c.id) };
+  const options = { contactStatuses: (await store.read("lists")).filter((x) => x.list === "contact_status").map((x) => x.id), categories: categories.filter((c) => scope === "all" || c.kind === "talent").map((c) => c.id) };
   const isTalent = kindOf((input as { categoryId?: unknown } | null)?.categoryId) === "talent";
   // Lo que no puede ver, no se lee: se conserva lo guardado.
   const hide = new Set([...hiddenFields(viewer, isTalent), ...(old ? hiddenFields(viewer, old.isTalent) : [])]);
   const { data, errors } = readForm(forms.contact.filter((d) => !hide.has(d.key) && (isTalent || !("talentOnly" in d))), input, options);
   if (errors.length) return { ok: false, errors };
-  const v = data as Record<string, string | undefined> & { hasPlayedAtYak?: never };
+  const v = data as Record<string, string | undefined>;
   const contactId = id ?? randomUUID(), now = new Date().toISOString();
   const contact: Contact = {
-    id: contactId, categoryId: v.categoryId!, firstName: v.firstName!, lastName: v.lastName ?? "", phone: hide.has("phone") ? old?.contact.phone : v.phone, email: v.email, notes: v.notes, createdAt: old?.contact.createdAt ?? now, updatedAt: now,
+    id: contactId, categoryId: v.categoryId!, statusId: v.statusId, firstName: v.firstName!, lastName: v.lastName ?? "", phone: hide.has("phone") ? old?.contact.phone : v.phone, email: v.email, notes: v.notes, createdAt: old?.contact.createdAt ?? now, updatedAt: now,
   };
   await store.update("contacts", (rows) => (id ? rows.map((r) => (r.id === id ? contact : r)) : [...rows, contact]));
   if (isTalent) {
-    const profile: TalentProfile = { contactId, stageName: v.stageName ?? "", country: v.country, instagram: v.instagram, mixesUrl: v.mixesUrl, hasPlayedAtYak: data.hasPlayedAtYak === true };
+    const profile: TalentProfile = { contactId, stageName: v.stageName ?? "", country: v.country, instagram: v.instagram, mixesUrl: v.mixesUrl };
     await store.update("talents", (rows) => [...rows.filter((r) => r.contactId !== contactId), profile]);
   }
   if (canSeeBank(viewer)) await store.update("bank", (rows) => {
@@ -198,6 +251,7 @@ async function saveContact(viewer: Viewer, id: Id | null, input: unknown): Promi
     const rest = rows.filter((r) => r.contactId !== contactId);
     return next.bank || next.account || next.clabe ? [...rest, next] : rest;
   });
+  await audit(viewer.user.id, id ? "record_changed" : "record_created", isTalent && v.stageName ? v.stageName : v.firstName!);
   refreshWeb();
-  return { ok: true };
+  return { ok: true, id: contactId };
 }

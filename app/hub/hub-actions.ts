@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, reorderSlot, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
-import { deleteRecord, getBank, saveRecord } from "@/lib/data/records";
+import { addOption, deleteRecord, getBank, saveRecord } from "@/lib/data/records";
 import { commentPost, publish, removeFromWall } from "@/lib/data/wall";
 
 /** Los permisos y los datos se revisan en lib/data, dentro de cada función. */
@@ -16,6 +16,7 @@ const idOrNull = (id: string | null) => (id === null ? null : String(id));
 
 export const saveRecordAction = async (form: string, id: string | null, values: unknown) => then(saveRecord(form, idOrNull(id), values));
 export const deleteRecordAction = async (form: string, id: string) => then(deleteRecord(form, String(id)));
+export const addOptionAction = async (list: string, name: string) => then(addOption(String(list), String(name)));
 export const loadBankAction = async (id: string) => getBank(String(id));
 
 export const saveSlotAction = async (id: string | null, slot: unknown, result?: unknown) => then(saveSlot(idOrNull(id), slot, result));

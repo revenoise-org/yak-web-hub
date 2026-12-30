@@ -4,7 +4,10 @@ import { unlink } from "node:fs/promises";
 import { can } from "@/lib/permissions/check";
 import { attachmentPath, readAttachmentFile, saveAttachments } from "./attachments";
 import { getAttachment } from "./hub-web";
+import { calendar, isSample } from "@/lib/integrations";
+import { audit } from "./audit";
 import { authorize, requireViewer } from "./index";
+import { addableLists, getChoices } from "./records";
 import { peopleFor } from "./people";
 import { store } from "./store";
 import type { Attachment, Id } from "./types";
@@ -17,18 +20,20 @@ export async function getBranding() {
 
 /** `false`: no es PNG, JPG, WebP o PDF, o pesa más de 8 MB. */
 export async function addLogo(name: string, file: File): Promise<boolean> {
-  await authorize("branding", "create");
+  const { user } = await authorize("branding", "create");
   if (!name.trim() || !file.size) return false;
   const saved = await saveAttachments([file]);
   if (!saved) return false;
   await store.update("brandFiles", (rows) => [...rows, { id: randomUUID(), name: name.trim().slice(0, 100), file: saved[0], createdAt: new Date().toISOString() }]);
+  await audit(user.id, "section_created", "branding");
   return true;
 }
 export async function deleteLogo(id: Id): Promise<void> {
-  await authorize("branding", "delete");
+  const { user } = await authorize("branding", "delete");
   let gone: Id | undefined;
   await store.update("brandFiles", (rows) => rows.filter((r) => (r.id === id ? ((gone = r.file.id), false) : true)));
   if (gone) await unlink(attachmentPath(gone)).catch(() => {});
+  if (gone) await audit(user.id, "section_deleted", "branding");
 }
 
 /** Un logo o un adjunto de solicitud, según lo que la persona puede ver. */
@@ -41,16 +46,24 @@ export async function getFile(id: Id): Promise<{ info: Attachment; data: Buffer 
 
 export async function listLinks() {
   const viewer = await authorize("links", "view");
-  const links = (await store.read("links")).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
-  return { links, can: { create: can(viewer, "links", "create"), edit: can(viewer, "links", "edit"), delete: can(viewer, "links", "delete") } };
+  const [links, lists] = await Promise.all([store.read("links"), store.read("lists")]);
+  return { choices: await getChoices(viewer.preference.lang), addable: await addableLists(), links: links.sort((a, b) => a.title.localeCompare(b.title)), categories: lists.filter((x) => x.list === "link_category"), can: { create: can(viewer, "links", "create"), edit: can(viewer, "links", "edit"), delete: can(viewer, "links", "delete") } };
 }
 
 /** Solo las reuniones donde está la persona, sin importar su nivel. */
 export async function listMinutes() {
   const viewer = await authorize("minutes", "view");
-  const [rows, people] = await Promise.all([store.read("meetings"), peopleFor("minutes")]);
+  const [rows, people, events] = await Promise.all([store.read("meetings"), peopleFor("minutes"), calendar.events(viewer.user.id)]);
   return {
+    events, calendarSample: isSample("google_calendar"),
     minutes: rows.filter((m) => m.attendeeIds.includes(viewer.user.id)).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`)),
     people, me: viewer.user.id, can: { create: can(viewer, "minutes", "create"), edit: can(viewer, "minutes", "edit"), delete: can(viewer, "minutes", "delete") },
   };
+}
+
+/** Una minuta con lo necesario para editarla. `null`: no existe o la persona no estuvo ahí. */
+export async function getMinute(id: Id) {
+  const { minutes, ...rest } = await listMinutes();
+  const minute = minutes.find((m) => m.id === id);
+  return minute ? { minute, ...rest } : null;
 }

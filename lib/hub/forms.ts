@@ -3,9 +3,9 @@ import { isDate } from "@/lib/web/booking";
 import { cleanText, safeUrl } from "@/lib/web/edit";
 
 /** Un solo lugar define cada formulario del Hub: de aquí salen la pantalla y la revisión en el servidor. */
-export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines";
+export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines" | "tags" | "percent" | "count";
 export interface FieldDef { key: string; type: FieldType; required?: true; /** Lista de opciones. */ from?: OptionKey; /** Solo se pide si la categoría es talento. */ talentOnly?: true }
-export type OptionKey = "talents" | "webItems" | "colors" | "types" | "genres" | "themes" | "dresscodes" | "categories" | "kinds" | "people";
+export type OptionKey = "talents" | "webItems" | "colors" | "types" | "genres" | "themes" | "dresscodes" | "categories" | "kinds" | "people" | "linkCategories" | "contactStatuses" | "tones" | "tags" | "calendar";
 export type Options = Partial<Record<OptionKey, string[]>>;
 
 const f = (key: string, type: FieldType, extra: Partial<FieldDef> = {}): FieldDef => ({ key, type, ...extra });
@@ -15,6 +15,7 @@ const prices = [f("guestPrice", "money"), f("externalPrice", "money")];
 const web = f("webItemId", "select", { from: "webItems" });
 const notes = f("internalNotes", "long");
 const catalog = [f("name", "text", must), f("description", "localized_long"), notes];
+const listItem = [f("nameEs", "text", must), f("nameEn", "text", must), f("tone", "select", { from: "tones" })];
 const talent = { talentOnly: true } as const;
 
 export const forms = {
@@ -26,15 +27,17 @@ export const forms = {
   genre: catalog, event_type: catalog, theme: catalog, dresscode: catalog,
   promo: [f("name", "localized", must), f("description", "localized_long"), f("price", "money"), ...times, f("days", "days"), f("validFrom", "date"), f("validTo", "date"), f("internalTerms", "long"), f("active", "check")],
   contact: [
-    f("categoryId", "select", { from: "categories", ...must }), f("firstName", "text", must), f("lastName", "text"), f("phone", "tel"), f("email", "email"),
-    f("stageName", "text", talent), f("country", "text", talent), f("instagram", "url", talent), f("mixesUrl", "url", talent), f("hasPlayedAtYak", "check", talent),
+    f("categoryId", "select", { from: "categories", ...must }), f("statusId", "select", { from: "contactStatuses" }), f("firstName", "text", must), f("lastName", "text"), f("phone", "tel"), f("email", "email"),
+    f("stageName", "text", talent), f("country", "text", talent), f("instagram", "url", talent), f("mixesUrl", "url", talent),
     f("bank", "text"), f("account", "account"), f("clabe", "clabe"), f("notes", "long"),
   ],
   category: [f("nameEs", "text", must), f("nameEn", "text", must), f("kind", "select", { from: "kinds", ...must })],
   slot: [f("date", "date", must), ...times, ...prices, notes],
   result: [f("guestPax", "money"), f("externalPax", "money"), f("revenue", "money"), f("evidenceUrl", "url")],
-  minute: [f("title", "text", must), f("date", "date", must), f("startTime", "time", must), f("attendeeIds", "people", { from: "people" }), f("topics", "lines"), f("notes", "long"), f("agreements", "lines")],
-  link: [f("category", "text", must), f("title", "text", must), f("url", "url", must)],
+  link_category: listItem, contact_status: listItem,
+  minute: [f("calendarEventId", "select", { from: "calendar" }), f("title", "text", must), f("date", "date", must), f("startTime", "time", must), f("attendeeIds", "people", { from: "people" }), f("topics", "lines"), f("notes", "long"), f("agreements", "lines")],
+  link: [f("title", "text", must), f("url", "url", must), f("categoryId", "select", { from: "linkCategories", ...must }), f("tags", "tags", { from: "tags" })],
+  promotion: [f("name", "text", must), f("discount", "percent", must), f("minNights", "count"), f("validFrom", "date", must), f("validTo", "date", must), f("code", "text"), f("active", "check"), notes],
 } satisfies Record<string, FieldDef[]>;
 export type FormId = keyof typeof forms;
 export const isFormId = (v: unknown): v is FormId => typeof v === "string" && Object.hasOwn(forms, v);
@@ -70,6 +73,9 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
     else if (type === "lines") {
       out = String(value ?? "").slice(0, 5000).split("\n").map((x) => x.trim()).filter(Boolean);
       bad = hasCardNumber(out.join("\n"));
+    } else if (type === "tags") {
+      const seen = new Set<string>();
+      out = (Array.isArray(value) ? value : []).map((x) => String(x).trim().replace(/\s+/g, " ").slice(0, 30)).filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 12);
     } else if (type === "people") {
       out = Array.isArray(value) ? [...new Set(value.map(String))] : [];
       bad = (out as string[]).some((id) => !options[from!]?.includes(id));
@@ -79,6 +85,9 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
     } else if (type === "money") {
       out = value === undefined || value === null || value === "" ? 0 : Number(value);
       bad = !Number.isFinite(out) || (out as number) < 0 || (out as number) > 1_000_000;
+    } else if (type === "percent" || type === "count") {
+      out = value === undefined || value === null || value === "" ? 0 : Number(value);
+      bad = !Number.isInteger(out) || (out as number) < 0 || (out as number) > (type === "percent" ? 100 : 365) || (!!required && !out);
     } else {
       const text = typeof value === "string" ? value.trim().slice(0, type === "long" ? 5000 : 500) : "";
       out = text || undefined;

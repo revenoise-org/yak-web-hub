@@ -3,6 +3,7 @@ import { hubAgendaStrings } from "./hub-agenda";
 import { hubDocsStrings } from "./hub-docs";
 import { hubOpsStrings } from "./hub-ops";
 import { hubShellStrings } from "./hub-shell";
+import { hubSystemStrings } from "./hub-system";
 import { hubWebStrings } from "./hub-web";
 
 const es = {
@@ -11,6 +12,7 @@ const es = {
   ...hubDocsStrings.es,
   ...hubOpsStrings.es,
   ...hubShellStrings.es,
+  ...hubSystemStrings.es,
   skip: "Ir al contenido",
   menu: "Menú", openMenu: "Abrir menú", close: "Cerrar",
   lightMode: "Usar modo claro", darkMode: "Usar modo oscuro", signOut: "Salir",
@@ -33,11 +35,11 @@ const es = {
   },
   pages: {
     home: "Home", branding: "Branding", links: "Links", contacts: "Contactos", minutes: "Minutas",
-    metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Social Media orgánico", metrics_operation: "Operación",
+    metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Social Media orgánico", metrics_operation: "Operación", metrics_reports: "Reportes",
     agenda_week: "Semana", agenda_activities: "Actividades", agenda_events: "Eventos y catálogos", agenda_promos: "Promos del bar", agenda_results: "Resultados",
     ops_promotions: "Promociones", ops_rooms: "Cuartos", ops_availability: "Disponibilidad", table_reservations: "Reservaciones de mesa",
     request_new: "Pedir un cambio", request_status: "Estado de solicitudes", web_editor: "Editor de la web",
-    settings_users: "Usuarios", settings_levels: "Niveles y permisos", settings_keys: "Llaves", settings_monitoring: "Monitoreo",
+    settings_users: "Usuarios", settings_levels: "Niveles y permisos", settings_lists: "Listas", settings_account: "Mi cuenta", settings_keys: "Llaves", settings_monitoring: "Monitoreo",
   },
 };
 
@@ -49,6 +51,7 @@ const en: HubStrings = {
   ...hubDocsStrings.en,
   ...hubOpsStrings.en,
   ...hubShellStrings.en,
+  ...hubSystemStrings.en,
   skip: "Skip to content",
   menu: "Menu", openMenu: "Open menu", close: "Close",
   lightMode: "Use light mode", darkMode: "Use dark mode", signOut: "Sign out",
@@ -71,11 +74,11 @@ const en: HubStrings = {
   },
   pages: {
     home: "Home", branding: "Branding", links: "Links", contacts: "Contacts", minutes: "Minutes",
-    metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Organic Social Media", metrics_operation: "Operations",
+    metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Organic Social Media", metrics_operation: "Operations", metrics_reports: "Reports",
     agenda_week: "Week", agenda_activities: "Activities", agenda_events: "Events and catalogs", agenda_promos: "Bar promos", agenda_results: "Results",
     ops_promotions: "Promotions", ops_rooms: "Rooms", ops_availability: "Availability", table_reservations: "Table reservations",
     request_new: "Request a change", request_status: "Request status", web_editor: "Web editor",
-    settings_users: "Users", settings_levels: "Levels and permissions", settings_keys: "Keys", settings_monitoring: "Monitoring",
+    settings_users: "Users", settings_levels: "Levels and permissions", settings_lists: "Lists", settings_account: "My account", settings_keys: "Keys", settings_monitoring: "Monitoring",
   },
 };
 

@@ -103,6 +103,7 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
     return next ?? rows;
   });
   if (problem) return { ok: false, reason: problem };
+  await audit(viewer.user.id, id ? "section_changed" : "section_created", "agenda_week");
   await ensureWeek(startsOn);
   if (outcome && hasStarted(values, cancunNow())) await store.update("results", (rows) => {
     const before = rows.find((r) => r.slotId === slotId);
@@ -123,6 +124,7 @@ export async function deleteSlot(id: Id): Promise<SaveResult> {
   if (!(await slotFor(id, "delete"))) return { ok: false, reason: "gone" };
   await store.update("slots", (rows) => rows.filter((s) => s.id !== id));
   await store.update("results", (rows) => rows.filter((r) => r.slotId !== id));
+  await audit((await requireViewer()).user.id, "section_deleted", "agenda_week");
   refreshWeb();
   return { ok: true };
 }
@@ -130,6 +132,7 @@ export async function deleteSlot(id: Id): Promise<SaveResult> {
 export async function reorderSlot(id: Id, to: number): Promise<void> {
   if (!Number.isInteger(to) || !(await slotFor(id, "edit"))) return;
   await store.update("slots", (rows) => moveSlot(rows, id, to));
+  await audit((await requireViewer()).user.id, "section_changed", "agenda_week");
   refreshWeb();
 }
 
@@ -176,6 +179,7 @@ export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "i
     await manage();
     await store.update("agendaSettings", ([s]) => [{ ...s, showPrices: change.showPrices ?? s.showPrices, showStatus: change.showStatus ?? s.showStatus }]);
   }
+  await audit((await requireViewer()).user.id, "section_changed", "agenda_week");
   refreshWeb();
 }
 
@@ -238,17 +242,20 @@ export async function saveGoals(startsOn: string, input: unknown, alsoWeeks = 0)
     }
     return next;
   });
+  await audit(viewer.user.id, "section_changed", "agenda_results");
 }
 
 export async function deleteGoals(startsOn: string): Promise<void> {
-  await authorize("agenda_results", "delete");
+  const { user } = await authorize("agenda_results", "delete");
   await store.update("goals", (rows) => rows.filter((g) => g.weekId !== weekId(startsOn)));
+  await audit(user.id, "section_deleted", "agenda_results");
 }
 
 /** Sin `actual`, borra el registro. No se aceptan semanas que aún no empiezan. */
 export async function setVolunteers(startsOn: string, actual?: number): Promise<void> {
-  await authorize("agenda_results", actual === undefined ? "delete" : "edit");
+  const { user } = await authorize("agenda_results", actual === undefined ? "delete" : "edit");
   if (!isMonday(startsOn)) throw new Error("Semana no válida");
   if (actual !== undefined && (goalNumber(actual, 1000) === undefined || !Number.isInteger(actual) || startsOn > cancunNow().date)) throw new Error("Dato no válido");
   await store.update("volunteers", (rows) => [...rows.filter((v) => v.weekId !== weekId(startsOn)), ...(actual === undefined ? [] : [{ weekId: weekId(startsOn), actual }])]);
+  await audit(user.id, actual === undefined ? "section_deleted" : "section_changed", "agenda_results");
 }

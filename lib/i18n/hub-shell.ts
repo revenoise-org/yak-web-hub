@@ -12,15 +12,15 @@ const es = {
   columns: {
     name: "Nombre", category: "Categoría", phone: "Teléfono", email: "Correo", country: "País", bank: "Banco", notes: "Notas", link: "Dirección", date: "Fecha", time: "Horario", attendees: "Asistentes", topics: "Temas", agreements: "Acuerdos",
     price: "Precio", days: "Días", validity: "Vigencia", state: "Estado", guests: "Huéspedes", visitors: "Visitantes", talent: "Talento", type: "Tipo", genre: "Género", description: "Descripción", people: "Personas", contact: "Contacto",
-    discount: "Descuento", minNights: "Noches mínimas", units: "Unidades", from: "Desde", request: "Solicitud", author: "Quién la pidió", created: "Creada", page: "Página", published: "Publicada", pending: "Pendientes", level: "Nivel", expires: "Vence", kind: "Clase", when: "Cuándo", connection: "Conexión", last: "Última consulta", key: "Llave", who: "Quién", what: "Qué hizo",
+    discount: "Descuento", minNights: "Noches mínimas", units: "Unidades", from: "Desde", request: "Solicitud", author: "Quién la pidió", created: "Creada", page: "Página", published: "Publicada", pending: "Pendientes", level: "Nivel", expires: "Vence", kind: "Clase", when: "Cuándo", connection: "Conexión", last: "Última consulta", key: "Llave", who: "Quién", what: "Qué hizo", status: "Estatus", tags: "Etiquetas", calendar: "Calendario", origin: "Origen", code: "Código", free: "Libres", used: "Se usa en", color: "Color", other: "En inglés",
   },
   about: {
     home: "Resumen del día y accesos.", branding: "La marca completa: historia, logo, color, letras y fotos.", links: "Las direcciones que usamos todos los días.", contacts: "Proveedores, equipo y talento.", minutes: "Lo que se habló y se acordó en cada reunión.",
-    metrics_web: "Visitas y reservaciones que llegan por la web.", metrics_ads: "Qué tanto rinden los anuncios.", metrics_organic: "Cómo crecen las redes sin anuncios.", metrics_operation: "Ocupación, noches e ingresos.",
+    metrics_web: "Visitas y reservaciones que llegan por la web.", metrics_ads: "Qué tanto rinden los anuncios.", metrics_organic: "Cómo crecen las redes sin anuncios.", metrics_operation: "Ocupación, noches e ingresos.", metrics_reports: "Explicaciones escritas por IA a partir de cada tablero.",
     agenda_week: "Las actividades y noches de la semana.", agenda_activities: "El catálogo de actividades y sus horarios.", agenda_events: "Eventos nocturnos, géneros, temáticas y más.", agenda_promos: "Promociones del bar y su vigencia.", agenda_results: "Asistencia, ventas y objetivos.",
     ops_promotions: "Descuentos de hospedaje.", ops_rooms: "Tipos de cuarto y precios.", ops_availability: "Lugares libres por noche.", table_reservations: "Mesas que piden los clientes desde la web.",
     request_new: "Pide un cambio para la web.", request_status: "En qué van los cambios que pidieron.", web_editor: "Cambia textos y fotos sobre la página real.",
-    settings_users: "Quién entra al Hub y con qué nivel.", settings_levels: "Qué puede ver y hacer cada nivel.", settings_keys: "Qué conexiones ya tienen su llave.", settings_monitoring: "Estado de las conexiones y registro de cambios.",
+    settings_users: "Quién entra al Hub y con qué nivel.", settings_levels: "Qué puede ver y hacer cada nivel.", settings_lists: "Las opciones de cada lista desplegable.", settings_account: "Tu llave de Claude para los reportes.", settings_keys: "Agrega, cambia o quita las llaves de cada conexión.", settings_monitoring: "Caídas, avisos y registro de todo lo que pasa.",
   },
 };
 export type ShellStrings = typeof es;
@@ -37,15 +37,15 @@ const en: ShellStrings = {
   columns: {
     name: "Name", category: "Category", phone: "Phone", email: "Email", country: "Country", bank: "Bank", notes: "Notes", link: "Address", date: "Date", time: "Time", attendees: "Attendees", topics: "Topics", agreements: "Agreements",
     price: "Price", days: "Days", validity: "Valid", state: "Status", guests: "Guests", visitors: "Visitors", talent: "Talent", type: "Type", genre: "Genre", description: "Description", people: "People", contact: "Contact",
-    discount: "Discount", minNights: "Minimum nights", units: "Units", from: "From", request: "Request", author: "Requested by", created: "Created", page: "Page", published: "Published", pending: "Pending", level: "Level", expires: "Expires", kind: "Kind", when: "When", connection: "Connection", last: "Last check", key: "Key", who: "Who", what: "What they did",
+    discount: "Discount", minNights: "Minimum nights", units: "Units", from: "From", request: "Request", author: "Requested by", created: "Created", page: "Page", published: "Published", pending: "Pending", level: "Level", expires: "Expires", kind: "Kind", when: "When", connection: "Connection", last: "Last check", key: "Key", who: "Who", what: "What they did", status: "Status", tags: "Tags", calendar: "Calendar", origin: "Source", code: "Code", free: "Free", used: "Used in", color: "Color", other: "In Spanish",
   },
   about: {
     home: "Today at a glance, plus shortcuts.", branding: "The whole brand: story, logo, color, type and photos.", links: "The addresses we use every day.", contacts: "Suppliers, team and talent.", minutes: "What each meeting covered and agreed.",
-    metrics_web: "Visits and bookings that come through the website.", metrics_ads: "How well the ads perform.", metrics_organic: "How social media grows without ads.", metrics_operation: "Occupancy, nights and income.",
+    metrics_web: "Visits and bookings that come through the website.", metrics_ads: "How well the ads perform.", metrics_organic: "How social media grows without ads.", metrics_operation: "Occupancy, nights and income.", metrics_reports: "AI-written explanations of each dashboard.",
     agenda_week: "This week's activities and nights.", agenda_activities: "The activity catalog and its times.", agenda_events: "Night events, genres, themes and more.", agenda_promos: "Bar promos and when they're valid.", agenda_results: "Attendance, sales and goals.",
     ops_promotions: "Discounts on stays.", ops_rooms: "Room types and prices.", ops_availability: "Free spots per night.", table_reservations: "Tables guests request on the website.",
     request_new: "Ask for a change to the website.", request_status: "Where each requested change stands.", web_editor: "Change text and photos on the real page.",
-    settings_users: "Who can enter the Hub, and their level.", settings_levels: "What each level can see and do.", settings_keys: "Which connections already have a key.", settings_monitoring: "Connection status and change log.",
+    settings_users: "Who can enter the Hub, and their level.", settings_levels: "What each level can see and do.", settings_lists: "The options in every dropdown list.", settings_account: "Your Claude key for reports.", settings_keys: "Add, change or remove each connection's keys.", settings_monitoring: "Outages, alerts and a log of everything that happens.",
   },
 };
 

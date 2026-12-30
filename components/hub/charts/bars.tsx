@@ -42,14 +42,11 @@ export function DataTable({ head, rows, caption }: { head: string[]; rows: (stri
     </div>
   );
 }
-export function TableToggle({ label, children }: { label: string; children: React.ReactNode }) {
-  return <details className="mt-3"><summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-medium underline underline-offset-4">{label}</summary>{children}</details>;
-}
 
 /** Cifras de cabecera, en una sola rejilla. */
 export function Stats({ items }: { items: { label: string; value: string; note?: React.ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+    <dl className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]">
       {items.map((i) => <div key={i.label} className="min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10"><dt className="text-sm text-muted-foreground">{i.label}</dt><dd><span className="block font-heading text-2xl font-extrabold break-words tabular-nums sm:text-3xl">{i.value}</span>{i.note && <span className="mt-1 block text-sm">{i.note}</span>}</dd></div>)}
     </dl>
   );

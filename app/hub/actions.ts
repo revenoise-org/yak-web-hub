@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getViewer, LANG_COOKIE, listDemoUsers, saveFavorite, savePreference, SESSION_COOKIE } from "@/lib/data";
+import { getViewer, LANG_COOKIE, listDemoUsers, saveFavorite, recordSignIn, saveBoard, savePreference, SESSION_COOKIE } from "@/lib/data";
 
 const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" } as const;
 
@@ -11,6 +11,7 @@ async function startSession(userId: unknown) {
   const user = (await listDemoUsers()).find((u) => u.id === userId);
   if (!user) throw new Error("Persona no válida");
   (await cookies()).set(SESSION_COOKIE, user.id, cookieOptions);
+  await recordSignIn(user.id);
 }
 
 export async function signIn(form: FormData) {
@@ -45,4 +46,9 @@ export async function setTheme(theme: string) {
 export async function toggleFavorite(id: string, on: boolean) {
   await saveFavorite(String(id), on === true);
   refresh();
+}
+
+/** Acomodo del tablero. No recarga la pantalla: ya se ve como quedó. */
+export async function saveBoardAction(id: string, items: unknown) {
+  await saveBoard(String(id), items);
 }
