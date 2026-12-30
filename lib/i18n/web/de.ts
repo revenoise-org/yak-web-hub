@@ -11,6 +11,11 @@ const de: WebStrings = {
     errors: { name: "Gib deinen Namen ein", contact: "Gib ein Telefon oder eine gültige E-Mail an", date: "Wähle ein Datum ab heute", time: "Wähle eine Uhrzeit", people: "Zwischen 1 und 40 Personen" } },
   consent: { label: "Cookies", text: "Wir würden gern Cookies nutzen, um zu sehen, wie die Seite verwendet wird, und sie zu verbessern. Ohne funktioniert sie genauso.", accept: "Akzeptieren", reject: "Ablehnen", settings: "Cookie-Einstellungen" },
   notFound: { title: "Diese Seite finden wir nicht", text: "Vielleicht ist sie umgezogen. Geh zurück zum Start.", back: "Zur Startseite" },
-  footer: { explore: "Entdecken", follow: "Folge uns", legal: "Rechtliches" },
+  footer: { explore: "Entdecken", follow: "Folge uns", legal: "Rechtliches", title: "Sehen wir uns an der Lagune?", text: "Ein Social Hostel mit eigenem Steg an der Lagune der sieben Farben.", note: "Die Rezeption ist rund um die Uhr geöffnet." },
+  rooms: { filter: "Zimmerart", private: "Privat", shared: "Mehrbett", view: "Zimmer ansehen", photos: "Fotos:", previous: "Zurück", next: "Weiter", pick: "Wähl deine Daten und buch", book: "Dieses Zimmer buchen", note: "Du schließt bei Cloudbeds ab, unserem sicheren Buchungssystem. Dort wählst du das Zimmer und hinterlegst eine Karte als Garantie.",
+    kinds: { private: "Privat", shared: "Mehrbett" },
+    features: { ac: "Klimaanlage", lagoon: "Lagunenblick", private_bath: "Eigenes Bad", shared_bath: "Gemeinschaftsbad", women: "Nur für Frauen", cleaning: "Tägliche Reinigung" } },
+  map: { label: "Karte von Bacalar", sights: "Sehenswertes", restaurants: "Restaurants", bars: "Bars", here: "Hier sind wir", hint: "Tipp auf einen Punkt, um den Namen zu sehen.", places: { fort: "Festung San Felipe", pirates: "Piratenkanal", black: "Cenote Negro", blue: "Cenote Azul", ado: "ADO-Busbahnhof" } },
+  amenities: { bar: "Bar & Restaurant", dock: "Eigener Steg", activities: "Aktivitäten jede Woche", tours: "Touren auf der Lagune", rental: "Kajak- und Boardverleih", ac: "Klimaanlage", wifi: "WLAN", reception: "Rezeption rund um die Uhr", cleaning: "Tägliche Reinigung" },
 };
 export default de;

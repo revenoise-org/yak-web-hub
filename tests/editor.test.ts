@@ -171,3 +171,21 @@ test("una página guardada antes recibe los bloques nuevos en su lugar, sin toca
   expect(out.blocks.map((b) => [b.id, b.visible])).toEqual([["title", false], ["agenda", true], ["list", false]]);
   expect(withNewBlocks(initial, initial)).toBe(initial);
 });
+
+describe("habitaciones y experiencias", () => {
+  const image = (id: string) => ({ id, name: id, kind: "image" as const, url: `/x/${id}`, width: 1, height: 1, createdAt: "" });
+  const item = (slug: string, change: object) => {
+    const base = seedPages.find((p) => p.slug === slug)!, input = structuredClone(base), list = input.blocks.find((b) => b.items)!;
+    Object.assign(list.items![0], change);
+    const out = sanitizePage(base, input, [image("a"), image("b")]);
+    return { errors: out.errors, item: out.page?.blocks.find((b) => b.items)?.items?.[0] };
+  };
+  test("la galería solo guarda fotos que existen, sin repetir la principal", () => {
+    const { item: room } = item("rooms", { mediaId: "a", mediaIds: ["a", "b", "b", "nada", 3], features: ["ac", "alberca"], roomKind: "otro" });
+    expect(room).toMatchObject({ mediaId: "a", mediaIds: ["b"], features: ["ac"], roomKind: "private" });
+  });
+  test("el enlace del botón debe ser seguro", () => {
+    expect(item("experiences", { plain: { link: "https://example.com/tour" } }).item?.plain.link).toBe("https://example.com/tour");
+    expect(item("experiences", { plain: { link: "javascript:alert(1)" } }).errors).toEqual(["list.sunrise.link"]);
+  });
+});

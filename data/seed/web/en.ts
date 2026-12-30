@@ -16,6 +16,8 @@ const en = {
   "home.rooms.title": "12 rooms for every kind of traveler",
   "home.rooms.text": "Six shared and six private, all with air conditioning.",
   "home.rooms.button": "See the rooms",
+  "home.amenities.title": "What's in the house",
+  "home.amenities.text": "Everything you need, a few steps from the water.",
   "home.lagoon.title": "The lagoon is our front yard",
   "home.lagoon.text": "Walk down the dock and jump in. Stay for sunrise, bring a book, or order something from the bar by the water.",
   "home.location.title": "On the waterfront, five minutes' walk from the center",

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Provider } from "@/lib/data/types";
 import { todayInCancun } from "@/lib/web/booking";
+import type { Amenity } from "@/lib/web/house";
 import * as sample from "./sample";
 import type { DateRange } from "./types";
 
@@ -14,6 +15,7 @@ export const metricool = { ads: async (range: DateRange) => sample.adsReport(ran
 export const cloudbeds = {
   stays: async (range: DateRange) => sample.stayReport(range),
   rooms: async () => sample.rooms,
+  amenities: async (): Promise<Amenity[]> => sample.amenities,
   promotions: async () => sample.promotions,
   availability: async (days: string[]) => sample.rooms.map((r) => ({ id: r.id, name: r.name, units: r.units, free: days.map((d) => sample.freeOn(r, d)) })),
 };

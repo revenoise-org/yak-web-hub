@@ -161,6 +161,8 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 
 **Buscadores y medición:** bloqueados en local y pruebas. GA4 y el píxel de Meta solo se activan si el visitante acepta.
 
+**Ajustes del 2026-12-30.** Portada y barra de reserva en laguna. Actividades en una fila. Experiencias en carrusel con profundidad, texto, precio y botón propios. Habitaciones divididas en privadas y compartidas, con galería y fechas en una ventana que abre Cloudbeds. Servicios de la casa traídos de Cloudbeds (de ejemplo hasta la fase 7). Mapa propio con puntos turísticos, restaurantes y bares de OpenStreetMap; la ubicación exacta de Yak está por confirmar. Fotos de hasta 15 MB que se aligeran a unos 200 KB y videos de hasta 12 MB, 30 segundos y 1080p, con nombres numerados para buscadores.
+
 ## 9. Cómo está armado por dentro
 
 - **Base:** Next.js 16, React 19, Tailwind 4 y shadcn, igual que el Hub de Revenoise.

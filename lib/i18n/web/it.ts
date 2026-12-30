@@ -11,6 +11,11 @@ const it: WebStrings = {
     errors: { name: "Scrivi il tuo nome", contact: "Lascia un telefono o un'e-mail valida", date: "Scegli una data da oggi in poi", time: "Scegli un'ora", people: "Tra 1 e 40 persone" } },
   consent: { label: "Cookie", text: "Vorremmo usare i cookie per capire come viene usato il sito e migliorarlo. Se dici di no, funziona tutto lo stesso.", accept: "Accetta", reject: "Rifiuta", settings: "Impostazioni cookie" },
   notFound: { title: "Non troviamo questa pagina", text: "Forse è stata spostata. Torna all'inizio.", back: "Vai alla home" },
-  footer: { explore: "Esplora", follow: "Seguici", legal: "Note legali" },
+  footer: { explore: "Esplora", follow: "Seguici", legal: "Note legali", title: "Ci vediamo alla laguna?", text: "Un ostello sociale con molo privato sulla Laguna dei Sette Colori.", note: "La reception è aperta 24 ore su 24." },
+  rooms: { filter: "Tipo di camera", private: "Private", shared: "Condivise", view: "Vedi camera", photos: "Foto di", previous: "Precedente", next: "Successivo", pick: "Scegli le date e prenota", book: "Prenota questa camera", note: "Concludi su Cloudbeds, il nostro sistema di prenotazione sicuro. Lì scegli la camera e lasci una carta come garanzia.",
+    kinds: { private: "Privata", shared: "Condivisa" },
+    features: { ac: "Aria condizionata", lagoon: "Vista sulla laguna", private_bath: "Bagno privato", shared_bath: "Bagno in comune", women: "Solo donne", cleaning: "Pulizia quotidiana" } },
+  map: { label: "Mappa di Bacalar", sights: "Da vedere", restaurants: "Ristoranti", bars: "Bar", here: "Siamo qui", hint: "Tocca un punto per vedere il nome.", places: { fort: "Forte di San Felipe", pirates: "Canale dei Pirati", black: "Cenote Negro", blue: "Cenote Azul", ado: "Stazione degli autobus ADO" } },
+  amenities: { bar: "Bar e ristorante", dock: "Molo privato", activities: "Attività ogni settimana", tours: "Tour in laguna", rental: "Noleggio kayak e tavole", ac: "Aria condizionata", wifi: "WiFi", reception: "Reception 24 ore su 24", cleaning: "Pulizia quotidiana" },
 };
 export default it;

@@ -11,6 +11,11 @@ const es: WebStrings = {
     errors: { name: "Escribe tu nombre", contact: "Deja un teléfono o un correo válido", date: "Elige una fecha a partir de hoy", time: "Elige una hora", people: "Entre 1 y 40 personas" } },
   consent: { label: "Cookies", text: "Nos gustaría usar cookies para ver cómo se usa el sitio y mejorarlo. Si dices que no, funciona igual.", accept: "Aceptar", reject: "Rechazar", settings: "Configurar cookies" },
   notFound: { title: "No encontramos esa página", text: "Puede que haya cambiado de lugar. Vuelve al inicio.", back: "Ir al inicio" },
-  footer: { explore: "Explora", follow: "Síguenos", legal: "Legal" },
+  footer: { explore: "Explora", follow: "Síguenos", legal: "Legal", title: "¿Nos vemos en la laguna?", text: "Un hostal social con muelle propio en la Laguna de los 7 Colores.", note: "La recepción está abierta las 24 horas." },
+  rooms: { filter: "Tipo de habitación", private: "Privadas", shared: "Compartidas", view: "Ver habitación", photos: "Fotos de", previous: "Anterior", next: "Siguiente", pick: "Elige tus fechas y reserva", book: "Reservar esta habitación", note: "Terminas en Cloudbeds, nuestro sistema seguro de reservas. Ahí eliges la habitación y dejas una tarjeta como garantía.",
+    kinds: { private: "Privada", shared: "Compartida" },
+    features: { ac: "Aire acondicionado", lagoon: "Vista a la laguna", private_bath: "Baño privado", shared_bath: "Baño compartido", women: "Solo mujeres", cleaning: "Limpieza diaria" } },
+  map: { label: "Mapa de Bacalar", sights: "Puntos turísticos", restaurants: "Restaurantes", bars: "Bares", here: "Aquí estamos", hint: "Toca un punto para ver su nombre.", places: { fort: "Fuerte de San Felipe", pirates: "Canal de los Piratas", black: "Cenote Negro", blue: "Cenote Azul", ado: "Estación de autobuses ADO" } },
+  amenities: { bar: "Bar y restaurante", dock: "Muelle propio", activities: "Actividades cada semana", tours: "Tours por la laguna", rental: "Renta de kayak y tabla", ac: "Aire acondicionado", wifi: "WiFi", reception: "Recepción 24 horas", cleaning: "Limpieza diaria" },
 };
 export default es;

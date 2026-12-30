@@ -8,6 +8,8 @@ import type { HubLang, Localized, MediaFile, WebBlock, WebItem, WebLang } from "
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { blockDefs } from "@/lib/web/blocks";
+import { ROOM_FEATURES } from "@/lib/web/house";
+import { webStrings } from "@/lib/i18n/web";
 import { confirmText, editText } from "@/lib/web/edit";
 import { pickText } from "@/lib/web/localized";
 import { MediaPicker } from "./media-picker";
@@ -62,6 +64,28 @@ export function moveBy<T>(list: T[], index: number, by: number): T[] {
   return next;
 }
 
+const chip = "min-h-11 rounded-lg border border-input px-3 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:min-h-9";
+
+function RoomFields({ item, onChange, ctx }: { item: WebItem; onChange: (i: WebItem) => void; ctx: EditorContext }) {
+  const { t, hubLang } = ctx;
+  const more = item.mediaIds ?? [], features = item.features ?? [], kind = item.roomKind ?? "private";
+  const setMore = (ids: string[]) => onChange({ ...item, mediaIds: [...new Set(ids)] });
+  const names = webStrings[hubLang].rooms.features;
+  return (
+    <>
+      <fieldset><legend className="mb-1 text-sm font-medium">{t.roomKind}</legend><div className="flex flex-wrap gap-1">
+        {(["private", "shared"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => onChange({ ...item, roomKind: k })} className={chip}>{t.roomKinds[k]}</button>)}</div></fieldset>
+      <fieldset><legend className="mb-1 text-sm font-medium">{t.features}</legend><div className="flex flex-wrap gap-1">
+        {ROOM_FEATURES.map((f) => <button key={f} type="button" aria-pressed={features.includes(f)} onClick={() => onChange({ ...item, features: features.includes(f) ? features.filter((x) => x !== f) : [...features, f] })} className={chip}>{names[f]}</button>)}</div></fieldset>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-medium">{t.otherPhotos}</p>
+        {more.map((id, i) => <MediaPicker key={id} kind="image" label={`${i + 2}`} value={id} media={ctx.media} onAdd={ctx.addMedia} t={t} onChange={(next) => setMore(next ? more.map((x) => (x === id ? next : x)) : more.filter((x) => x !== id))} />)}
+        {more.length < 8 && <MediaPicker key={`new-${more.length}`} kind="image" label={t.addPhoto} hint={false} media={ctx.media} onAdd={ctx.addMedia} t={t} onChange={(id) => id && setMore([...more, id])} />}
+      </div>
+    </>
+  );
+}
+
 function ItemFields({ item, saved, block, onChange, ctx }: { item: WebItem; saved?: WebItem; block: WebBlock; onChange: (i: WebItem) => void; ctx: EditorContext }) {
   const { t, hubLang } = ctx;
   const def = blockDefs[block.type].item!;
@@ -72,6 +96,7 @@ function ItemFields({ item, saved, block, onChange, ctx }: { item: WebItem; save
       {item.example && <p className="text-sm">{t.exampleReview}</p>}
       {def.texts.map((k) => <TextField key={k} name={k} value={item.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...item, texts: { ...item.texts, [k]: v } })} />)}
       {def.plain?.map((k) => <PlainField key={k} field={k} t={t} label={t.fields[k]} value={item.plain[k] ?? ""} invalid={bad(k)} onChange={(v) => onChange({ ...item, plain: { ...item.plain, [k]: v } })} />)}
+      {def.plain?.includes("link") && <p className="-mt-3 text-sm text-muted-foreground">{t.linkHint}</p>}
       {def.price && <div><PlainField t={t} type="number" min={0} step="any" inputMode="decimal" label={t.fields.price} value={item.price ?? ""} invalid={bad("price")} onChange={(v) => onChange({ ...item, price: v === "" ? undefined : Number(v) })} />
         {def.schedule && <p className="mt-1 text-sm text-muted-foreground">{t.free}</p>}</div>}
       {def.schedule && <p className="text-sm text-muted-foreground">{t.scheduleNote}</p>}
@@ -87,6 +112,7 @@ function ItemFields({ item, saved, block, onChange, ctx }: { item: WebItem; save
         </div>
       )}
       {def.media && <div data-field="image"><MediaPicker kind="image" label={t.fields.image} value={item.mediaId} media={ctx.media} onAdd={ctx.addMedia} onChange={(id) => onChange({ ...item, mediaId: id })} t={t} /></div>}
+      {def.room && <RoomFields item={item} onChange={onChange} ctx={ctx} />}
     </div>
   );
 }
@@ -101,6 +127,7 @@ export function BlockFields({ block, saved, onChange, ctx }: { block: WebBlock; 
     <div className="flex flex-col gap-4">
       {block.toConfirm && <ConfirmData t={t} onConfirm={() => onChange({ ...block, toConfirm: undefined })} />}
       {SOURCE[block.type] && <p className="rounded-lg bg-secondary p-3 text-sm">{t.fromPage} <Link href={`/web/editor/${SOURCE[block.type]}`} className="font-medium underline underline-offset-4">{ctx.editPage}</Link></p>}
+      {block.type === "amenities" && <p className="text-sm text-muted-foreground">{t.fromCloudbeds}</p>}
       {(block.type === "agenda" || block.type === "promos") && <p className="text-sm text-muted-foreground">{t.fromAgenda}</p>}
       {def.texts.map((k) => <TextField key={k} name={k} value={block.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...block, texts: { ...block.texts, [k]: v } })} />)}
       {def.links?.map((k) => <PlainField key={k} t={t} type="url" label={k === "button" ? `${t.fields.button} (https://…)` : t.fields[k]} value={block.links[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, links: { ...block.links, [k]: v } })} />)}

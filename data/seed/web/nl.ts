@@ -16,6 +16,8 @@ const nl: SeedTexts = {
   "home.rooms.title": "12 kamers voor elk type reiziger",
   "home.rooms.text": "Zes gedeelde en zes privékamers, allemaal met airco.",
   "home.rooms.button": "Bekijk de kamers",
+  "home.amenities.title": "Wat er in huis is",
+  "home.amenities.text": "Alles wat je nodig hebt, een paar stappen van het water.",
   "home.lagoon.title": "De lagune is onze voortuin",
   "home.lagoon.text": "Loop de steiger af en spring erin. Blijf voor de zonsopkomst, neem een boek mee of bestel iets aan de bar bij het water.",
   "home.location.title": "Aan het water, op vijf minuten lopen van het centrum",

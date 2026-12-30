@@ -37,13 +37,23 @@ export function WebFrame({ lang, slug, base = "", site, still, children }: { /**
       </header>
       {children}
       <footer className="bg-noche pb-28 text-espuma sm:pb-10">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-14 sm:grid-cols-2 sm:px-8 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-          <div><BrandLogo light className="h-28" /><address className="mt-4 max-w-xs not-italic">{ADDRESS.street}, {ADDRESS.postalCode} {ADDRESS.city}, {ADDRESS.region}</address>
-            {site.whatsapp && <a href={site.whatsapp} target="_blank" rel="noopener" className="mt-4 inline-block py-1 font-bold text-arena underline underline-offset-4">{t.whatsapp}</a>}</div>
-          <nav aria-label={t.footer.explore}><h2 className="mb-1 text-lg">{t.footer.explore}</h2>{nav.map((i) => <Link key={i.href} href={i.href} className={footLink}>{i.label}</Link>)}</nav>
-          <div><h2 className="mb-1 text-lg">{t.footer.follow}</h2>{socials.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener" className={footLink}>{name}</a>)}</div>
-          <div><h2 className="mb-1 text-lg">{t.footer.legal}</h2>
-            <Link href={`${root}/privacy`} className={footLink}>{t.nav.privacy}</Link><Link href={`${root}/cookies`} className={footLink}>{t.nav.cookies}</Link><ConsentSettings label={t.consent.settings} /></div>
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          <div className="grid items-center gap-x-10 gap-y-5 border-b border-espuma/20 py-10 lg:grid-cols-[1fr_auto_1fr]">
+            <p className="max-w-sm text-lg text-pretty">{t.footer.text}</p>
+            {site.whatsapp && <a href={site.whatsapp} target="_blank" rel="noopener" className={webButton("primary", "justify-self-start")}>{t.whatsapp}</a>}
+            <p className="text-espuma/80 lg:justify-self-end">{t.footer.note}</p>
+          </div>
+          <div className="grid gap-12 border-b border-espuma/20 py-14 lg:grid-cols-[2fr_1fr_1fr]">
+            <div><p className="max-w-lg font-heading text-5xl leading-none font-extrabold text-balance sm:text-6xl">{t.footer.title}</p>
+              <Link href={`${root}/book`} className="mt-8 inline-flex min-h-12 items-center rounded-full bg-espuma px-7 font-heading text-sm font-bold tracking-[0.14em] text-noche uppercase transition-colors hover:bg-arena">{t.nav.book}</Link></div>
+            <nav aria-label={t.footer.explore}><h2 className="mb-1 text-lg">{t.footer.explore}</h2>{nav.map((i) => <Link key={i.href} href={i.href} className={footLink}>{i.label}</Link>)}</nav>
+            <div className="flex flex-col gap-8"><div><h2 className="mb-1 text-lg">{t.footer.follow}</h2>{socials.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener" className={footLink}>{name}</a>)}</div>
+              <div><h2 className="mb-1 text-lg">{t.footer.legal}</h2>
+                <Link href={`${root}/privacy`} className={footLink}>{t.nav.privacy}</Link><Link href={`${root}/cookies`} className={footLink}>{t.nav.cookies}</Link><ConsentSettings label={t.consent.settings} /></div></div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 pt-8">
+            <BrandLogo light className="h-20" /><address className="max-w-md text-sm not-italic">{ADDRESS.street}, {ADDRESS.postalCode} {ADDRESS.city}, {ADDRESS.region}</address><p className="text-sm">© The Yak Lake House</p>
+          </div>
         </div>
       </footer>
       {!base && <Consent t={t.consent} />}

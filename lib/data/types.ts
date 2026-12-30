@@ -57,7 +57,7 @@ export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle"
 export type BlockType =
   | "hero" | "page_title" | "direct" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site" | "agenda";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "agenda" | "amenities";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que Yak debe confirmar. */
@@ -68,6 +68,8 @@ export interface WebItem {
   /** Datos que no se traducen: autor, fuente, enlace. */
   plain: Record<string, string>;
   mediaId?: Id; scene?: Scene; price?: number; days?: number[]; time?: string;
+  /** Más fotos para la galería de la habitación. */
+  mediaIds?: Id[]; roomKind?: "private" | "shared"; features?: string[];
 }
 export interface WebBlock {
   id: Id; type: BlockType; visible: boolean; toConfirm?: boolean;

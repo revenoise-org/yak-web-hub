@@ -1,4 +1,5 @@
 import type { Localized, Scene, WebBlock, WebItem, WebPage } from "@/lib/data/types";
+import type { RoomFeature } from "@/lib/web/house";
 import de from "./de";
 import en, { type SeedTexts } from "./en";
 import es from "./es";
@@ -25,10 +26,10 @@ const titled = (slug: "activities" | "rooms" | "experiences" | "gallery" | "rest
 const pic = (id: string) => ({ mediaId: `foto-${id}` });
 const activity = (id: "talent" | "mixology" | "party" | "karaoke" | "dance" | "dinner" | "yoga" | "pilates", extra: Partial<WebItem> = {}) =>
   item(id, { name: `act.${id}.n`, text: `act.${id}.t` }, { toConfirm: true, ...extra });
-const room = (id: "mixed" | "female" | "private" | "suite", scene: Scene, photo: string) =>
-  item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene, ...pic(photo) });
+const room = (id: "mixed" | "female" | "private" | "suite", scene: Scene, photo: string, roomKind: "private" | "shared", features: RoomFeature[], more?: string) =>
+  item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene, ...pic(photo), roomKind, features: [...features, "ac", "cleaning"], ...(more && { mediaIds: [`foto-${more}`] }) });
 const tour = (id: "sunrise" | "sunset" | "private" | "sail" | "boat" | "rental", scene: Scene, price?: number) =>
-  item(id, { name: `tour.${id}.n`, text: `tour.${id}.t`, priceNote: `tour.${id}.p` }, { toConfirm: true, scene, ...(price && { price }) });
+  item(id, { name: `tour.${id}.n`, text: `tour.${id}.t`, priceNote: `tour.${id}.p`, button: "tour.button" }, { toConfirm: true, scene, plain: { link: "" }, ...(price && { price }) });
 const question = (id: "vibe" | "solo" | "lagoon" | "times" | "age" | "pay" | "wifi" | "visit") =>
   item(id, { question: `faq.${id}.q`, answer: `faq.${id}.a` }, { toConfirm: true });
 const clause = (id: "privacy.who" | "privacy.what" | "privacy.why" | "privacy.rights" | "cookies.needed" | "cookies.stats" | "cookies.change") =>
@@ -42,6 +43,7 @@ export const seedPages: WebPage[] = [
     block("activities", "activities_preview", { title: "home.activities.title", text: "home.activities.text", button: "home.activities.button" }),
     block("tours", "tours_preview", { title: "home.tours.title", text: "home.tours.text", button: "home.tours.button" }),
     block("rooms", "rooms_preview", { title: "home.rooms.title", text: "home.rooms.text", button: "home.rooms.button" }, { toConfirm: true }),
+    block("amenities", "amenities", { title: "home.amenities.title", text: "home.amenities.text" }, { toConfirm: true }),
     block("lagoon", "lagoon", { title: "home.lagoon.title", text: "home.lagoon.text" }, { scene: "lagoon", media: { image: "foto-casa" } }),
     block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
     block("reviews", "reviews", { title: "home.reviews.title" }, {
@@ -55,8 +57,8 @@ export const seedPages: WebPage[] = [
       activity("karaoke", { scene: "night", ...pic("karaoke") }), activity("dance", { scene: "night", ...pic("pista") }), activity("dinner", { scene: "table", ...pic("mesa") }), activity("yoga", { scene: "sunrise", ...pic("yoga") }), activity("pilates", { scene: "lagoon", ...pic("muelle-clase") }),
     ],
   })]),
-  titled("rooms", [block("list", "rooms_list", {}, { items: [room("mixed", "room", "cuarto-mixto"), room("female", "room", "cuarto-femenino"), room("private", "lagoon", "cuarto-privado"), room("suite", "sunrise", "suite")] })]),
-  titled("experiences", [block("list", "tours_list", { button: "tour.button" }, {
+  titled("rooms", [block("list", "rooms_list", {}, { items: [room("mixed", "room", "cuarto-mixto", "shared", ["lagoon", "shared_bath"]), room("female", "room", "cuarto-femenino", "shared", ["lagoon", "shared_bath", "women"]), room("private", "lagoon", "cuarto-privado", "private", ["lagoon", "private_bath"], "cuarto-privado-2"), room("suite", "sunrise", "suite", "private", ["lagoon", "private_bath"])] })]),
+  titled("experiences", [block("list", "tours_list", {}, {
     items: [{ ...tour("sunrise", "sunrise", 690), ...pic("amanecer-paddle") }, tour("sunset", "paddle", 600), tour("sail", "lagoon"), tour("boat", "lagoon"), tour("private", "paddle", 2100), { ...tour("rental", "paddle", 250), ...pic("casa") }],
   })]),
   titled("gallery", [block("photos", "gallery", {}, {

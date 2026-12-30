@@ -11,6 +11,11 @@ const nl: WebStrings = {
     errors: { name: "Vul je naam in", contact: "Laat een telefoonnummer of geldig e-mailadres achter", date: "Kies een datum vanaf vandaag", time: "Kies een tijd", people: "Tussen 1 en 40 personen" } },
   consent: { label: "Cookies", text: "We willen graag cookies gebruiken om te zien hoe de site wordt gebruikt en hem te verbeteren. Zeg je nee, dan werkt alles hetzelfde.", accept: "Accepteren", reject: "Weigeren", settings: "Cookie-instellingen" },
   notFound: { title: "Deze pagina vinden we niet", text: "Misschien is hij verplaatst. Ga terug naar het begin.", back: "Naar home" },
-  footer: { explore: "Ontdekken", follow: "Volg ons", legal: "Juridisch" },
+  footer: { explore: "Ontdekken", follow: "Volg ons", legal: "Juridisch", title: "Zien we je bij de lagune?", text: "Een sociaal hostel met eigen steiger aan de Lagune van de Zeven Kleuren.", note: "De receptie is 24 uur per dag open." },
+  rooms: { filter: "Soort kamer", private: "Privé", shared: "Gedeeld", view: "Kamer bekijken", photos: "Foto's van", previous: "Vorige", next: "Volgende", pick: "Kies je data en boek", book: "Deze kamer boeken", note: "Je rondt af in Cloudbeds, ons veilige boekingssysteem. Daar kies je de kamer en geef je een kaart als garantie.",
+    kinds: { private: "Privé", shared: "Gedeeld" },
+    features: { ac: "Airconditioning", lagoon: "Uitzicht op de lagune", private_bath: "Eigen badkamer", shared_bath: "Gedeelde badkamer", women: "Alleen vrouwen", cleaning: "Dagelijkse schoonmaak" } },
+  map: { label: "Kaart van Bacalar", sights: "Bezienswaardigheden", restaurants: "Restaurants", bars: "Bars", here: "Hier zijn wij", hint: "Tik op een stip om de naam te zien.", places: { fort: "Fort San Felipe", pirates: "Piratenkanaal", black: "Cenote Negro", blue: "Cenote Azul", ado: "ADO-busstation" } },
+  amenities: { bar: "Bar en restaurant", dock: "Eigen steiger", activities: "Elke week activiteiten", tours: "Tours op de lagune", rental: "Verhuur van kajaks en boards", ac: "Airconditioning", wifi: "Wifi", reception: "Receptie 24 uur open", cleaning: "Dagelijkse schoonmaak" },
 };
 export default nl;

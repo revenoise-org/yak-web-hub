@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 import { seed } from "@/data/seed";
 import { detectFile } from "@/lib/files";
+import { IMAGE_STEPS, isMediaFile, MEDIA_RULES, mediaFileName, mediaTopic, type MediaError } from "@/lib/web/media-rules";
 import { countToConfirm, pendingByLang, sanitizePage } from "@/lib/web/edit";
 import { WEB_LANGS } from "@/lib/web/langs";
 import { discardDraft, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
@@ -96,32 +97,56 @@ export async function restorePage(slug: string, rev: number, versionId: string):
 }
 
 const mediaDir = path.join(dataDir, "media");
-const MAX_IMAGE = 15 * 1024 * 1024, MAX_VIDEO = 40 * 1024 * 1024;
 
-/** Las fotos se convierten a WebP ligero y sin datos ocultos, como la ubicación donde se tomaron. */
-export async function saveMedia(file: File): Promise<MediaFile | { error: "type" | "size" }> {
+/** Guarda con el siguiente número libre del tema. "wx" no deja escribir encima de otro archivo. */
+async function writeNumbered(topic: string, ext: string, data: Buffer): Promise<string> {
+  await mkdir(mediaDir, { recursive: true });
+  for (let n = 1; ; n++) {
+    const fileName = mediaFileName(topic, n, ext);
+    try {
+      await writeFile(path.join(mediaDir, fileName), data, { flag: "wx" });
+      return fileName;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    }
+  }
+}
+
+/** Foto WebP de unos 200 KB, sin datos ocultos como la ubicación donde se tomó. */
+async function lightImage(data: Buffer) {
+  const { width = 0, height = 0 } = await sharp(data).metadata();
+  if (Math.max(width, height) < MEDIA_RULES.image.minSide) return null;
+  let out;
+  for (const [side, quality] of IMAGE_STEPS) {
+    out = await sharp(data).rotate().resize(side, side, { fit: "inside", withoutEnlargement: true }).webp({ quality }).toBuffer({ resolveWithObject: true });
+    if (out.data.length <= MEDIA_RULES.image.target) break;
+  }
+  return out!;
+}
+
+/** `about`: qué se ve. De ahí sale el nombre para buscadores, con número. */
+export async function saveMedia(file: File, about = ""): Promise<MediaFile | { error: MediaError }> {
   await authorize("web_editor", "edit");
-  if (file.size > MAX_VIDEO) return { error: "size" };
+  if (file.size > MEDIA_RULES.image.maxUpload) return { error: file.type.startsWith("video/") ? "video_size" : "size" };
   const data = Buffer.from(await file.arrayBuffer());
   const type = detectFile(data);
   if (!type || type === "application/pdf") return { error: "type" };
-  const id = randomUUID(), name = file.name.slice(0, 120), createdAt = new Date().toISOString();
-  await mkdir(mediaDir, { recursive: true });
+  const topic = mediaTopic(about) || mediaTopic(file.name);
+  const id = randomUUID(), name = (about.trim() || file.name).slice(0, 120), createdAt = new Date().toISOString();
   let media: MediaFile;
   if (type.startsWith("video/")) {
-    const fileName = `${id}.${type === "video/mp4" ? "mp4" : "webm"}`;
-    await writeFile(path.join(mediaDir, fileName), data);
+    if (file.size > MEDIA_RULES.video.maxUpload) return { error: "video_size" };
+    const fileName = await writeNumbered(topic, type === "video/mp4" ? "mp4" : "webm", data);
     media = { id, name, kind: "video", url: `/media/${fileName}`, width: 0, height: 0, createdAt };
   } else {
-    if (file.size > MAX_IMAGE) return { error: "size" };
-    let out: { data: Buffer; info: { width: number; height: number } };
+    let out;
     try {
-      out = await sharp(data).rotate().resize(2400, 2400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+      out = await lightImage(data);
     } catch {
       return { error: "type" };
     }
-    await writeFile(path.join(mediaDir, `${id}.webp`), out.data);
-    media = { id, name, kind: "image", url: `/media/${id}.webp`, width: out.info.width, height: out.info.height, createdAt };
+    if (!out) return { error: "small" };
+    media = { id, name, kind: "image", url: `/media/${await writeNumbered(topic, "webp", out.data)}`, width: out.info.width, height: out.info.height, createdAt };
   }
   await store.update("media", (rows) => [...rows, media]);
   return media;
@@ -129,6 +154,6 @@ export async function saveMedia(file: File): Promise<MediaFile | { error: "type"
 
 /** Público: son los archivos que se ven en la web. */
 export async function readMedia(file: string): Promise<Buffer | null> {
-  if (!/^[0-9a-f-]{36}\.(webp|mp4|webm)$/.test(file)) return null;
+  if (!isMediaFile(file)) return null;
   return readFile(path.join(mediaDir, file)).catch(() => null);
 }

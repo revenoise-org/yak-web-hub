@@ -64,10 +64,18 @@
 | `getPublicContent` · `createTableReservation` | Lectura pública y solicitud de mesa | `lib/data/web.ts` |
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
 | `parseMark` · `data-edit` | Qué texto o foto se eligió en la página. Todo campo nuevo de un bloque lleva `mark()` | `lib/web/marks.ts` · `components/web/blocks.tsx` |
-| Efectos `fx-*` · `SideScroll` · `Letters` | Movimiento al bajar; se apaga con "reducir movimiento" | `app/globals.css` · `components/web/` |
+| Efectos `fx-*` | Movimiento al bajar (`fx-rise`, `fx-drift`, `fx-zoom`) y al abrir preguntas (`fx-faq`); se apaga con "reducir movimiento" | `app/globals.css` |
+| `CardCarousel` | Carrusel con profundidad (Swiper). No avanza solo, por brandbook | `components/ui/card-carousel.tsx` |
+| `Rail` | Una fila que avanza con dedo, teclado o flechas | `components/web/rail.tsx` |
+| `RoomsBrowser` | Habitaciones privadas o compartidas, con galería y fechas | `components/web/rooms.tsx` |
+| `SubBrand` · `amenityIcons` · `featureIcons` | Sellos de submarcas e íconos de servicios | `components/web/icons.tsx` |
+| `AMENITIES` · `ROOM_FEATURES` | Qué hay en la casa y en cada cuarto; los servicios llegan por `cloudbeds.amenities()` | `lib/web/house.ts` |
+| `BacalarMap` · `map-data` | Mapa propio con datos de OpenStreetMap; su crédito debe verse siempre | `components/web/bacalar-map.tsx` · `lib/web/map-data.ts` |
+| `MEDIA_RULES` · `mediaTopic` | Límites de fotos y videos, y nombres numerados para buscadores | `lib/web/media-rules.ts` |
+| `shadow-yak` | Sombra del brandbook | `app/globals.css` |
 | Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `data/seed/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
-| `BookingBar` · `ContinueBooking` | Barra de reserva y marcador del motor de Cloudbeds | `components/web/` |
+| `BookingBar` · `StayFields` · `ContinueBooking` | Barra de reserva, sus fechas y marcador del motor de Cloudbeds | `components/web/` |
 | `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
 | `openPage` | Primera línea de cada pantalla del Hub: sesión, idioma y permiso | `components/hub/open-page.tsx` |
@@ -75,7 +83,7 @@
 | `editText` · `confirmText` · `pendingByLang` | Traducciones pendientes | `lib/web/edit.ts` |
 | `sanitizePage` · `safeUrl` | Revisa lo que manda el editor antes de guardar | `lib/web/edit.ts` |
 | `saveDraft` · `publishDraft` · `restoreVersion` | Borrador, publicación y versiones (máximo 20) | `lib/web/record.ts` |
-| `savePage` · `publishPage` · `saveMedia` | Editor con permisos; las fotos pasan a WebP | `lib/data/editor.ts` |
+| `savePage` · `publishPage` · `saveMedia` | Editor con permisos; las fotos pasan a WebP de unos 200 KB | `lib/data/editor.ts` |
 | `PageEditor` · `EditCanvas` · `BlockFields` · `MediaPicker` | Editor: panel, página real en vivo, campos y fotos | `components/hub/editor/` |
 | Solicitudes, mesas y avisos | Leer, crear, cambiar estado | `lib/data/hub-web.ts` |
 | `notify` · `notifyWho` · `usersWho` | Mandar avisos a personas o a quien tenga un permiso | `lib/data/notifications.ts` · `lib/hub/recipients.ts` |

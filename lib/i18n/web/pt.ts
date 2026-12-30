@@ -11,6 +11,11 @@ const pt: WebStrings = {
     errors: { name: "Escreva seu nome", contact: "Deixe um telefone ou e-mail válido", date: "Escolha uma data a partir de hoje", time: "Escolha um horário", people: "Entre 1 e 40 pessoas" } },
   consent: { label: "Cookies", text: "Gostaríamos de usar cookies para ver como o site é usado e melhorá-lo. Se você disser não, tudo funciona igual.", accept: "Aceitar", reject: "Recusar", settings: "Configurar cookies" },
   notFound: { title: "Não encontramos essa página", text: "Ela pode ter mudado de lugar. Volte ao início.", back: "Ir para o início" },
-  footer: { explore: "Explore", follow: "Siga a gente", legal: "Legal" },
+  footer: { explore: "Explore", follow: "Siga a gente", legal: "Legal", title: "A gente se vê na lagoa?", text: "Um hostel social com píer próprio na Lagoa das Sete Cores.", note: "A recepção funciona 24 horas." },
+  rooms: { filter: "Tipo de quarto", private: "Privativos", shared: "Compartilhados", view: "Ver quarto", photos: "Fotos de", previous: "Anterior", next: "Próximo", pick: "Escolha suas datas e reserve", book: "Reservar este quarto", note: "Você termina no Cloudbeds, nosso sistema seguro de reservas. Lá você escolhe o quarto e deixa um cartão como garantia.",
+    kinds: { private: "Privativo", shared: "Compartilhado" },
+    features: { ac: "Ar-condicionado", lagoon: "Vista para a lagoa", private_bath: "Banheiro privativo", shared_bath: "Banheiro compartilhado", women: "Só mulheres", cleaning: "Limpeza diária" } },
+  map: { label: "Mapa de Bacalar", sights: "Pontos turísticos", restaurants: "Restaurantes", bars: "Bares", here: "Estamos aqui", hint: "Toque em um ponto para ver o nome.", places: { fort: "Forte de San Felipe", pirates: "Canal dos Piratas", black: "Cenote Negro", blue: "Cenote Azul", ado: "Rodoviária ADO" } },
+  amenities: { bar: "Bar e restaurante", dock: "Píer próprio", activities: "Atividades toda semana", tours: "Passeios pela lagoa", rental: "Aluguel de caiaque e prancha", ac: "Ar-condicionado", wifi: "WiFi", reception: "Recepção 24 horas", cleaning: "Limpeza diária" },
 };
 export default pt;

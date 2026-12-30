@@ -5,6 +5,8 @@ import { seed } from "@/data/seed";
 import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from "@/lib/agenda/public";
 import { cancunNow } from "@/lib/agenda/week";
 import { publicPage, withNewBlocks } from "@/lib/web/content";
+import { cloudbeds } from "@/lib/integrations";
+import type { Amenity } from "@/lib/web/house";
 import type { TableData } from "@/lib/web/table-form";
 import { notifyWho } from "./notifications";
 import { store } from "./store";
@@ -35,6 +37,7 @@ export interface SiteContent {
   /** Fichas que Inicio toma de otras páginas. */
   lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"] };
   media: Record<string, MediaFile>;
+  amenities: Amenity[];
   /** Semana activa, sin nada interno. `null`: no hay o ya terminó. */
   agenda: PublicAgenda | null;
   promos: PublicPromo[];
@@ -50,7 +53,7 @@ export async function readPublicAgenda() {
 }
 
 export async function composeContent(slug: string, pick: (record: WebRecord) => WebPage): Promise<SiteContent> {
-  const [records, media, agenda] = await Promise.all([readRecords(), listMedia(), readPublicAgenda()]);
+  const [records, media, agenda, amenities] = await Promise.all([readRecords(), listMedia(), readPublicAgenda(), cloudbeds.amenities()]);
   const get = (s: string) => {
     const record = records.find((r) => r.slug === s);
     return record && publicPage(pick(record));
@@ -60,6 +63,7 @@ export async function composeContent(slug: string, pick: (record: WebRecord) => 
     site: get("site")?.blocks[0]?.links ?? {},
     lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [] },
     media: Object.fromEntries(media.map((m) => [m.id, m])),
+    amenities,
     ...agenda,
   };
 }

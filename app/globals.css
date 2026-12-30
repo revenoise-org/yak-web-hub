@@ -44,6 +44,8 @@
   --font-heading: var(--font-outfit), sans-serif;
   --radius-lg: 0.5rem;
   --radius-xl: 0.875rem;
+  /* Sombra del brandbook. */
+  --shadow-yak: 0 14px 34px -14px rgb(61 44 94 / 0.38);
 }
 
 :root,
@@ -125,28 +127,30 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .fx .fx-rise { animation: fx-rise ease-out both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-    .fx .fx-open { animation: fx-open ease-out both; animation-timeline: view(); animation-range: entry 15% cover 45%; }
     .fx .fx-drift { view-timeline: --foto block; }
-    .fx .fx-drift > :is(img, svg) { animation: fx-drift linear both; animation-timeline: --foto; }
-    .fx .fx-hero { animation: fx-hero linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
+    .fx .fx-drift:not(.fx-still) > :is(img, svg) { animation: fx-drift linear both; animation-timeline: --foto; }
     .fx .fx-hero-text { animation: fx-hero-text linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
-    .fx h2:has(> .fx-letters) { view-timeline: --titulo block; }
-    .fx .fx-letters > span > span { animation: fx-letter ease-out both; animation-timeline: --titulo; animation-range: cover calc(10% + var(--p) * 28%) cover calc(20% + var(--p) * 28%); }
-    @media (min-width: 64rem) and (min-height: 42rem) {
-      .fx .fx-side { view-timeline: --lado block; height: 280vh; padding-block: 0; }
-      .fx .fx-side-view { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; justify-content: center; overflow: clip; padding-top: 4rem; container-type: inline-size; }
-      .fx .fx-side-track { display: flex; width: max-content; max-width: none; margin-top: 2rem; margin-inline: 0; padding-inline: max(2rem, calc((100cqw - 72rem) / 2 + 2rem)); animation: fx-side linear both; animation-timeline: --lado; animation-range: contain 0% contain 100%; }
-      .fx .fx-side-track > li { width: min(26rem, 52vh); }
-    }
+    /* La foto se queda fija y se aleja mientras se baja. */
+    .fx .fx-zoom { view-timeline: --lejos block; height: 190vh; }
+    .fx .fx-zoom-view { position: sticky; top: 0; height: 100vh; }
+    .fx .fx-zoom-photo { animation: fx-zoom linear both; animation-timeline: --lejos; animation-range: entry 40% contain 85%; }
   }
 }
 @keyframes fx-rise { from { opacity: 0; transform: translateY(3rem); } }
-@keyframes fx-open { from { clip-path: inset(14% 16% round 22px); } to { clip-path: inset(0 round 0); } }
 @keyframes fx-drift { from { transform: scale(1.14) translateY(-5%); } to { transform: scale(1.14) translateY(5%); } }
-@keyframes fx-hero { from { clip-path: inset(0 round 0); } to { clip-path: inset(0 5% 9% round 22px); } }
 @keyframes fx-hero-text { to { transform: translateY(-3.5rem); } }
-@keyframes fx-letter { from { opacity: 0.12; transform: translateY(0.35em); } }
-@keyframes fx-side { to { transform: translateX(min(0px, calc(100cqw - 100%))); } }
+@keyframes fx-zoom { from { transform: scale(1.7); } to { transform: scale(1); } }
+
+/* Preguntas frecuentes: la respuesta se abre suave en lugar de aparecer de golpe. */
+.fx-faq { interpolate-size: allow-keywords; }
+.fx-faq::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size 280ms ease, opacity 280ms ease, content-visibility 280ms allow-discrete; }
+.fx-faq[open]::details-content { block-size: auto; opacity: 1; }
+
+/* Carrusel de tarjetas (Swiper) con los colores de la marca. */
+.card-carousel .swiper { padding-block: 1.5rem 2.5rem; }
+.card-carousel .swiper-pagination-bullet { width: 0.625rem; height: 0.625rem; background: currentColor; opacity: 0.45; }
+.card-carousel .swiper-pagination-bullet-active { background: #f07d5e; opacity: 1; }
+.card-carousel .swiper-pagination-lock, .card-carousel .swiper-button-lock { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

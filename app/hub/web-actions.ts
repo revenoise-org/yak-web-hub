@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { discardPage, publishPage, restorePage, saveMedia, savePage, type EditorResult } from "@/lib/data/editor";
 import { addComment, createRequest, markRead, REQUEST_STATUSES, setRequestStatus, setTableStatus, TABLE_STATUSES } from "@/lib/data/hub-web";
 import type { MediaFile } from "@/lib/data/types";
+import type { MediaError } from "@/lib/web/media-rules";
 
 /** Los permisos se revisan en lib/data, dentro de cada función. */
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
@@ -51,7 +52,7 @@ export const publishAction = async (slug: string, rev: number): Promise<EditorRe
 export const discardAction = async (slug: string, rev: number): Promise<EditorResult> => discardPage(slug, rev);
 export const restoreAction = async (slug: string, rev: number, version: string): Promise<EditorResult> => restorePage(slug, rev, version);
 
-export async function uploadMedia(form: FormData): Promise<MediaFile | { error: "type" | "size" }> {
+export async function uploadMedia(form: FormData): Promise<MediaFile | { error: MediaError }> {
   const file = form.get("file");
-  return file instanceof File && file.size > 0 ? saveMedia(file) : { error: "type" };
+  return file instanceof File && file.size > 0 ? saveMedia(file, String(form.get("about") ?? "").slice(0, 120)) : { error: "type" };
 }

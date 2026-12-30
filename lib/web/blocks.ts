@@ -5,7 +5,7 @@ export interface BlockDef {
   texts: readonly string[];
   media?: readonly ("image" | "video")[];
   links?: readonly string[];
-  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean };
+  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean };
 }
 
 export const blockDefs: Record<BlockType, BlockDef> = {
@@ -15,13 +15,15 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   activities_preview: { texts: ["title", "text", "button"] },
   tours_preview: { texts: ["title", "text", "button"] },
   rooms_preview: { texts: ["title", "text", "button"] },
+  // La lista sale de Cloudbeds.
+  amenities: { texts: ["title", "text"] },
   lagoon: { texts: ["title", "text"], media: ["image"] },
   location: { texts: ["title", "text", "button"] },
   reviews: { texts: ["title"], item: { texts: [], plain: ["quote", "author", "source", "url"] } },
   faq: { texts: ["title"], item: { texts: ["question", "answer"] } },
   activities_list: { texts: [], item: { texts: ["name", "text"], media: true, price: true, schedule: true } },
-  rooms_list: { texts: [], item: { texts: ["name", "text"], media: true } },
-  tours_list: { texts: ["button"], item: { texts: ["name", "text", "priceNote"], media: true, price: true } },
+  rooms_list: { texts: [], item: { texts: ["name", "text"], media: true, room: true } },
+  tours_list: { texts: [], item: { texts: ["name", "text", "priceNote", "button"], plain: ["link"], media: true, price: true } },
   gallery: { texts: [], item: { texts: ["caption"], media: true } },
   // Las promos y la agenda salen del Hub, en Agenda.
   promos: { texts: ["title"] },

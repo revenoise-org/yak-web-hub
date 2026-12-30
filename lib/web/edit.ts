@@ -1,5 +1,6 @@
 import type { Localized, MediaFile, WebBlock, WebItem, WebLang, WebPage } from "@/lib/data/types";
 import { blockDefs } from "./blocks";
+import { ROOM_FEATURES } from "./house";
 import { WEB_LANGS } from "./langs";
 
 const withPending = (values: Localized["values"], pending: readonly WebLang[]): Localized => ({ values, ...(pending.length && { pending: [...pending] }) });
@@ -73,12 +74,18 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     const old = block.items?.find((i) => i.id === id);
     const path = `${block.id}.${id}`;
     const plain: Record<string, string> = {};
-    for (const key of def.plain ?? []) plain[key] = key === "url" ? url(obj(raw.plain)[key], `${path}.url`) : String(obj(raw.plain)[key] ?? "").trim().slice(0, 2000);
+    for (const key of def.plain ?? []) plain[key] = key === "url" || key === "link" ? url(obj(raw.plain)[key], `${path}.${key}`) : String(obj(raw.plain)[key] ?? "").trim().slice(0, 2000);
     const item: WebItem = { id, visible: raw.visible !== false, texts: Object.fromEntries(def.texts.map((k) => [k, cleanText(obj(raw.texts)[k])])), plain };
     if (old?.toConfirm && raw.toConfirm) item.toConfirm = true;
     if (block.type === "reviews" && isPlaceholderReview(plain)) item.example = true;
     if (old?.scene) item.scene = old.scene;
     if (def.media && has(raw.mediaId, "image")) item.mediaId = raw.mediaId;
+    if (def.room) {
+      item.roomKind = raw.roomKind === "shared" ? "shared" : "private";
+      item.features = ROOM_FEATURES.filter((f) => Array.isArray(raw.features) && raw.features.includes(f));
+      const more = Array.isArray(raw.mediaIds) ? [...new Set(raw.mediaIds)].filter((id): id is string => has(id, "image") && id !== item.mediaId).slice(0, 8) : [];
+      if (more.length) item.mediaIds = more;
+    }
     if (def.price && raw.price !== undefined && raw.price !== null) {
       if (typeof raw.price === "number" && raw.price >= 0 && raw.price <= 1_000_000) item.price = raw.price; else errors.push(`${path}.price`);
     }

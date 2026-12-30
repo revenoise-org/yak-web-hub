@@ -11,6 +11,11 @@ const fr: WebStrings = {
     errors: { name: "Indique ton nom", contact: "Laisse un téléphone ou un e-mail valide", date: "Choisis une date à partir d'aujourd'hui", time: "Choisis une heure", people: "Entre 1 et 40 personnes" } },
   consent: { label: "Cookies", text: "Nous aimerions utiliser des cookies pour comprendre l'usage du site et l'améliorer. Si tu refuses, tout fonctionne pareil.", accept: "Accepter", reject: "Refuser", settings: "Gérer les cookies" },
   notFound: { title: "Cette page est introuvable", text: "Elle a peut-être été déplacée. Reviens à l'accueil.", back: "Aller à l'accueil" },
-  footer: { explore: "Explorer", follow: "Suis-nous", legal: "Mentions légales" },
+  footer: { explore: "Explorer", follow: "Suis-nous", legal: "Mentions légales", title: "On se voit à la lagune ?", text: "Une auberge sociale avec son propre ponton sur la Lagune aux Sept Couleurs.", note: "La réception est ouverte 24 h/24." },
+  rooms: { filter: "Type de chambre", private: "Privées", shared: "Partagées", view: "Voir la chambre", photos: "Photos :", previous: "Précédent", next: "Suivant", pick: "Choisis tes dates et réserve", book: "Réserver cette chambre", note: "Tu termines sur Cloudbeds, notre système de réservation sécurisé. Tu y choisis la chambre et laisses une carte en garantie.",
+    kinds: { private: "Privée", shared: "Partagée" },
+    features: { ac: "Climatisation", lagoon: "Vue sur la lagune", private_bath: "Salle de bain privée", shared_bath: "Salle de bain partagée", women: "Réservé aux femmes", cleaning: "Ménage quotidien" } },
+  map: { label: "Carte de Bacalar", sights: "À voir", restaurants: "Restaurants", bars: "Bars", here: "Nous sommes ici", hint: "Touche un point pour voir son nom.", places: { fort: "Fort de San Felipe", pirates: "Canal des Pirates", black: "Cenote Negro", blue: "Cenote Azul", ado: "Gare routière ADO" } },
+  amenities: { bar: "Bar et restaurant", dock: "Ponton privé", activities: "Activités chaque semaine", tours: "Tours sur la lagune", rental: "Location de kayaks et planches", ac: "Climatisation", wifi: "WiFi", reception: "Réception 24 h/24", cleaning: "Ménage quotidien" },
 };
 export default fr;

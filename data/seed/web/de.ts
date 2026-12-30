@@ -16,6 +16,8 @@ const de: SeedTexts = {
   "home.rooms.title": "12 Zimmer für alle, die reisen",
   "home.rooms.text": "Sechs Mehrbett- und sechs Privatzimmer, alle mit Klimaanlage.",
   "home.rooms.button": "Zimmer ansehen",
+  "home.amenities.title": "Was es im Haus gibt",
+  "home.amenities.text": "Alles, was du brauchst, ein paar Schritte vom Wasser.",
   "home.lagoon.title": "Die Lagune ist unser Vorgarten",
   "home.lagoon.text": "Lauf über den Steg und spring rein. Bleib zum Sonnenaufgang, bring ein Buch mit oder bestell dir etwas an der Bar am Wasser.",
   "home.location.title": "Direkt am Ufer, fünf Minuten zu Fuß vom Zentrum",
