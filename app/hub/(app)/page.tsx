@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { SampleTag } from "@/components/hub/charts/report";
 import { PageIcon } from "@/components/hub/nav";
 import { requireViewer } from "@/lib/data";
 import { getHome } from "@/lib/data/home";
@@ -33,7 +34,7 @@ export default async function HomePage() {
           <h1 className="text-3xl">{t.home.hello}, {viewer.user.firstName}</h1>
           <p className="text-muted-foreground">{t.levels[viewer.level.id]}</p>
         </div>
-        {stats.length > 0 && <p className="rounded-lg bg-arena px-3 py-1 text-sm font-medium text-noche">{t.sampleData}</p>}
+        <SampleTag show={stats.length > 0} t={t} />
       </div>
 
       {stats.length > 0 && (

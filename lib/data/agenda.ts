@@ -6,6 +6,7 @@ import { forms, readForm } from "@/lib/hub/forms";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
 import type { Action, PermissionHolder } from "@/lib/permissions/types";
 import { addDays } from "@/lib/web/booking";
+import { audit } from "./audit";
 import { authorize, requireViewer } from "./index";
 import { getChoices, type SaveResult } from "./records";
 import { store } from "./store";
@@ -133,20 +134,22 @@ export async function reorderSlot(id: Id, to: number): Promise<void> {
 }
 
 /** Acciones de toda la semana: hace falta poder editar todo, no solo la noche. */
-async function manage() {
+async function manage(): Promise<Id> {
   const viewer = await authorize("agenda_week", "edit");
   if (access(viewer, "agenda_week", "edit") !== "all" || access(viewer, "agenda_week", "create") !== "all") throw new Error("Sin permiso para la semana completa");
+  return viewer.user.id;
 }
 
 export async function publishWeek(startsOn: string): Promise<void> {
-  await manage();
+  const userId = await manage();
   if (!isMonday(startsOn)) throw new Error("La semana empieza en lunes");
   await store.update("weeks", (rows) => [...rows.filter((w) => w.startsOn !== startsOn).map((w) => ({ ...w, active: false })), { id: weekId(startsOn), startsOn, active: true }]);
+  await audit(userId, "week_published", startsOn);
   refreshWeb();
 }
 
 export async function duplicateWeek(from: string, to: string, replace: boolean): Promise<{ ok: true } | { ok: false; count: number }> {
-  await manage();
+  const userId = await manage();
   if (!isMonday(from) || !isMonday(to) || from === to) throw new Error("Semana no válida");
   let removed: Id[] = [], count = 0;
   await store.update("slots", (rows) => {
@@ -157,6 +160,7 @@ export async function duplicateWeek(from: string, to: string, replace: boolean):
     return [...rows.filter((s) => s.weekId !== weekId(to)), ...copyWeek(rows, from, to, randomUUID, new Date().toISOString())];
   });
   if (count && !replace) return { ok: false, count };
+  if (removed.length) await audit(userId, "week_replaced", to);
   if (removed.length) await store.update("results", (rows) => rows.filter((r) => !removed.includes(r.slotId)));
   await ensureWeek(to);
   refreshWeb();

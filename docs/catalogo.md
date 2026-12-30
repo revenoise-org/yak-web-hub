@@ -44,9 +44,9 @@
 |---|---|---|
 | `access` · `can` · `fieldAccess` · `canSeeField` | Permiso por sección, acción, alcance y campo sensible | `lib/permissions/check.ts` |
 | `levels` | Los 7 niveles iniciales | `data/seed/levels.ts` |
-| `hubPages` · `visiblePages` · `canOpen` | Lista única de pantallas, con su permiso y su fase | `lib/hub/pages.ts` |
-| `buildHome` | Home con solo los bloques permitidos | `lib/hub/home.ts` |
-| `requireViewer` · `savePreference` · `getHome` | Sesión, preferencias y lectura con permisos | `lib/data/index.ts` |
+| `hubPages` · `visiblePages` · `canOpen` | Lista única de pantallas, con su permiso | `lib/hub/pages.ts` |
+| `buildHome` · `getHome` | Home con solo los bloques permitidos | `lib/hub/home.ts` · `lib/data/home.ts` |
+| `requireViewer` · `savePreference` | Sesión, preferencias y lectura con permisos | `lib/data/index.ts` |
 | `createFileStore` | Guarda en archivos sin perder cambios simultáneos | `lib/data/file-store.ts` |
 | Modelo de datos | Tipos de todas las secciones | `lib/data/types.ts` |
 | `hubStrings` | Textos del Hub en español e inglés | `lib/i18n/hub.ts` |
@@ -91,6 +91,12 @@
 | `listMinutes` · `listLinks` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
+| Conexiones | Cloudbeds, Metricool y GA4. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
+| Métricas y Operación | Periodos de 7, 28 y 90 días, comparación e ingresos protegidos | `lib/data/metrics.ts` |
+| `LineChart` · `Daily` · `Shares` · `PageHead` · `SampleTag` | Gráfica por día, partes de un total y etiqueta "Datos de ejemplo" | `components/hub/charts/` |
+| Settings | Usuarios, invitaciones simuladas, niveles, llaves y monitoreo | `lib/data/settings.ts` · `components/hub/settings/` |
+| `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
+| `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
 
 ## Acceso simulado (se elimina en la fase 8)
@@ -105,11 +111,23 @@ Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhos
 | `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
 | `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Medición. Sin esto no se carga nada |
 
+## Llaves de las conexiones (en `.env.local`, se usan desde la fase 7)
+
+| Conexión | Nombres |
+|---|---|
+| Cloudbeds | `YAK_CLOUDBEDS_API_KEY` · `YAK_CLOUDBEDS_PROPERTY_ID` |
+| Metricool | `YAK_METRICOOL_TOKEN` · `YAK_METRICOOL_USER_ID` · `YAK_METRICOOL_BRAND_ID` (la única marca que se consulta) |
+| Google Analytics | `YAK_GA4_PROPERTY_ID` · `YAK_GA4_CLIENT_EMAIL` · `YAK_GA4_PRIVATE_KEY` |
+| Claude | `YAK_CLAUDE_API_KEY` |
+
+Settings → Llaves dice cuáles están puestas.
+
 ## Pendiente para la fase 8
 
 - Fotos, videos y adjuntos suben directo al almacenamiento de Supabase: Vercel limita cada envío a 4.5 MB.
 - El freno a envíos repetidos vive en memoria; con varios servidores debe pasar a la base.
-- Los avisos por correo.
+- Los avisos por correo, incluidos los de conexiones caídas, y el envío de invitaciones.
+- Capturar llaves en Settings, ya cifradas, y una llave de Claude por Super admin.
 
 ## Bitácora
 
@@ -118,3 +136,4 @@ Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhos
 - 2026-12-29 · Fase 3: editor con borrador, vista previa y versiones; solicitudes, reservaciones de mesa y campana de avisos.
 - 2026-12-29 · Fase 4: Agenda (semana, catálogos, promos, resultados, objetivos y voluntarios), Contactos y agenda pública en la web.
 - 2026-12-29 · Fase 5: Branding con logos descargables, Links, Minutas privadas y Wall.
+- 2026-12-29 · Fase 6: Métricas, Operación, Home y Settings con datos de ejemplo, registro de cambios y monitoreo.

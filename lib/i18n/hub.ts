@@ -1,12 +1,14 @@
 import type { HubLang } from "@/lib/data/types";
 import { hubAgendaStrings } from "./hub-agenda";
 import { hubDocsStrings } from "./hub-docs";
+import { hubOpsStrings } from "./hub-ops";
 import { hubWebStrings } from "./hub-web";
 
 const es = {
   ...hubWebStrings.es,
   ...hubAgendaStrings.es,
   ...hubDocsStrings.es,
+  ...hubOpsStrings.es,
   skip: "Ir al contenido",
   menu: "Menú", openMenu: "Abrir menú", close: "Cerrar",
   lightMode: "Usar modo claro", darkMode: "Usar modo oscuro", signOut: "Salir",
@@ -17,9 +19,7 @@ const es = {
   noAccess: { title: "No tienes acceso", text: "Tu nivel no incluye esta sección. Si la necesitas, pídela a un Super admin.", back: "Volver a Home" },
   notFound: { title: "Esta página no existe", text: "Revisa la dirección o vuelve a Home." },
   error: { title: "Algo salió mal", text: "No pudimos cargar esta pantalla.", retry: "Reintentar" },
-  pending: { text: "Esta pantalla se construye en la fase", can: "Aquí tu nivel puede" },
   actions: { view: "ver", create: "crear", edit: "editar", delete: "borrar" },
-  scopes: { own: "solo lo tuyo", talent: "solo talento", night: "solo eventos nocturnos", agenda: "solo la agenda" },
   home: {
     hello: "Hola", arrivals: "Llegadas hoy", departures: "Salidas hoy", occupancy: "Ocupación", income: "Ingresos del mes",
     previous: "Mes pasado", events: "Próximos eventos", noEvents: "La agenda no tiene nada próximo.", activity: "Actividad", night: "Evento nocturno", sections: "Tus secciones",
@@ -45,6 +45,7 @@ const en: HubStrings = {
   ...hubWebStrings.en,
   ...hubAgendaStrings.en,
   ...hubDocsStrings.en,
+  ...hubOpsStrings.en,
   skip: "Skip to content",
   menu: "Menu", openMenu: "Open menu", close: "Close",
   lightMode: "Use light mode", darkMode: "Use dark mode", signOut: "Sign out",
@@ -55,9 +56,7 @@ const en: HubStrings = {
   noAccess: { title: "You don't have access", text: "Your level doesn't include this section. If you need it, ask a Super admin.", back: "Back to Home" },
   notFound: { title: "This page doesn't exist", text: "Check the address or go back to Home." },
   error: { title: "Something went wrong", text: "We couldn't load this screen.", retry: "Try again" },
-  pending: { text: "This screen will be built in phase", can: "Here your level can" },
   actions: { view: "view", create: "create", edit: "edit", delete: "delete" },
-  scopes: { own: "only yours", talent: "talent only", night: "night events only", agenda: "agenda only" },
   home: {
     hello: "Hi", arrivals: "Arrivals today", departures: "Departures today", occupancy: "Occupancy", income: "Income this month",
     previous: "Last month", events: "Upcoming events", noEvents: "Nothing coming up in the agenda.", activity: "Activity", night: "Night event", sections: "Your sections",

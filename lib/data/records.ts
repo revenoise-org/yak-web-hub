@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { forms, isFormId, readForm, type FormId, type FormValues, type OptionKey, type Options } from "@/lib/hub/forms";
 import { access, canSeeField, fieldAccess } from "@/lib/permissions/check";
 import type { PermissionHolder, Section } from "@/lib/permissions/types";
+import { audit } from "./audit";
 import { authorize, type Viewer } from "./index";
 import { notify } from "./notifications";
 import { peopleFor } from "./people";
@@ -65,6 +66,12 @@ export async function saveRecord(form: string, id: Id | null, input: unknown): P
   return { ok: true };
 }
 
+/** Nombre corto para el registro de cambios. */
+function nameOf(r: Record<string, unknown>): string {
+  const n = r.name as string | { values?: Record<string, string>; es?: string } | undefined;
+  return String(r.title ?? r.firstName ?? (typeof n === "string" ? n : n?.values?.es ?? n?.values?.en ?? n?.es) ?? "");
+}
+
 /** Si algo lo usa, no se borra: se perderían la semana o los resultados. */
 async function inUse(form: FormId, id: Id): Promise<boolean> {
   const [slots, events, activities, contacts] = await Promise.all([store.read("slots"), store.read("events"), store.read("activities"), store.read("contacts")]);
@@ -82,7 +89,10 @@ export async function deleteRecord(form: string, id: Id): Promise<SaveResult> {
   else if (form === "minute") { if (!(await store.read("meetings")).some((m) => m.id === id && m.attendeeIds.includes(viewer.user.id))) return { ok: false, reason: "gone" }; }
   else if (access(viewer, place.section, "delete") !== "all") throw new Error("Sin permiso");
   if (await inUse(form, id)) return { ok: false, reason: "in_use" };
-  await update(place.collection, (rows) => rows.filter((r) => r.id !== id));
+  let gone: Record<string, unknown> | undefined;
+  await update(place.collection, (rows) => rows.filter((r) => (r.id === id ? ((gone = r as unknown as Record<string, unknown>), false) : true)));
+  // Las minutas son privadas: su título no va al registro.
+  if (gone && form !== "minute") await audit(viewer.user.id, "record_deleted", nameOf(gone));
   if (form === "contact") {
     await store.update("talents", (rows) => rows.filter((r) => r.contactId !== id));
     await store.update("bank", (rows) => rows.filter((r) => r.contactId !== id));

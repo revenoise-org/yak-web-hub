@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { hubPages, pageForPath, visiblePages } from "@/lib/hub/pages";
+import { hubPages, visiblePages } from "@/lib/hub/pages";
 import { buildHome } from "@/lib/hub/home";
 import { hubStrings } from "@/lib/i18n/hub";
 import { levels } from "@/data/seed/levels";
@@ -10,10 +11,9 @@ const sample = { ...homeSample, events: [{ id: "e1", name: { es: "Yoga", en: "Yo
 const as = (id: LevelId) => ({ level: levels.find((l) => l.id === id)! });
 
 describe("menú", () => {
-  test("no hay direcciones repetidas y todas se encuentran", () => {
+  test("cada pantalla del menú tiene su archivo y su propia dirección", () => {
     expect(new Set(hubPages.map((p) => p.path)).size).toBe(hubPages.length);
-    for (const p of hubPages) expect(pageForPath(p.path)?.id).toBe(p.id);
-    expect(pageForPath("/no-existe")).toBeUndefined();
+    for (const p of hubPages) expect(existsSync(`app/hub/(app)${p.path === "/" ? "" : p.path}/page.tsx`), p.path).toBe(true);
   });
   test("Voluntario ve la agenda pero no contactos, métricas ni Settings", () => {
     const paths = visiblePages(as("volunteer")).map((p) => p.section);

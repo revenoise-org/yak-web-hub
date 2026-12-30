@@ -1,0 +1,75 @@
+import type { AuditAction, HubLang, Provider } from "@/lib/data/types";
+import type { Section, SensitiveField } from "@/lib/permissions/types";
+
+type Names<K extends string> = Record<K, string>;
+const es = {
+  metrics: {
+    period: "Periodo", days: "días", versus: "contra los", before: "días anteriores", same: "Sin cambio", table: "Ver en tabla", date: "Fecha", source: "Origen", total: "Total",
+    sessions: "Visitas", users: "Personas", bookings: "Reservas", perDay: "Visitas por día", funnel: "Embudo de reserva", ofPrevious: "del paso anterior", sources: "De dónde llegan", languages: "Idioma de la web",
+    spend: "Inversión", impressions: "Impresiones", clicks: "Clics", costPerBooking: "Costo por reserva", clicksPerDay: "Clics por día", campaigns: "Campañas", campaign: "Campaña", network: "Red",
+    followers: "Seguidores", newFollowers: "Seguidores nuevos", reach: "Alcance", interactions: "Interacciones", reachPerDay: "Alcance por día", networks: "Por red", posts: "Publicaciones con más alcance", post: "Publicación",
+    reservations: "Reservaciones", nights: "Noches vendidas", occupancy: "Ocupación", revenue: "Ingresos", adr: "Tarifa promedio", occupancyPerDay: "Ocupación por día", noIncome: "Tu nivel no muestra ingresos.",
+    chartHelp: "Usa las flechas para ver cada día.",
+  },
+  ops: {
+    readOnly: "Solo lectura. Los cambios se hacen en Cloudbeds.", active: "Vigente", upcoming: "Próxima", ended: "Terminó", off: "Apagada", discount: "de descuento", minNights: "noches mínimo", oneNight: "Desde 1 noche",
+    beds: "camas", rooms: "cuartos", people: "personas por cuarto", perBed: "por cama", perNight: "por noche", from: "Desde", room: "Cuarto", full: "Lleno", previous: "Fechas anteriores", next: "Fechas siguientes", goTo: "Ir a la fecha", go: "Ir", free: "Lugares libres por noche.",
+  },
+  settings: {
+    edit: "Editar", save: "Guardar", saving: "Guardando…", saved: "Guardado", cancel: "Cancelar", failed: "No se pudo guardar. Inténtalo de nuevo.", you: "Tú", inactive: "Sin acceso", active: "Puede entrar", level: "Nivel", exceptions: "Con excepciones",
+    last_admin: "Tiene que quedar al menos un Super admin activo.", gone: "Esta persona ya no existe. Recarga la página.", exceptionsTitle: "Excepciones de esta persona", exceptionsHint: "Lo que cambies aquí gana sobre su nivel. Lo demás sigue igual.", byLevel: "Según su nivel", custom: "Personalizado", adminAll: "Super admin puede todo, sin excepciones.",
+    invites: "Invitaciones pendientes", inviteTitle: "Invitar a alguien", email: "Correo", invite: "Crear invitación", invited: "Invitación creada", noInvites: "No hay invitaciones pendientes.", expires: "Vence el", expired: "Venció el", inviteNote: "Por ahora no se manda ningún correo ni da acceso. Eso llega en la fase 8.", email_error: "Escribe un correo válido.", taken: "Ese correo ya tiene acceso o una invitación vigente.",
+    levelsIntro: "Los cambios se aplican al momento a todas las personas de ese nivel.", section: "Sección", scope: "Alcance", scopeAll: "Todo", sensitive: "Datos sensibles", locked: "Este nivel puede todo y no se modifica.", reset: "Volver a los valores iniciales", resetSure: "¿Volver a los valores iniciales?", onlyAdmin: "Settings es solo de Super admin.",
+    keysIntro: "Aquí ves qué llaves ya están puestas. Por ahora se pegan en el archivo .env.local de la carpeta yak, nunca en el chat. Para pegarlas en esta pantalla falta el cifrado, que llega en la fase 8.", isSet: "Puesta", missing: "Falta", endsIn: "termina en", keysClaude: "Cada Super admin conectará la suya en la fase 8. Hasta entonces se usa una sola.",
+    connections: "Conexiones", check: "Comprobar", checking: "Comprobando…", state: { sample: "Datos de ejemplo", ok: "Conectada", error: "Con error" }, lastCall: "Última llamada", never: "Aún no se ha llamado", latency: "Tardó", errors: "Errores", lastError: "Último error", mailLater: "Los avisos por correo cuando algo falla llegan en la fase 8.",
+    log: "Registro de cambios", emptyLog: "Todavía no hay cambios.", samples: "Datos de ejemplo", samplesText: "Regresa todo el Hub y la web a los ejemplos. Lo que hay ahora se mueve a una carpeta de respaldo dentro de data/local.", restore: "Restaurar ejemplos", restoreSure: "¿Regresar todo a los ejemplos?",
+    audit: {
+      user_changed: "cambió el acceso de", invited: "invitó a", invitation_cancelled: "canceló la invitación de", level_changed: "cambió el nivel", level_reset: "regresó a sus valores el nivel", samples_restored: "restauró los datos de ejemplo", web_published: "publicó la página", week_published: "puso en la web la semana", week_replaced: "reemplazó la semana", record_deleted: "borró",
+    } as Names<AuditAction>,
+  },
+  providers: { cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", claude: "Claude", google_calendar: "Google Calendar" } as Names<Provider>,
+  sections: {
+    home: "Home", branding: "Branding", links: "Links", contacts: "Contactos", minutes: "Minutas", metrics: "Métricas", agenda_week: "Agenda: semana", agenda_activities: "Agenda: actividades", agenda_events: "Agenda: eventos y catálogos", agenda_promos: "Agenda: promos", agenda_results: "Agenda: resultados",
+    operations: "Operación", requests: "Solicitudes de cambios", table_reservations: "Reservaciones de mesa", web_editor: "Editor de la web", settings: "Settings", wall: "Wall",
+  } as Names<Section>,
+  sensitive: { income: "Ingresos", phone: "Teléfonos", account: "Cuenta de banco", clabe: "CLABE" } as Names<SensitiveField>,
+  accessLevels: { none: "No", all: "Todo", agenda: "Solo la agenda", talent: "Solo talento", night: "Solo eventos nocturnos", own: "Solo lo propio" },
+};
+export type OpsStrings = typeof es;
+
+const en: OpsStrings = {
+  metrics: {
+    period: "Period", days: "days", versus: "vs. the previous", before: "days", same: "No change", table: "View as table", date: "Date", source: "Source", total: "Total",
+    sessions: "Visits", users: "People", bookings: "Bookings", perDay: "Visits per day", funnel: "Booking funnel", ofPrevious: "of the previous step", sources: "Where they come from", languages: "Website language",
+    spend: "Spend", impressions: "Impressions", clicks: "Clicks", costPerBooking: "Cost per booking", clicksPerDay: "Clicks per day", campaigns: "Campaigns", campaign: "Campaign", network: "Network",
+    followers: "Followers", newFollowers: "New followers", reach: "Reach", interactions: "Interactions", reachPerDay: "Reach per day", networks: "By network", posts: "Posts with the most reach", post: "Post",
+    reservations: "Reservations", nights: "Nights sold", occupancy: "Occupancy", revenue: "Income", adr: "Average rate", occupancyPerDay: "Occupancy per day", noIncome: "Your level doesn't show income.",
+    chartHelp: "Use the arrow keys to see each day.",
+  },
+  ops: {
+    readOnly: "Read only. Changes are made in Cloudbeds.", active: "Active", upcoming: "Upcoming", ended: "Ended", off: "Off", discount: "off", minNights: "nights minimum", oneNight: "From 1 night",
+    beds: "beds", rooms: "rooms", people: "people per room", perBed: "per bed", perNight: "per night", from: "From", room: "Room", full: "Full", previous: "Earlier dates", next: "Later dates", goTo: "Go to date", go: "Go", free: "Free places per night.",
+  },
+  settings: {
+    edit: "Edit", save: "Save", saving: "Saving…", saved: "Saved", cancel: "Cancel", failed: "We couldn't save. Try again.", you: "You", inactive: "No access", active: "Can sign in", level: "Level", exceptions: "With exceptions",
+    last_admin: "At least one active Super admin must remain.", gone: "This person no longer exists. Reload the page.", exceptionsTitle: "This person's exceptions", exceptionsHint: "What you change here overrides their level. Everything else stays the same.", byLevel: "From their level", custom: "Custom", adminAll: "Super admin can do everything, with no exceptions.",
+    invites: "Pending invitations", inviteTitle: "Invite someone", email: "Email", invite: "Create invitation", invited: "Invitation created", noInvites: "No pending invitations.", expires: "Expires on", expired: "Expired on", inviteNote: "For now no email is sent and it doesn't give access. That arrives in phase 8.", email_error: "Write a valid email.", taken: "That email already has access or a current invitation.",
+    levelsIntro: "Changes apply right away to everyone on that level.", section: "Section", scope: "Scope", scopeAll: "Everything", sensitive: "Sensitive data", locked: "This level can do everything and can't be changed.", reset: "Back to the initial values", resetSure: "Go back to the initial values?", onlyAdmin: "Settings is only for Super admin.",
+    keysIntro: "Here you can see which keys are in place. For now they go in the .env.local file in the yak folder, never in the chat. Pasting them on this screen needs encryption, which arrives in phase 8.", isSet: "Set", missing: "Missing", endsIn: "ends in", keysClaude: "Each Super admin will connect their own in phase 8. Until then a single one is used.",
+    connections: "Connections", check: "Check", checking: "Checking…", state: { sample: "Sample data", ok: "Connected", error: "Error" }, lastCall: "Last call", never: "Not called yet", latency: "Took", errors: "Errors", lastError: "Last error", mailLater: "Email alerts when something fails arrive in phase 8.",
+    log: "Change log", emptyLog: "No changes yet.", samples: "Sample data", samplesText: "Returns the whole Hub and the website to the samples. What's there now moves to a backup folder inside data/local.", restore: "Restore samples", restoreSure: "Return everything to the samples?",
+    audit: {
+      user_changed: "changed access for", invited: "invited", invitation_cancelled: "cancelled the invitation for", level_changed: "changed the level", level_reset: "reset the level", samples_restored: "restored the sample data", web_published: "published the page", week_published: "put on the website the week", week_replaced: "replaced the week", record_deleted: "deleted",
+    },
+  },
+  providers: { cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", claude: "Claude", google_calendar: "Google Calendar" },
+  sections: {
+    home: "Home", branding: "Branding", links: "Links", contacts: "Contacts", minutes: "Minutes", metrics: "Metrics", agenda_week: "Agenda: week", agenda_activities: "Agenda: activities", agenda_events: "Agenda: events and catalogs", agenda_promos: "Agenda: promos", agenda_results: "Agenda: results",
+    operations: "Operations", requests: "Change requests", table_reservations: "Table reservations", web_editor: "Web editor", settings: "Settings", wall: "Wall",
+  },
+  sensitive: { income: "Income", phone: "Phones", account: "Bank account", clabe: "CLABE" },
+  accessLevels: { none: "No", all: "Everything", agenda: "Agenda only", talent: "Talent only", night: "Night events only", own: "Own only" },
+};
+
+/** Textos de Métricas, Operación y Settings. Se unen a `hubStrings`. */
+export const hubOpsStrings: Record<HubLang, OpsStrings> = { es, en };

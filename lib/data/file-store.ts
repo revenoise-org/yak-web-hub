@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -44,5 +44,15 @@ export function createFileStore<T extends Record<string, unknown[]>>(dir: string
     return result;
   }
 
-  return { read, update };
+  /** Mueve todo a una carpeta de respaldo; después se vuelven a leer los ejemplos. */
+  async function reset(): Promise<void> {
+    await Promise.all(queues.values());
+    const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => !f.startsWith("respaldo-"));
+    if (!files.length) return;
+    const backup = path.join(dir, `respaldo-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+    await mkdir(backup, { recursive: true });
+    for (const f of files) await rename(path.join(dir, f), path.join(backup, f));
+  }
+
+  return { read, update, reset };
 }

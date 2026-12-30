@@ -14,45 +14,39 @@ export interface HubPage {
   /** Acción mínima para entrar. */
   action: Action;
   group?: GroupId;
-  /** Fase en la que se construye la pantalla. */
-  phase: number;
 }
 
-const page = (id: HubPageId, path: string, section: Section, phase: number, group?: GroupId, action: Action = "view"): HubPage =>
-  ({ id, path, section, phase, group, action });
+const page = (id: HubPageId, path: string, section: Section, group?: GroupId, action: Action = "view"): HubPage =>
+  ({ id, path, section, group, action });
 
 /** Única lista de pantallas: de aquí salen el menú, los accesos de Home y la revisión de permisos. */
 export const hubPages: readonly HubPage[] = [
-  page("home", "/", "home", 1),
-  page("branding", "/docs/branding", "branding", 5, "docs"),
-  page("links", "/docs/links", "links", 5, "docs"),
-  page("contacts", "/docs/contacts", "contacts", 4, "docs"),
-  page("minutes", "/docs/minutes", "minutes", 5, "docs"),
-  page("agenda_week", "/agenda/week", "agenda_week", 4, "agenda"),
-  page("agenda_activities", "/agenda/activities", "agenda_activities", 4, "agenda"),
-  page("agenda_events", "/agenda/events", "agenda_events", 4, "agenda"),
-  page("agenda_promos", "/agenda/promos", "agenda_promos", 4, "agenda"),
-  page("agenda_results", "/agenda/results", "agenda_results", 4, "agenda"),
-  page("ops_promotions", "/operations/promotions", "operations", 6, "operations"),
-  page("ops_rooms", "/operations/rooms", "operations", 6, "operations"),
-  page("ops_availability", "/operations/availability", "operations", 6, "operations"),
-  page("table_reservations", "/operations/tables", "table_reservations", 3, "operations"),
-  page("metrics_web", "/metrics/web", "metrics", 6, "metrics"),
-  page("metrics_ads", "/metrics/ads", "metrics", 6, "metrics"),
-  page("metrics_organic", "/metrics/organic", "metrics", 6, "metrics"),
-  page("metrics_operation", "/metrics/operation", "metrics", 6, "metrics"),
-  page("request_new", "/web/request", "requests", 3, "web", "create"),
-  page("request_status", "/web/requests", "requests", 3, "web"),
-  page("web_editor", "/web/editor", "web_editor", 3, "web"),
-  page("settings_users", "/settings/users", "settings", 6, "settings"),
-  page("settings_levels", "/settings/levels", "settings", 6, "settings"),
-  page("settings_keys", "/settings/keys", "settings", 6, "settings"),
-  page("settings_monitoring", "/settings/monitoring", "settings", 6, "settings"),
+  page("home", "/", "home"),
+  page("branding", "/docs/branding", "branding", "docs"),
+  page("links", "/docs/links", "links", "docs"),
+  page("contacts", "/docs/contacts", "contacts", "docs"),
+  page("minutes", "/docs/minutes", "minutes", "docs"),
+  page("agenda_week", "/agenda/week", "agenda_week", "agenda"),
+  page("agenda_activities", "/agenda/activities", "agenda_activities", "agenda"),
+  page("agenda_events", "/agenda/events", "agenda_events", "agenda"),
+  page("agenda_promos", "/agenda/promos", "agenda_promos", "agenda"),
+  page("agenda_results", "/agenda/results", "agenda_results", "agenda"),
+  page("ops_promotions", "/operations/promotions", "operations", "operations"),
+  page("ops_rooms", "/operations/rooms", "operations", "operations"),
+  page("ops_availability", "/operations/availability", "operations", "operations"),
+  page("table_reservations", "/operations/tables", "table_reservations", "operations"),
+  page("metrics_web", "/metrics/web", "metrics", "metrics"),
+  page("metrics_ads", "/metrics/ads", "metrics", "metrics"),
+  page("metrics_organic", "/metrics/organic", "metrics", "metrics"),
+  page("metrics_operation", "/metrics/operation", "metrics", "metrics"),
+  page("request_new", "/web/request", "requests", "web", "create"),
+  page("request_status", "/web/requests", "requests", "web"),
+  page("web_editor", "/web/editor", "web_editor", "web"),
+  page("settings_users", "/settings/users", "settings", "settings"),
+  page("settings_levels", "/settings/levels", "settings", "settings"),
+  page("settings_keys", "/settings/keys", "settings", "settings"),
+  page("settings_monitoring", "/settings/monitoring", "settings", "settings"),
 ];
-
-export function pageForPath(path: string): HubPage | undefined {
-  return hubPages.find((p) => p.path === path);
-}
 
 export function canOpen(who: PermissionHolder, p: HubPage): boolean {
   return can(who, p.section, p.action);

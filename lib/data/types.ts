@@ -96,10 +96,9 @@ export interface UsefulLink { id: Id; category: string; title: string; url: stri
 
 // Sistema
 export type Provider = "cloudbeds" | "metricool" | "ga4" | "claude" | "google_calendar";
-/** Al navegador solo llegan los últimos 4 caracteres de una llave. */
-export interface ApiKeyInfo { id: Id; provider: Provider; ownerId?: Id; last4: string; updatedAt: string }
-export interface IntegrationStatus { provider: Provider; state: "sample" | "ok" | "error"; lastCallAt?: string; latencyMs?: number; lastError?: string }
-export interface AuditEntry { id: Id; userId: Id; action: string; target: string; createdAt: string }
+export interface IntegrationStatus { provider: Provider; state: "sample" | "ok" | "error"; lastCallAt?: string; latencyMs?: number; errors?: number; lastError?: string }
+export type AuditAction = "user_changed" | "invited" | "invitation_cancelled" | "level_changed" | "level_reset" | "samples_restored" | "web_published" | "week_published" | "week_replaced" | "record_deleted";
+export interface AuditEntry { id: Id; userId: Id; action: AuditAction; target: string; createdAt: string }
 
 // Home (sale de Cloudbeds y de la agenda)
 export interface HomeData {

@@ -9,6 +9,7 @@ import { detectFile } from "@/lib/files";
 import { countToConfirm, pendingByLang, sanitizePage } from "@/lib/web/edit";
 import { WEB_LANGS } from "@/lib/web/langs";
 import { discardDraft, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
+import { audit } from "./audit";
 import { authorize } from "./index";
 import { dataDir, store } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
@@ -76,6 +77,7 @@ export async function publishPage(slug: string, rev: number): Promise<EditorResu
   const { user } = await authorize("web_editor", "edit");
   const result = await change(slug, (r) => publishDraft(r, rev, stamp(user.id)));
   if (result.ok) {
+    await audit(user.id, "web_published", slug);
     refreshWeb();
     for (const lang of WEB_LANGS) revalidatePath(`/web/${lang}/og`);
   }
