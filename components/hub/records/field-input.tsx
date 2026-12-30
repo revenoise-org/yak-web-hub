@@ -22,7 +22,7 @@ export function DayPicker({ value, onChange, lang, label }: { value: number[]; o
 }
 
 const inputTypes: Partial<Record<FieldDef["type"], string>> = { time: "time", date: "date", url: "url", tel: "tel", email: "email", money: "number" };
-const wide = ["long", "localized_long", "localized", "days", "url"];
+const wide = ["long", "lines", "people", "localized_long", "localized", "days", "url"];
 export const isWide = (def: FieldDef) => wide.includes(def.type);
 
 /** Un campo de cualquier formulario definido en lib/hub/forms.ts. */
@@ -36,6 +36,11 @@ export function FieldInput({ def, value, saved, onChange, choices, error, textLa
 
   if (def.type === "check") return <label className="flex min-h-11 items-center gap-3 self-end font-medium"><input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-primary" />{label}</label>;
   if (def.type === "days") return <DayPicker label={label} lang={hubLang} value={(value as number[]) ?? []} onChange={onChange} />;
+
+  if (def.type === "people") {
+    const chosen = (value as string[]) ?? [];
+    return <fieldset><legend className="mb-1 text-sm font-medium">{label}</legend><div className="grid gap-x-4 sm:grid-cols-2">{choices?.map((c) => <label key={c.value} className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={chosen.includes(c.value)} onChange={(e) => onChange(e.target.checked ? [...chosen, c.value] : chosen.filter((x) => x !== c.value))} className="size-5 accent-primary" />{c.label}</label>)}</div>{note}</fieldset>;
+  }
 
   let control: React.ReactNode;
   if (def.type === "localized" || def.type === "localized_long") {
@@ -52,7 +57,7 @@ export function FieldInput({ def, value, saved, onChange, choices, error, textLa
       {(!def.required || !value) && <option value="">{t.records.none}</option>}
       {choices?.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
     </select>;
-  } else if (def.type === "long") {
+  } else if (def.type === "long" || def.type === "lines") {
     control = <textarea {...common} rows={3} maxLength={5000} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} />;
   } else {
     const number = def.type === "money";

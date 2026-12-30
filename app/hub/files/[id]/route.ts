@@ -1,12 +1,10 @@
 import { getViewer } from "@/lib/data";
-import { getAttachment } from "@/lib/data/hub-web";
-import { can } from "@/lib/permissions/check";
+import { getFile } from "@/lib/data/docs";
 
-/** Adjuntos de solicitudes: privados. */
+/** Adjuntos de solicitudes y logos: cada uno con su permiso. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const viewer = await getViewer();
-  if (!viewer || !can(viewer, "requests", "view")) return new Response(null, { status: 404 });
-  const file = await getAttachment((await params).id);
+  if (!(await getViewer())) return new Response(null, { status: 404 });
+  const file = await getFile((await params).id);
   if (!file) return new Response(null, { status: 404 });
   const { info, data } = file;
   return new Response(new Uint8Array(data), { headers: {

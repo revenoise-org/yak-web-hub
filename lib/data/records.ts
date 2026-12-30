@@ -4,20 +4,23 @@ import { forms, isFormId, readForm, type FormId, type FormValues, type OptionKey
 import { access, canSeeField, fieldAccess } from "@/lib/permissions/check";
 import type { PermissionHolder, Section } from "@/lib/permissions/types";
 import { authorize, type Viewer } from "./index";
+import { notify } from "./notifications";
+import { peopleFor } from "./people";
 import { store } from "./store";
-import type { BankDetails, Contact, Id, TalentProfile } from "./types";
+import type { BankDetails, Contact, Id, Meeting, TalentProfile } from "./types";
 import { readRecords, refreshWeb } from "./web";
 
 /** Alta, cambio y baja de catálogos, contactos y links con una sola puerta. */
 export type SaveResult = { ok: true } | { ok: false; errors?: string[]; reason?: "gone" | "in_use" };
 
-const places: Partial<Record<FormId, { collection: "activities" | "events" | "catalog" | "promos" | "contacts" | "categories"; section: Section; web?: true }>> = {
+const places: Partial<Record<FormId, { collection: "activities" | "events" | "catalog" | "promos" | "contacts" | "categories" | "links" | "meetings"; section: Section; web?: true }>> = {
   activity: { collection: "activities", section: "agenda_activities", web: true },
   event: { collection: "events", section: "agenda_events", web: true },
   genre: { collection: "catalog", section: "agenda_events", web: true }, event_type: { collection: "catalog", section: "agenda_events", web: true },
   theme: { collection: "catalog", section: "agenda_events", web: true }, dresscode: { collection: "catalog", section: "agenda_events", web: true },
   promo: { collection: "promos", section: "agenda_promos", web: true },
   contact: { collection: "contacts", section: "contacts", web: true }, category: { collection: "categories", section: "contacts" },
+  link: { collection: "links", section: "links" }, minute: { collection: "meetings", section: "minutes" },
 };
 type Row = { id: Id };
 // Cada colección tiene su tipo; aquí solo se usa el id y los campos que ya revisó readForm.
@@ -25,7 +28,7 @@ const update = (collection: string, change: (rows: Row[]) => Row[]) => store.upd
 
 export interface Choice { value: string; label: string }
 /** Opciones de cada lista, con nombres seguros de mostrar. */
-export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<OptionKey, "colors" | "kinds">, Choice[]>> {
+export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<OptionKey, "colors" | "kinds" | "people">, Choice[]>> {
   const [catalog, contacts, talents, categories, pages] = await Promise.all([store.read("catalog"), store.read("contacts"), store.read("talents"), store.read("categories"), readRecords()]);
   const of = (kind: string) => catalog.filter((c) => c.kind === kind).map((c) => ({ value: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label));
   const talentIds = new Set(categories.filter((c) => c.kind === "talent").map((c) => c.id));
@@ -47,6 +50,7 @@ export async function saveRecord(form: string, id: Id | null, input: unknown): P
   if (!place || !isFormId(form)) throw new Error("Formulario desconocido");
   const viewer = await authorize(place.section, id ? "edit" : "create");
   if (form === "contact") return saveContact(viewer, id, input);
+  if (form === "minute") return saveMinute(viewer, id, input);
   if (access(viewer, place.section, id ? "edit" : "create") !== "all") throw new Error("Sin permiso");
   const { data, errors } = readForm(forms[form], input, await allowed());
   if (errors.length) return { ok: false, errors };
@@ -75,6 +79,7 @@ export async function deleteRecord(form: string, id: Id): Promise<SaveResult> {
   if (!place || !isFormId(form)) throw new Error("Formulario desconocido");
   const viewer = await authorize(place.section, "delete");
   if (form === "contact") { if (!(await visibleContact(viewer, id, "delete"))) return { ok: false, reason: "gone" }; }
+  else if (form === "minute") { if (!(await store.read("meetings")).some((m) => m.id === id && m.attendeeIds.includes(viewer.user.id))) return { ok: false, reason: "gone" }; }
   else if (access(viewer, place.section, "delete") !== "all") throw new Error("Sin permiso");
   if (await inUse(form, id)) return { ok: false, reason: "in_use" };
   await update(place.collection, (rows) => rows.filter((r) => r.id !== id));
@@ -83,6 +88,23 @@ export async function deleteRecord(form: string, id: Id): Promise<SaveResult> {
     await store.update("bank", (rows) => rows.filter((r) => r.contactId !== id));
   }
   if (place.web) refreshWeb();
+  return { ok: true };
+}
+
+// Minutas
+
+/** Solo la cambian sus asistentes, y quien guarda siempre lo es. */
+async function saveMinute({ user }: Viewer, id: Id | null, input: unknown): Promise<SaveResult> {
+  const before = id ? (await store.read("meetings")).find((m) => m.id === id && m.attendeeIds.includes(user.id)) : undefined;
+  if (id && !before) return { ok: false, reason: "gone" };
+  // Quien ya estaba puede seguir en la lista aunque haya cambiado de nivel.
+  const people = [...(await peopleFor("minutes")).map((p) => p.value), ...(before?.attendeeIds ?? [])];
+  const { data, errors } = readForm(forms.minute, input, { people });
+  if (errors.length) return { ok: false, errors };
+  const v = data as unknown as Omit<Meeting, "id">;
+  const meeting: Meeting = { ...before, id: id ?? randomUUID(), ...v, notes: v.notes ?? "", attendeeIds: [...new Set([...v.attendeeIds, user.id])] };
+  await store.update("meetings", (rows) => (id ? rows.map((m) => (m.id === id ? meeting : m)) : [...rows, meeting]));
+  await notify(meeting.attendeeIds.filter((a) => a !== user.id && !before?.attendeeIds.includes(a)), { path: `/docs/minutes?m=${meeting.id}`, text: { es: `${user.firstName} te agregó a una minuta: ${meeting.title}`, en: `${user.firstName} added you to minutes: ${meeting.title}` } });
   return { ok: true };
 }
 

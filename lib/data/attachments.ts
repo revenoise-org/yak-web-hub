@@ -23,4 +23,5 @@ export async function saveAttachments(files: File[]): Promise<Attachment[] | nul
   return Promise.all(ready.map(async (r) => { await writeFile(path.join(dir, r!.info.id), r!.data); return r!.info; }));
 }
 
-export const readAttachmentFile = (id: string) => readFile(path.join(dir, id));
+export const attachmentPath = (id: string) => path.join(dir, id);
+export const readAttachmentFile = (id: string) => readFile(attachmentPath(id));

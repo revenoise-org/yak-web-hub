@@ -89,7 +89,9 @@ export interface TableReservation extends Timestamps { id: Id; name: string; pho
 export interface WallPost { id: Id; authorId: Id; text: string; createdAt: string }
 export interface WallComment { id: Id; postId: Id; authorId: Id; text: string; createdAt: string }
 export interface Notification { id: Id; userId: Id; text: Record<HubLang, string>; path: string; readAt?: string; createdAt: string }
-export interface Meeting { id: Id; title: string; startsAt: string; attendeeIds: Id[]; topics: string[]; notes: string; agreements: string[]; calendarEventId?: string }
+export interface Meeting { id: Id; title: string; date: string; startTime: string; attendeeIds: Id[]; topics: string[]; notes: string; agreements: string[]; calendarEventId?: string }
+/** Logo para descargar. */
+export interface BrandFile { id: Id; name: string; file: Attachment; createdAt: string }
 export interface UsefulLink { id: Id; category: string; title: string; url: string }
 
 // Sistema

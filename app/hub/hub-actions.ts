@@ -2,7 +2,9 @@
 
 import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, reorderSlot, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
+import { addLogo, deleteLogo } from "@/lib/data/docs";
 import { deleteRecord, getBank, saveRecord } from "@/lib/data/records";
+import { commentPost, publish, removeFromWall } from "@/lib/data/wall";
 
 /** Los permisos y los datos se revisan en lib/data, dentro de cada función. */
 async function then<T>(work: Promise<T>): Promise<T> {
@@ -29,3 +31,15 @@ export async function publicSettingAction(key: "showPrices" | "showStatus" | "sh
 export const saveGoalsAction = async (startsOn: string, goals: unknown, alsoWeeks?: number) => then(saveGoals(startsOn, goals, alsoWeeks));
 export const deleteGoalsAction = async (startsOn: string) => then(deleteGoals(startsOn));
 export const volunteersAction = async (startsOn: string, actual?: number) => then(setVolunteers(startsOn, actual));
+
+export const publishAction = async (text: string) => then(publish(String(text)));
+export const commentAction = async (postId: string, text: string) => then(commentPost(String(postId), String(text)));
+export const removeWallAction = async (kind: "post" | "comment", id: string) => then(removeFromWall(kind === "post" ? "post" : "comment", String(id)));
+
+export async function addLogoAction(_: unknown, form: FormData): Promise<{ ok: boolean; name: string }> {
+  const name = String(form.get("name") ?? ""), file = form.get("file");
+  const ok = file instanceof File && (await addLogo(name, file));
+  if (ok) refresh();
+  return { ok, name: ok ? "" : name };
+}
+export const deleteLogoAction = async (id: string) => then(deleteLogo(String(id)));

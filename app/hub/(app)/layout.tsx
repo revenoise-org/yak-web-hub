@@ -3,8 +3,10 @@ import { BrandLogo } from "@/components/brand-logo";
 import { NotificationBell } from "@/components/hub/bell";
 import { DemoUserSelect, LangButton, MobileMenu, MobileWall, SignOutButton, ThemeButton } from "@/components/hub/controls";
 import { HubNav, type NavGroup } from "@/components/hub/nav";
+import { Wall } from "@/components/hub/wall";
 import { listDemoUsers, requireViewer } from "@/lib/data";
 import { myNotifications } from "@/lib/data/hub-web";
+import { getWall } from "@/lib/data/wall";
 import { formatDateTime } from "@/lib/hub/format";
 import { visiblePages } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
@@ -25,7 +27,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
   }
   const showWall = can(viewer, "wall", "view");
   const personal = <><LangButton lang={lang} /><ThemeButton theme={theme} t={t} /><SignOutButton label={t.signOut} /></>;
-  const wall = <p className="text-muted-foreground">{t.wall.text}</p>;
+  const wall = showWall && <Wall data={await getWall()} lang={lang} t={t.wall} />;
 
   return (
     <div className="flex min-h-dvh flex-col">

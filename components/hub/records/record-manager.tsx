@@ -19,10 +19,12 @@ export interface RecordRow {
   id: string; title: string; lines: string[]; tags?: { label: string; strong?: boolean }[]; group?: string; values: FormValues; swatch?: string;
   /** Campos que esta persona no puede ver en este registro. */
   hide?: string[]; links?: { label: string; href: string }[];
+  /** Si tiene, el nombre abre esa dirección y la edición queda en un botón. */
+  href?: string;
 }
 interface Props {
   form: FormId; rows: RecordRow[]; choices?: Partial<Record<OptionKey, Choice[]>>; can: { create: boolean; edit: boolean; delete: boolean };
-  newLabel: string; defaults?: FormValues; hideForNew?: string[]; groups?: string[];
+  newLabel: string; defaults?: FormValues; hideForNew?: string[]; groups?: string[]; /** Registro que se abre al entrar, por ejemplo desde un aviso. */ openId?: string;
   /** Categorías que piden los datos de talento. */
   talentCategories?: string[]; bankOnOpen?: boolean; notice?: string; lang: HubLang; t: HubStrings;
 }
@@ -33,7 +35,7 @@ export function RecordManager(props: Props) {
   const { rows, can, newLabel, groups, t } = props;
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const [open, setOpen] = useState<RecordRow | "new" | null>(null);
+  const [open, setOpen] = useState<RecordRow | "new" | null>(() => rows.find((r) => r.id === props.openId) ?? null);
   const [message, setMessage] = useState("");
 
   const search = (value: string) => {
@@ -60,11 +62,13 @@ export function RecordManager(props: Props) {
           <ul className={cn("divide-y", s.rows.length > 0 && "border-y")}>
             {s.rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3">
+                {r.href ? <><a href={r.href} target="_blank" rel="noopener noreferrer" className="flex min-h-14 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg px-2 py-3 hover:bg-muted"><span className="font-semibold break-words underline underline-offset-4">{r.title}</span>{r.lines.map((l) => <span key={l} className="text-sm break-all text-muted-foreground">{l}</span>)}</a>
+                  {(can.edit || can.delete) && <Button variant="ghost" aria-label={`${t.records.edit}: ${r.title}`} onClick={() => { setMessage(""); setOpen(r); }}>{t.records.edit}</Button>}</> :
                 <button type="button" onClick={() => { setMessage(""); setOpen(r); }} className="flex min-h-14 min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-3 text-left hover:bg-muted">
                   {r.swatch && <span aria-hidden className="size-3 shrink-0 rounded-full border border-input" style={{ background: `var(--color-${r.swatch})` }} />}
                   <span className="min-w-0 flex-1 basis-48"><span className="block font-semibold break-words">{r.title}</span>{r.lines.map((l, i) => <span key={i} className="block text-sm break-words text-muted-foreground">{l}</span>)}</span>
                   {r.tags?.map((x) => <span key={x.label} className={cn("rounded-md px-2 py-0.5 text-sm font-medium", x.strong ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>{x.label}</span>)}
-                </button>
+                </button>}
                 {r.links?.map((l) => <a key={l.href} href={l.href} {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })} className="flex min-h-11 items-center px-2 text-sm font-medium break-all underline underline-offset-4">{l.label}</a>)}
               </li>
             ))}
@@ -153,6 +157,7 @@ function show(def: FieldDef, value: FormValue, choices: Props["choices"], lang: 
   if (def.type === "check") return value ? t.records.yes : t.records.no;
   if (def.type === "days") return (value as number[]).map((d) => weekdayShort(d, lang)).join(", ");
   if (def.type === "select") return choices?.[def.from!]?.find((c) => c.value === value)?.label ?? "";
+  if (def.type === "people") return (value as string[]).map((id) => choices?.people?.find((c) => c.value === id)?.label).filter(Boolean).join(", ");
   if (def.type.startsWith("localized")) { const { values } = value as Localized; return values[lang] ?? values.es ?? values.en ?? ""; }
   return String(value);
 }

@@ -3,9 +3,9 @@ import { isDate } from "@/lib/web/booking";
 import { cleanText, safeUrl } from "@/lib/web/edit";
 
 /** Un solo lugar define cada formulario del Hub: de aquí salen la pantalla y la revisión en el servidor. */
-export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account";
+export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines";
 export interface FieldDef { key: string; type: FieldType; required?: true; /** Lista de opciones. */ from?: OptionKey; /** Solo se pide si la categoría es talento. */ talentOnly?: true }
-export type OptionKey = "talents" | "webItems" | "colors" | "types" | "genres" | "themes" | "dresscodes" | "categories" | "kinds";
+export type OptionKey = "talents" | "webItems" | "colors" | "types" | "genres" | "themes" | "dresscodes" | "categories" | "kinds" | "people";
 export type Options = Partial<Record<OptionKey, string[]>>;
 
 const f = (key: string, type: FieldType, extra: Partial<FieldDef> = {}): FieldDef => ({ key, type, ...extra });
@@ -33,12 +33,13 @@ export const forms = {
   category: [f("nameEs", "text", must), f("nameEn", "text", must), f("kind", "select", { from: "kinds", ...must })],
   slot: [f("date", "date", must), ...times, ...prices, notes],
   result: [f("guestPax", "money"), f("externalPax", "money"), f("revenue", "money"), f("evidenceUrl", "url")],
+  minute: [f("title", "text", must), f("date", "date", must), f("startTime", "time", must), f("attendeeIds", "people", { from: "people" }), f("topics", "lines"), f("notes", "long"), f("agreements", "lines")],
   link: [f("category", "text", must), f("title", "text", must), f("url", "url", must)],
 } satisfies Record<string, FieldDef[]>;
 export type FormId = keyof typeof forms;
 export const isFormId = (v: unknown): v is FormId => typeof v === "string" && Object.hasOwn(forms, v);
 
-export type FormValue = string | number | boolean | number[] | Localized | undefined;
+export type FormValue = string | number | boolean | number[] | string[] | Localized | undefined;
 export type FormValues = Record<string, FormValue>;
 
 export const isTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -66,7 +67,13 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
     let out: FormValue, bad = false;
     if (type === "check") out = value === true;
     else if (type === "days") out = [1, 2, 3, 4, 5, 6, 7].filter((d) => Array.isArray(value) && value.includes(d));
-    else if (type === "localized" || type === "localized_long") {
+    else if (type === "lines") {
+      out = String(value ?? "").slice(0, 5000).split("\n").map((x) => x.trim()).filter(Boolean);
+      bad = hasCardNumber(out.join("\n"));
+    } else if (type === "people") {
+      out = Array.isArray(value) ? [...new Set(value.map(String))] : [];
+      bad = (out as string[]).some((id) => !options[from!]?.includes(id));
+    } else if (type === "localized" || type === "localized_long") {
       out = cleanText(value);
       if (required && !Object.keys(out.values).length) bad = true;
     } else if (type === "money") {

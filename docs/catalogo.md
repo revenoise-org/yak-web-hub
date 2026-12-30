@@ -87,6 +87,10 @@
 | `WeekBoard` · `SlotDialog` | Tablero de 7 días y su ficha | `components/hub/agenda/` |
 | `Bars` · `DataTable` · `Stats` · `Light` | Gráfica de barras, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
+| `getWall` · `Wall` | Muro de los dos equipos | `lib/data/wall.ts` · `components/hub/wall.tsx` |
+| `listMinutes` · `listLinks` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
+| `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
+| `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
 
 ## Acceso simulado (se elimina en la fase 8)
@@ -113,3 +117,4 @@ Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhos
 - 2026-12-29 · Fase 2: web en 7 idiomas con 11 páginas, barra de reserva, formulario de mesa, cookies y datos para buscadores.
 - 2026-12-29 · Fase 3: editor con borrador, vista previa y versiones; solicitudes, reservaciones de mesa y campana de avisos.
 - 2026-12-29 · Fase 4: Agenda (semana, catálogos, promos, resultados, objetivos y voluntarios), Contactos y agenda pública en la web.
+- 2026-12-29 · Fase 5: Branding con logos descargables, Links, Minutas privadas y Wall.

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 import { LogOut, Menu, MessagesSquare, Moon, Sun } from "lucide-react";
 import { setLang, setTheme, signOut, switchUser } from "@/app/hub/actions";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,9 @@ export function MobileMenu({ groups, t, children }: { groups: NavGroup[]; t: Hub
 
 export function MobileWall({ t, children }: { t: HubStrings; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  // Un aviso del Wall llega con ?wall=1. En pantallas grandes ya está a la vista.
+  const asked = useSearchParams().get("wall") === "1";
+  useEffect(() => { if (asked && !window.matchMedia("(min-width: 80rem)").matches) setOpen(true); }, [asked]);
   return (
     <SidePanel side="right" title={t.wall.title} closeLabel={t.close} open={open} onOpenChange={setOpen}
       trigger={<Button variant="ghost" size="icon" className="xl:hidden" aria-label={t.wall.open}><MessagesSquare aria-hidden /></Button>}>

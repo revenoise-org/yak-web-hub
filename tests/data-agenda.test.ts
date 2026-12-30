@@ -1,22 +1,17 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { as, freshData } from "./setup";
+import { mocks } from "./mocks";
 
-const session = vi.hoisted(() => ({ user: "u-super" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (k: string) => (k === "yak_demo_user" ? { value: session.user } : undefined) }), headers: async () => new Headers({ host: "hub.localhost:3000" }) }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {}, refresh: () => {} }));
-vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
+vi.mock("next/headers", () => mocks.headers);
+vi.mock("next/cache", () => mocks.cache);
+vi.mock("next/navigation", () => mocks.navigation);
 // `cache` de React guarda por solicitud; en pruebas cada llamada es nueva.
 vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (f: unknown) => f }));
 
 let agenda: typeof import("@/lib/data/agenda"), records: typeof import("@/lib/data/records");
-const as = (id: string) => { session.user = `u-${id}`; };
 beforeEach(async () => {
-  process.env.YAK_DATA_DIR = mkdtempSync(join(tmpdir(), "yak-"));
-  vi.resetModules();
+  freshData();
   agenda = await import("@/lib/data/agenda"); records = await import("@/lib/data/records");
-  as("super");
 });
 const week = "2026-12-21";
 const slot = { kind: "activity", catalogId: "yoga", date: "2026-12-22", startTime: "08:00", endTime: "09:00", guestPrice: 0, externalPrice: 100, status: "approved", talent: "inherit" };

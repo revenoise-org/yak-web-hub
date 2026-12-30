@@ -5,6 +5,7 @@ import { access, can, canSeeField } from "@/lib/permissions/check";
 import { authorize, requireViewer, type Viewer } from "./index";
 import { readAttachmentFile, saveAttachments } from "./attachments";
 import { idsWho, notify, notifyWho } from "./notifications";
+import { names } from "./people";
 import { store } from "./store";
 import type { Attachment, ChangeRequest, HubLang, Id, Notification, RequestStatus, TableReservation } from "./types";
 
@@ -13,10 +14,6 @@ export const REQUEST_STATUSES = ["new", "in_review", "in_progress", "done", "rej
 export const TABLE_STATUSES = ["pending", "confirmed", "cancelled"] as const satisfies readonly TableReservation["status"][];
 
 const monthOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cancun", year: "numeric", month: "2-digit" }).format(new Date(iso));
-
-async function names(): Promise<Map<Id, string>> {
-  return new Map((await store.read("users")).map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
-}
 
 function onlyMine(viewer: Viewer, rows: ChangeRequest[]) {
   return access(viewer, "requests", "view") === "all" ? rows : rows.filter((r) => r.authorId === viewer.user.id);

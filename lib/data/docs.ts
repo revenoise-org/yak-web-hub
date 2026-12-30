@@ -1,0 +1,56 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { unlink } from "node:fs/promises";
+import { can } from "@/lib/permissions/check";
+import { attachmentPath, readAttachmentFile, saveAttachments } from "./attachments";
+import { getAttachment } from "./hub-web";
+import { authorize, requireViewer } from "./index";
+import { peopleFor } from "./people";
+import { store } from "./store";
+import type { Attachment, Id } from "./types";
+
+/** Branding, links y minutas. Links y minutas se guardan con lib/data/records.ts. */
+export async function getBranding() {
+  const viewer = await authorize("branding", "view");
+  return { logos: await store.read("brandFiles"), can: { create: can(viewer, "branding", "create"), delete: can(viewer, "branding", "delete") } };
+}
+
+/** `false`: no es PNG, JPG, WebP o PDF, o pesa más de 8 MB. */
+export async function addLogo(name: string, file: File): Promise<boolean> {
+  await authorize("branding", "create");
+  if (!name.trim() || !file.size) return false;
+  const saved = await saveAttachments([file]);
+  if (!saved) return false;
+  await store.update("brandFiles", (rows) => [...rows, { id: randomUUID(), name: name.trim().slice(0, 100), file: saved[0], createdAt: new Date().toISOString() }]);
+  return true;
+}
+export async function deleteLogo(id: Id): Promise<void> {
+  await authorize("branding", "delete");
+  let gone: Id | undefined;
+  await store.update("brandFiles", (rows) => rows.filter((r) => (r.id === id ? ((gone = r.file.id), false) : true)));
+  if (gone) await unlink(attachmentPath(gone)).catch(() => {});
+}
+
+/** Un logo o un adjunto de solicitud, según lo que la persona puede ver. */
+export async function getFile(id: Id): Promise<{ info: Attachment; data: Buffer } | null> {
+  const viewer = await requireViewer();
+  const logo = can(viewer, "branding", "view") ? (await store.read("brandFiles")).find((b) => b.id === id)?.file : undefined;
+  if (logo) return { info: logo, data: await readAttachmentFile(logo.id) };
+  return can(viewer, "requests", "view") ? getAttachment(id) : null;
+}
+
+export async function listLinks() {
+  const viewer = await authorize("links", "view");
+  const links = (await store.read("links")).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+  return { links, can: { create: can(viewer, "links", "create"), edit: can(viewer, "links", "edit"), delete: can(viewer, "links", "delete") } };
+}
+
+/** Solo las reuniones donde está la persona, sin importar su nivel. */
+export async function listMinutes() {
+  const viewer = await authorize("minutes", "view");
+  const [rows, people] = await Promise.all([store.read("meetings"), peopleFor("minutes")]);
+  return {
+    minutes: rows.filter((m) => m.attendeeIds.includes(viewer.user.id)).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`)),
+    people, me: viewer.user.id, can: { create: can(viewer, "minutes", "create"), edit: can(viewer, "minutes", "edit"), delete: can(viewer, "minutes", "delete") },
+  };
+}
