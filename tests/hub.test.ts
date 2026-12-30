@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { hubPages, visiblePages } from "@/lib/hub/pages";
+import { hubPages, sectionsFor, visiblePages } from "@/lib/hub/pages";
 import { buildHome } from "@/lib/hub/home";
 import { hubStrings } from "@/lib/i18n/hub";
 import { levels } from "@/data/seed/levels";
@@ -52,4 +52,17 @@ test("español e inglés tienen los mismos textos y ninguno vacío", () => {
   const es = flat(hubStrings.es), en = flat(hubStrings.en);
   expect(en.map(([k]) => k).sort()).toEqual(es.map(([k]) => k).sort());
   for (const [k, v] of [...es, ...en]) expect(String(v).trim(), k).not.toBe("");
+});
+
+describe("secciones del menú", () => {
+  test("cada pantalla, menos Home, vive en una sección y nadie recibe secciones vacías", () => {
+    for (const p of hubPages) expect(!!p.group, p.id).toBe(p.id !== "home");
+    const ids = sectionsFor(as("volunteer")).map((s) => s.id);
+    expect(ids).toContain("agenda");
+    expect(ids).not.toContain("settings");
+    for (const s of sectionsFor(as("super_admin"))) expect(s.pages.length, s.id).toBeGreaterThan(0);
+  });
+  test("cada pantalla explica para qué sirve en los dos idiomas", () => {
+    for (const p of hubPages) for (const t of [hubStrings.es, hubStrings.en]) expect(t.about[p.id], p.id).toBeTruthy();
+  });
 });

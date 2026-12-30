@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { formatMoney } from "@/lib/hub/format";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/surface";
 import Link from "next/link";
 import { openPage } from "@/components/hub/open-page";
 import { RecordManager } from "@/components/hub/records/record-manager";
@@ -19,20 +22,27 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const { events, catalog, choices, can } = await getEvents();
   const today = cancunNow().date;
   const label = (key: keyof typeof choices, id?: string) => choices[key].find((c) => c.value === id)?.label;
+  const k = t.columns, price = (n: number) => (n ? formatMoney(n, lang) : t.agenda.free);
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="text-3xl">{t.pages.agenda_events}</h1>
-      <Tabs label={t.pages.agenda_events} items={TABS.map((x) => ({ href: x === "event" ? "/agenda/events" : `/agenda/events?tab=${x}`, label: t.agenda.tabs[x], active: x === tab }))} />
-      {may(viewer, "contacts", "view") && <p className="-mt-2 mb-4"><Link href="/docs/contacts?c=talent" className="inline-flex min-h-11 items-center underline underline-offset-4">{t.agenda.talentLink}</Link></p>}
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <Tabs label={t.pages.agenda_events} items={TABS.map((x) => ({ href: x === "event" ? "/agenda/events" : `/agenda/events?tab=${x}`, label: t.agenda.tabs[x], active: x === tab }))} />
+        {may(viewer, "contacts", "view") && <Button asChild variant="ghost" className="max-sm:mb-3"><Link href="/docs/contacts?c=talent">{t.agenda.talentLink}</Link></Button>}
+      </div>
       {tab === "event" ? (
-        <RecordManager key={tab} form="event" lang={lang} t={t} can={can} choices={choices} newLabel={t.agenda.newRecord.event} groups={[t.agenda.upcoming, t.agenda.past]} defaults={{ guestPrice: 0, externalPrice: 0 }}
-          rows={events.map(({ id, ...e }) => ({
-            id, title: e.name, values: e, group: e.date && e.date < today ? t.agenda.past : t.agenda.upcoming,
-            lines: [`${e.date ? formatDay(e.date, lang) : t.agenda.noDate}, ${e.startTime} – ${e.endTime}`, [label("types", e.typeId), label("talents", e.talentId), label("genres", e.genreId), label("themes", e.themeId), label("dresscodes", e.dresscodeId)].filter(Boolean).join(", ")],
-          }))} />
+        <RecordManager key={tab} form="event" lang={lang} t={t} can={can} choices={choices} newLabel={t.agenda.newRecord.event} defaults={{ guestPrice: 0, externalPrice: 0 }}
+          filters={[{ key: "when", label: k.when, all: t.shell.all, options: [{ value: "upcoming", label: t.agenda.upcoming }, { value: "past", label: t.agenda.past }] }, { key: "type", label: k.type, all: t.shell.all, options: choices.types, field: "typeId" }]}
+          columns={[{ key: "date", label: k.date, className: "md:whitespace-nowrap" }, { key: "time", label: k.time, className: "md:whitespace-nowrap tabular-nums" }, { key: "type", label: k.type }, { key: "talent", label: k.talent }, { key: "genre", label: k.genre }, { key: "price", label: k.visitors }]}
+          rows={events.map(({ id, ...e }) => {
+            const past = !!e.date && e.date < today, more = [label("themes", e.themeId), label("dresscodes", e.dresscodeId)].filter(Boolean).join(", ");
+            return {
+              id, title: e.name, subtitle: more || undefined, values: e, filters: { when: past ? "past" : "upcoming", type: e.typeId }, find: [label("types", e.typeId) ?? "", label("talents", e.talentId) ?? "", label("genres", e.genreId) ?? ""],
+              cells: { date: e.date ? formatDay(e.date, lang) : <span className="text-muted-foreground">{t.agenda.noDate}</span>, time: `${e.startTime} – ${e.endTime}`, type: <Badge>{label("types", e.typeId)}</Badge>, talent: label("talents", e.talentId), genre: label("genres", e.genreId), price: price(e.externalPrice) },
+            };
+          })} />
       ) : (
-        <RecordManager key={tab} form={tab} lang={lang} t={t} can={can} newLabel={t.agenda.newRecord[tab]}
-          rows={catalog.filter((c) => c.kind === tab).map((c) => ({ id: c.id, title: c.name, values: { name: c.name, description: c.description, internalNotes: c.internalNotes }, lines: [c.description?.values[lang] ?? "", c.internalNotes ?? ""].filter(Boolean) }))} />
+        <RecordManager key={tab} form={tab} lang={lang} t={t} can={can} newLabel={t.agenda.newRecord[tab]} columns={[{ key: "description", label: k.description }, { key: "notes", label: k.notes }]}
+          rows={catalog.filter((c) => c.kind === tab).map((c) => ({ id: c.id, title: c.name, values: { name: c.name, description: c.description, internalNotes: c.internalNotes }, find: [c.description?.values[lang] ?? "", c.internalNotes ?? ""], cells: { description: c.description?.values[lang], notes: c.internalNotes } }))} />
       )}
     </div>
   );

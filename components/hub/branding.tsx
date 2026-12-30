@@ -1,33 +1,43 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { Trash2, Upload } from "lucide-react";
 import { addLogoAction, deleteLogoAction } from "@/app/hub/hub-actions";
 import { Button } from "@/components/ui/button";
+import { Confirm } from "@/components/ui/confirm";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { fieldClass } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
 import type { HubStrings } from "@/lib/i18n/hub";
 
-type T = HubStrings["branding"];
-
-export function CopyButton({ value, t }: { value: string; t: T }) {
-  const [done, setDone] = useState(false);
-  return <Button variant="outline" aria-label={`${t.copy} ${value}`} onClick={async () => { try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* El código queda a la vista para copiarlo a mano. */ } }}><span aria-live="polite">{done ? t.copied : t.copy}</span></Button>;
-}
-
-export function LogoForm({ t }: { t: T }) {
-  const [state, action, pending] = useActionState(addLogoAction, { ok: true, name: "" });
+export function LogoForm({ t: all }: { t: HubStrings }) {
+  const t = all.branding;
+  const [open, setOpen] = useState(false);
   return (
-    <form action={action} className="mt-6 max-w-md rounded-xl bg-secondary p-5"><h3 className="mb-3 text-lg">{t.addLogo}</h3>
+    <>
+      <Button onClick={() => setOpen(true)}><Upload aria-hidden />{t.addLogo}</Button>
+      <Dialog open={open} onOpenChange={setOpen} title={t.addLogo} description={t.fileHint} closeLabel={all.close}><LogoFields t={all} onClose={() => setOpen(false)} /></Dialog>
+    </>
+  );
+}
+function LogoFields({ t: all, onClose }: { t: HubStrings; onClose: () => void }) {
+  const t = all.branding;
+  const [state, action, pending] = useActionState(async (_: { ok: boolean | null; name: string }, form: FormData): Promise<{ ok: boolean | null; name: string }> => addLogoAction(null, form), { ok: null, name: "" });
+  useEffect(() => { if (state.ok) { toast(all.records.saved); onClose(); } }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <form action={action} className="flex flex-col gap-4">
       <label className="block text-sm font-medium">{t.logoName}<input name="name" required maxLength={100} defaultValue={state.name} className={`mt-1 ${fieldClass}`} /></label>
-      <label className="mt-3 block text-sm font-medium">{t.file}<input name="file" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className={`mt-1 ${fieldClass} file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-1 file:font-medium file:text-accent-foreground`} /></label>
-      <p className="mt-1 text-sm text-muted-foreground">{t.fileHint}</p>
-      {!state.ok && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{t.bad}</p>}
-      <Button className="mt-4" disabled={pending}>{pending ? t.uploading : t.upload}</Button></form>
+      <label className="block text-sm font-medium">{t.file}<input name="file" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className={`mt-1 ${fieldClass} file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-1 file:font-medium file:text-accent-foreground`} /></label>
+      {state.ok === false && <p role="alert" className="text-sm font-medium text-destructive">{t.bad}</p>}
+      <DialogFooter className="mt-2"><Button type="button" variant="outline" onClick={onClose}>{t.cancel}</Button><Button disabled={pending}>{pending ? t.uploading : t.upload}</Button></DialogFooter>
+    </form>
   );
 }
 
-export function RemoveLogo({ id, name, t }: { id: string; name: string; t: T }) {
+export function RemoveLogo({ id, name, t: all }: { id: string; name: string; t: HubStrings }) {
+  const t = all.branding;
   const [asking, setAsking] = useState(false);
   const [pending, start] = useTransition();
-  return asking ? <><Button disabled={pending} onClick={() => start(() => deleteLogoAction(id))}>{t.sure}</Button><Button variant="ghost" onClick={() => setAsking(false)}>{t.cancel}</Button></>
-    : <Button variant="ghost" aria-label={`${t.remove}: ${name}`} onClick={() => setAsking(true)}>{t.remove}</Button>;
+  return <><Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t.remove}: ${name}`} title={t.remove} onClick={() => setAsking(true)}><Trash2 aria-hidden /></Button>
+    <Confirm open={asking} busy={pending} onClose={() => setAsking(false)} onConfirm={() => start(async () => { try { await deleteLogoAction(id); toast(all.records.removed); } catch { toast(all.records.failed, true); } setAsking(false); })} title={`${t.remove}: ${name}`} text={t.sure} action={t.remove} cancel={t.cancel} /></>;
 }

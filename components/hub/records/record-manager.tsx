@@ -2,11 +2,16 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { ExternalLink, Inbox, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { deleteRecordAction, loadBankAction, saveRecordAction } from "@/app/hub/hub-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Confirm } from "@/components/ui/confirm";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { fieldClass } from "@/components/ui/field";
+import { Badge, EmptyState, type BadgeTone } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
+import { toast } from "@/components/ui/toast";
+import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
 import type { HubLang, Localized, WebLang } from "@/lib/data/types";
 import { forms, type FieldDef, type FormId, type FormValue, type FormValues, type OptionKey } from "@/lib/hub/forms";
 import { weekdayShort } from "@/lib/hub/format";
@@ -15,67 +20,105 @@ import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import { cn } from "@/lib/utils";
 import { FieldInput, isWide, type Choice } from "./field-input";
 
+export interface RecordColumn { key: string; label: string; className?: string }
+export interface RecordFilter { key: string; label: string; all: string; options: Choice[]; /** Campo del formulario que se llena con lo filtrado al agregar. */ field?: string }
 export interface RecordRow {
-  id: string; title: string; lines: string[]; tags?: { label: string; strong?: boolean }[]; group?: string; values: FormValues; swatch?: string;
+  id: string; title: string; /** Segunda línea junto al nombre. */ subtitle?: string;
+  /** Un dato por columna de la tabla. */
+  cells?: Record<string, React.ReactNode>;
+  /** Texto que también encuentra el buscador. */
+  find?: string[]; /** Valor de cada filtro. */ filters?: Record<string, string>;
+  tags?: { label: string; tone?: BadgeTone }[]; values: FormValues; swatch?: string;
   /** Campos que esta persona no puede ver en este registro. */
-  hide?: string[]; links?: { label: string; href: string }[];
-  /** Si tiene, el nombre abre esa dirección y la edición queda en un botón. */
+  hide?: string[];
+  /** Si tiene, el nombre abre esa dirección y la edición queda en las acciones. */
   href?: string;
 }
 interface Props {
-  form: FormId; rows: RecordRow[]; choices?: Partial<Record<OptionKey, Choice[]>>; can: { create: boolean; edit: boolean; delete: boolean };
-  newLabel: string; defaults?: FormValues; hideForNew?: string[]; groups?: string[]; /** Registro que se abre al entrar, por ejemplo desde un aviso. */ openId?: string;
+  form: FormId; rows: RecordRow[]; columns: RecordColumn[]; filters?: RecordFilter[]; /** Vista al entrar. */ view?: ViewMode; choices?: Partial<Record<OptionKey, Choice[]>>; can: { create: boolean; edit: boolean; delete: boolean };
+  newLabel: string; defaults?: FormValues; hideForNew?: string[]; /** Registro que se abre al entrar, por ejemplo desde un aviso. */ openId?: string;
   /** Categorías que piden los datos de talento. */
   talentCategories?: string[]; bankOnOpen?: boolean; notice?: string; lang: HubLang; t: HubStrings;
 }
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Lista con buscador y una ventana para ver, crear, cambiar o borrar. */
+/** Buscador, filtros, tabla o tarjetas, y ventanas para agregar, cambiar o borrar. La búsqueda y los filtros viven en la dirección. */
 export function RecordManager(props: Props) {
-  const { rows, can, newLabel, groups, t } = props;
+  const { rows, columns, filters = [], can, newLabel, defaults, t } = props;
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
+  const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(filters.flatMap((f) => { const v = params.get(f.key); return v && f.options.some((o) => o.value === v) ? [[f.key, v]] : []; })));
+  const [view, setView] = useState<ViewMode>(params.get("view") === "cards" ? "cards" : params.get("view") === "table" ? "table" : (props.view ?? "table"));
   const [open, setOpen] = useState<RecordRow | "new" | null>(() => rows.find((r) => r.id === props.openId) ?? null);
-  const [message, setMessage] = useState("");
+  const [removing, setRemoving] = useState<RecordRow | null>(null);
+  const [busy, start] = useTransition();
 
-  const search = (value: string) => {
-    setQuery(value);
+  const address = (key: string, value: string) => {
     const next = new URLSearchParams(window.location.search);
-    if (value) next.set("q", value); else next.delete("q");
+    if (value) next.set(key, value); else next.delete(key);
     window.history.replaceState(null, "", `${window.location.pathname}${next.size ? `?${next}` : ""}`);
   };
-  const shown = rows.filter((r) => plain([r.title, ...r.lines, r.group ?? ""].join(" ")).includes(plain(query.trim())));
-  const sections = groups ? groups.map((g) => ({ title: g, rows: shown.filter((r) => r.group === g) })).filter((g) => g.rows.length) : [{ title: "", rows: shown }];
+  const choose = (key: string, value: string) => { setChosen((old) => ({ ...old, [key]: value })); address(key, value); };
+  const words = plain(query.trim());
+  const shown = rows.filter((r) => filters.every((f) => !chosen[f.key] || r.filters?.[f.key] === chosen[f.key]) && plain([r.title, r.subtitle ?? "", ...(r.find ?? []), ...(r.tags ?? []).map((x) => x.label)].join(" ")).includes(words));
+  const preset = Object.fromEntries(filters.flatMap((f) => (f.field && chosen[f.key] ? [[f.field, chosen[f.key]]] : [])));
+  const remove = (row: RecordRow) => start(async () => {
+    try { const r = await deleteRecordAction(props.form, row.id); toast(r.ok ? t.records.removed : t.records[("reason" in r && r.reason) || "failed"], !r.ok); } catch { toast(t.records.failed, true); }
+    setRemoving(null);
+  });
+
+  const editable = can.edit || can.delete;
+  const actions = (r: RecordRow) => editable && (
+    <div className="flex justify-end gap-0.5">
+      {can.edit && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t.records.edit}: ${r.title}`} title={t.records.edit} onClick={() => setOpen(r)}><Pencil aria-hidden /></Button>}
+      {can.delete && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`${t.records.remove}: ${r.title}`} title={t.records.remove} onClick={() => setRemoving(r)}><Trash2 aria-hidden /></Button>}
+    </div>
+  );
+  const name = (r: RecordRow, cover?: boolean) => {
+    const className = cn("text-left font-medium break-words underline-offset-4 hover:underline", cover && "after:absolute after:inset-0 after:rounded-xl");
+    return r.href ? <a href={r.href} target="_blank" rel="noopener noreferrer" className={className}>{r.title}</a> : <button type="button" className={className} onClick={() => setOpen(r)}>{r.title}</button>;
+  };
+  const dot = (r: RecordRow) => r.swatch && <span aria-hidden className="size-3 shrink-0 rounded-full ring-1 ring-foreground/20" style={{ background: `var(--color-${r.swatch})` }} />;
+  const tags = (r: RecordRow) => r.tags?.map((x) => <Badge key={x.label} tone={x.tone}>{x.label}</Badge>);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="relative min-w-0 flex-1 basis-56"><span className="sr-only">{t.records.search}</span><Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={t.records.search} className={`${fieldClass} pl-9`} /></label>
-        {can.create && <Button onClick={() => { setMessage(""); setOpen("new"); }}><Plus aria-hidden />{newLabel}</Button>}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <label className="relative w-full sm:w-72"><span className="sr-only">{t.records.search}</span><Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); address("q", e.target.value); }} placeholder={t.records.search} className={`${fieldClass} pl-9`} /></label>
+        {filters.map((f) => <label key={f.key} className="min-w-0 flex-1 basis-40 sm:max-w-56"><span className="sr-only">{f.label}</span>
+          <select value={chosen[f.key] ?? ""} onChange={(e) => choose(f.key, e.target.value)} className={fieldClass}><option value="">{f.label}: {f.all.toLowerCase()}</option>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}
+        <ViewToggle value={view} labels={t.shell} onChange={(v) => { setView(v); address("view", v); }} />
+        {can.create && <Button className="max-sm:flex-1 sm:ml-auto" onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>}
       </div>
-      <p role="status" className="min-h-6 pt-1 text-sm font-medium">{message}</p>
-      {!shown.length && <p className="mt-2 text-muted-foreground">{rows.length ? t.records.noMatch : t.records.empty}</p>}
-      {sections.map((s) => (
-        <section key={s.title} className="mb-6">
-          {s.title && <h2 className="mb-1 text-lg">{s.title}</h2>}
-          <ul className={cn("divide-y", s.rows.length > 0 && "border-y")}>
-            {s.rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-3">
-                {r.href ? <><a href={r.href} target="_blank" rel="noopener noreferrer" className="flex min-h-14 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg px-2 py-3 hover:bg-muted"><span className="font-semibold break-words underline underline-offset-4">{r.title}</span>{r.lines.map((l) => <span key={l} className="text-sm break-all text-muted-foreground">{l}</span>)}</a>
-                  {(can.edit || can.delete) && <Button variant="ghost" aria-label={`${t.records.edit}: ${r.title}`} onClick={() => { setMessage(""); setOpen(r); }}>{t.records.edit}</Button>}</> :
-                <button type="button" onClick={() => { setMessage(""); setOpen(r); }} className="flex min-h-14 min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-3 text-left hover:bg-muted">
-                  {r.swatch && <span aria-hidden className="size-3 shrink-0 rounded-full border border-input" style={{ background: `var(--color-${r.swatch})` }} />}
-                  <span className="min-w-0 flex-1 basis-48"><span className="block font-semibold break-words">{r.title}</span>{r.lines.map((l, i) => <span key={i} className="block text-sm break-words text-muted-foreground">{l}</span>)}</span>
-                  {r.tags?.map((x) => <span key={x.label} className={cn("rounded-md px-2 py-0.5 text-sm font-medium", x.strong ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>{x.label}</span>)}
-                </button>}
-                {r.links?.map((l) => <a key={l.href} href={l.href} {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })} className="flex min-h-11 items-center px-2 text-sm font-medium break-all underline underline-offset-4">{l.label}</a>)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {open && <RecordDialog key={open === "new" ? "new" : open.id} {...props} row={open === "new" ? undefined : open} onClose={(done) => { setOpen(null); if (done) setMessage(done); }} />}
+      <p role="status" className="sr-only">{shown.length} {shown.length === 1 ? t.shell.one : t.shell.count}</p>
+      {!shown.length ? <EmptyState icon={Inbox} title={rows.length ? t.records.noMatch : t.records.empty}>{!rows.length && can.create && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>}</EmptyState> : view === "table" ? (
+        <Table label={newLabel} head={[{ label: t.columns.name }, ...columns, ...(editable ? [{ label: t.shell.actions, className: "text-right" }] : [])]}>
+          {shown.map((r) => (
+            <Row key={r.id}>
+              <Cell className="md:min-w-48"><div className="flex items-center gap-2.5">{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div>{r.tags && r.tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{tags(r)}</div>}</Cell>
+              {columns.map((c) => <Cell key={c.key} label={c.label} className={c.className}>{r.cells?.[c.key]}</Cell>)}
+              {editable && <Cell className="md:w-24">{actions(r)}</Cell>}
+            </Row>
+          ))}
+        </Table>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {shown.map((r) => (
+            <li key={r.id} className="group relative flex flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:shadow-md hover:ring-primary/50">
+              <div className="flex items-start gap-3">
+                {r.href ? <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Link2 aria-hidden className="size-4" /></span> : r.swatch && <span className="flex h-6 items-center">{dot(r)}</span>}
+                <div className="min-w-0 flex-1">{name(r, true)}{r.href && <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 text-muted-foreground" />}{r.subtitle && <p className="text-sm break-words text-muted-foreground">{r.subtitle}</p>}</div>
+                <div className="relative z-10 -mt-1.5 -mr-2 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">{actions(r)}</div>
+              </div>
+              <dl className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">{columns.map((c) => { const v = r.cells?.[c.key]; return v !== undefined && v !== null && v !== "" && <div key={c.key} className="flex gap-2"><dt className="shrink-0 text-muted-foreground">{c.label}:</dt><dd className="relative z-10 min-w-0 break-words">{v}</dd></div>; })}</dl>
+              {r.tags && r.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{tags(r)}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && <RecordDialog key={open === "new" ? "new" : open.id} {...props} defaults={{ ...defaults, ...preset }} row={open === "new" ? undefined : open} onClose={(done) => { setOpen(null); if (done) toast(done); }} />}
+      <Confirm open={!!removing} busy={busy} onClose={() => setRemoving(null)} onConfirm={() => removing && remove(removing)} title={`${t.records.remove}: ${removing?.title ?? ""}`} text={`${t.records.confirmRemove} ${t.records.confirmText}`} action={t.records.remove} cancel={t.records.cancel} />
     </div>
   );
 }
@@ -113,7 +156,7 @@ function RecordDialog({ form, row, choices, can, newLabel, defaults, hideForNew,
   });
 
   return (
-    <Dialog open onOpenChange={() => (editable && dirty ? setAsking("leave") : onClose())} title={row ? row.title : newLabel} wide>
+    <Dialog open onOpenChange={() => (editable && dirty ? setAsking("leave") : onClose())} title={row ? row.title : newLabel} description={editable && bank === "ready" ? t.shell.formNote : undefined} closeLabel={t.records.close} wide>
       {notice && bank !== "failed" && editable && !hide.includes("clabe") && <p className="mb-4 rounded-lg bg-arena p-3 text-sm font-medium text-noche">{notice}</p>}
       {bank === "loading" && <p className="text-muted-foreground">{t.records.loading}</p>}
       {bank === "failed" && <p role="alert" className="text-destructive">{t.records.loadFailed}</p>}
@@ -133,11 +176,11 @@ function RecordDialog({ form, row, choices, can, newLabel, defaults, hideForNew,
                   : <><Button type="button" onClick={() => setAsking(null)}>{t.records.stay}</Button><Button type="button" variant="ghost" onClick={() => onClose()}>{t.records.leave}</Button></>}
               </div></div>
           ) : (
-            <div className="mt-5 flex flex-wrap gap-2">
+            <DialogFooter>
+              {row && can.delete && <Button type="button" variant="destructive" className="mr-auto" disabled={pending} onClick={() => setAsking("remove")}>{t.records.remove}</Button>}
+              <Button type="button" variant="outline" onClick={() => (dirty ? setAsking("leave") : onClose())}>{t.records.cancel}</Button>
               <Button disabled={pending}>{pending ? t.records.saving : t.records.save}</Button>
-              <Button type="button" variant="ghost" onClick={() => (dirty ? setAsking("leave") : onClose())}>{t.records.cancel}</Button>
-              {row && can.delete && <Button type="button" variant="outline" className="ml-auto" disabled={pending} onClick={() => setAsking("remove")}>{t.records.remove}</Button>}
-            </div>
+            </DialogFooter>
           )}
         </form>
       ) : (
@@ -145,7 +188,7 @@ function RecordDialog({ form, row, choices, can, newLabel, defaults, hideForNew,
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {defs.map((d) => { const text = show(d, values[d.key], choices, lang, t); return text && <div key={d.key} className={isWide(d) ? "sm:col-span-2" : undefined}><dt className="text-sm text-muted-foreground">{t.fields[d.key as keyof HubStrings["fields"]]}</dt><dd className="break-words whitespace-pre-line">{text}</dd></div>; })}
           </dl>
-          <Button type="button" className="mt-5" onClick={() => onClose()}>{t.records.close}</Button>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => onClose()}>{t.records.close}</Button></DialogFooter>
         </>
       ))}
     </Dialog>

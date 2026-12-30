@@ -22,10 +22,11 @@ const page = (slug: string, title: Key, description: Key, blocks: WebBlock[]): W
 const titled = (slug: "activities" | "rooms" | "experiences" | "gallery" | "restaurant" | "groups" | "contact" | "book" | "privacy" | "cookies", blocks: WebBlock[]) =>
   page(slug, `${slug}.title`, `${slug}.text`, [block("title", "page_title", { title: `${slug}.title`, text: `${slug}.text` }), ...blocks]);
 
+const pic = (id: string) => ({ mediaId: `foto-${id}` });
 const activity = (id: "talent" | "mixology" | "party" | "karaoke" | "dance" | "dinner" | "yoga" | "pilates", extra: Partial<WebItem> = {}) =>
   item(id, { name: `act.${id}.n`, text: `act.${id}.t` }, { toConfirm: true, ...extra });
-const room = (id: "mixed" | "female" | "private" | "suite", scene: Scene) =>
-  item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene });
+const room = (id: "mixed" | "female" | "private" | "suite", scene: Scene, photo: string) =>
+  item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene, ...pic(photo) });
 const tour = (id: "sunrise" | "sunset" | "private" | "sail" | "boat" | "rental", scene: Scene, price?: number) =>
   item(id, { name: `tour.${id}.n`, text: `tour.${id}.t`, priceNote: `tour.${id}.p` }, { toConfirm: true, scene, ...(price && { price }) });
 const question = (id: "vibe" | "solo" | "lagoon" | "times" | "age" | "pay" | "wifi" | "visit") =>
@@ -36,12 +37,12 @@ const clause = (id: "privacy.who" | "privacy.what" | "privacy.why" | "privacy.ri
 /** Contenido tomado de yakbacalar.com y adventurelab.mx el 2026-12-29. Lo que Yak debe revisar va "por confirmar". */
 export const seedPages: WebPage[] = [
   page("home", "home.seo.title", "home.seo.text", [
-    block("hero", "hero", { title: "home.hero.title", text: "home.hero.text" }, { scene: "sunrise" }),
+    block("hero", "hero", { title: "home.hero.title", text: "home.hero.text" }, { scene: "sunrise", media: { image: "foto-baile" } }),
     block("direct", "direct", { title: "home.direct.title", text: "home.direct.text", button: "home.direct.button" }),
     block("activities", "activities_preview", { title: "home.activities.title", text: "home.activities.text", button: "home.activities.button" }),
     block("tours", "tours_preview", { title: "home.tours.title", text: "home.tours.text", button: "home.tours.button" }),
     block("rooms", "rooms_preview", { title: "home.rooms.title", text: "home.rooms.text", button: "home.rooms.button" }, { toConfirm: true }),
-    block("lagoon", "lagoon", { title: "home.lagoon.title", text: "home.lagoon.text" }, { scene: "lagoon" }),
+    block("lagoon", "lagoon", { title: "home.lagoon.title", text: "home.lagoon.text" }, { scene: "lagoon", media: { image: "foto-casa" } }),
     block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
     block("reviews", "reviews", { title: "home.reviews.title" }, {
       items: ["1", "2", "3"].map((n) => ({ id: `example-${n}`, visible: true, example: true, texts: {}, plain: { quote: "Reseña de ejemplo. Cámbiala por una real, con su fuente.", author: "Nombre", source: "Google", url: "" } })),
@@ -50,23 +51,23 @@ export const seedPages: WebPage[] = [
   ]),
   titled("activities", [block("agenda", "agenda", { title: "agenda.title", text: "agenda.text" }), block("list", "activities_list", {}, {
     items: [
-      activity("talent", { days: [1], scene: "night" }), activity("mixology", { days: [2], scene: "table" }), activity("party", { days: [3], time: "20:00", price: 0, scene: "night" }),
-      activity("karaoke", { scene: "night" }), activity("dance", { scene: "sunrise" }), activity("dinner", { scene: "table" }), activity("yoga", { scene: "sunrise" }), activity("pilates", { scene: "lagoon" }),
+      activity("talent", { days: [1], scene: "night", ...pic("talento") }), activity("mixology", { days: [2], scene: "table", ...pic("bar") }), activity("party", { days: [3], time: "20:00", price: 0, scene: "night", ...pic("fiesta") }),
+      activity("karaoke", { scene: "night", ...pic("karaoke") }), activity("dance", { scene: "night", ...pic("pista") }), activity("dinner", { scene: "table", ...pic("mesa") }), activity("yoga", { scene: "sunrise", ...pic("yoga") }), activity("pilates", { scene: "lagoon", ...pic("muelle-clase") }),
     ],
   })]),
-  titled("rooms", [block("list", "rooms_list", {}, { items: [room("mixed", "room"), room("female", "room"), room("private", "lagoon"), room("suite", "sunrise")] })]),
+  titled("rooms", [block("list", "rooms_list", {}, { items: [room("mixed", "room", "cuarto-mixto"), room("female", "room", "cuarto-femenino"), room("private", "lagoon", "cuarto-privado"), room("suite", "sunrise", "suite")] })]),
   titled("experiences", [block("list", "tours_list", { button: "tour.button" }, {
-    items: [tour("sunrise", "sunrise", 690), tour("sunset", "paddle", 600), tour("sail", "lagoon"), tour("boat", "lagoon"), tour("private", "paddle", 2100), tour("rental", "paddle", 250)],
+    items: [{ ...tour("sunrise", "sunrise", 690), ...pic("amanecer-paddle") }, tour("sunset", "paddle", 600), tour("sail", "lagoon"), tour("boat", "lagoon"), tour("private", "paddle", 2100), { ...tour("rental", "paddle", 250), ...pic("casa") }],
   })]),
   titled("gallery", [block("photos", "gallery", {}, {
-    items: ([["dock", "sunrise"], ["lagoon", "lagoon"], ["night", "night"], ["room", "room"], ["table", "table"], ["paddle", "paddle"]] as const).map(([id, scene]) => item(id, { caption: `gal.${id}` }, { scene })),
+    items: ([["dock", "sunrise", "yoga"], ["lagoon", "lagoon", "casa"], ["night", "night", "fiesta"], ["room", "room", "cuarto-privado-2"], ["table", "table", "mesa"], ["paddle", "paddle", "amanecer-paddle"]] as const).map(([id, scene, photo]) => item(id, { caption: `gal.${id}` }, { scene, ...pic(photo) })),
   })]),
   titled("restaurant", [
     block("promos", "promos", { title: "promos.title" }),
-    block("menu", "menu", { title: "menu.title", text: "menu.text", button: "menu.button" }, { scene: "table", toConfirm: true, items: [], links: { menu: "https://toteat.app/r/mx/The-Yak-Lake-House/9910/checkin/menu" } }),
+    block("menu", "menu", { title: "menu.title", text: "menu.text", button: "menu.button" }, { scene: "table", media: { image: "foto-bar" }, toConfirm: true, items: [], links: { menu: "https://toteat.app/r/mx/The-Yak-Lake-House/9910/checkin/menu" } }),
     block("table", "table_form", { title: "table.title", text: "table.text" }),
   ]),
-  titled("groups", [block("groups", "groups", { title: "groups.block.title", text: "groups.block.text", button: "groups.block.button" }, { scene: "night", links: { button: "https://rsv.yakbacalar.com/hello" } })]),
+  titled("groups", [block("groups", "groups", { title: "groups.block.title", text: "groups.block.text", button: "groups.block.button" }, { scene: "night", media: { image: "foto-lounge" }, links: { button: "https://rsv.yakbacalar.com/hello" } })]),
   titled("contact", [
     block("contact", "contact", { title: "contact.block.title", text: "contact.block.text" }),
     block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),

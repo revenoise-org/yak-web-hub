@@ -33,10 +33,10 @@ export function TableActions({ id, name, status, t }: { id: string; name: string
   const [pending, start] = useTransition();
   const set = (next: string) => start(() => changeTableStatus(id, next));
   return (
-    <div className="flex flex-wrap gap-2">
-      {status !== "confirmed" && <Button disabled={pending} aria-label={`${t.confirm}: ${name}`} onClick={() => set("confirmed")}>{t.confirm}</Button>}
-      {status !== "cancelled" && <Button variant="outline" disabled={pending} aria-label={`${t.cancel}: ${name}`} onClick={() => set("cancelled")}>{t.cancel}</Button>}
-      {status !== "pending" && <Button variant="ghost" disabled={pending} aria-label={`${t.reopen}: ${name}`} onClick={() => set("pending")}>{t.reopen}</Button>}
+    <div className="flex flex-wrap gap-1.5 md:justify-end">
+      {status !== "confirmed" && <Button size="sm" disabled={pending} aria-label={`${t.confirm}: ${name}`} onClick={() => set("confirmed")}>{t.confirm}</Button>}
+      {status !== "cancelled" && <Button size="sm" variant="outline" disabled={pending} aria-label={`${t.cancel}: ${name}`} onClick={() => set("cancelled")}>{t.cancel}</Button>}
+      {status !== "pending" && <Button size="sm" variant="ghost" disabled={pending} aria-label={`${t.reopen}: ${name}`} onClick={() => set("pending")}>{t.reopen}</Button>}
     </div>
   );
 }

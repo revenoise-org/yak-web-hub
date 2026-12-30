@@ -29,6 +29,9 @@ Especificación completa: `yak/docs/especificacion.md`. Todo es local hasta la f
 **Fase 6 · Métricas y operación**
 - Pantallas de métricas y Cloudbeds, Home completo, Settings y monitoreo. Lista cuando: cada sección muestra su estado de conexión.
 
+**Rediseño después de la fase 6 (pedido el 2026-12-29)**
+- Estructura del Hub de Revenoise con marca Yak, brandbook integrado, editor sobre la página real, fotos y efectos en la web.
+
 **Fase 7 · Integraciones**
 - Cloudbeds (datos y motor de reserva), Metricool, GA4 y traducciones con tu llave de Claude. Lista cuando: ves datos reales de Yak.
 

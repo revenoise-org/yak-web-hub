@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 
-/** Marcador genérico. Se cambia por el logo oficial desde Web configuration (fase 3). */
-export function BrandLogo({ className }: { className?: string }) {
-  return <span className={cn("font-heading text-lg leading-none font-extrabold uppercase", className)}>The Yak Lake House</span>;
+/** Logo oficial del brandbook. `mark`: solo el isotipo, que es el uso principal. `light`: para fondos oscuros. */
+export function BrandLogo({ className, mark, light }: { className?: string; mark?: boolean; light?: boolean }) {
+  const [file, width, height] = mark ? [light ? "isotipo-blanco" : "isotipo-noche", 900, 790] : [light ? "logo-blanco" : "logo-noche", light ? 500 : 900, light ? 370 : 665];
+  return <img src={`/brand/${file}.png`} alt="The Yak Lake House" width={width} height={height} className={cn("w-auto", className)} />;
 }

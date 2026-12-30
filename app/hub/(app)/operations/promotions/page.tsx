@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { PageHead } from "@/components/hub/charts/report";
 import { openPage } from "@/components/hub/open-page";
 import { StatusTag } from "@/components/hub/status";
@@ -11,17 +13,18 @@ export default async function PromotionsPage() {
   const { denied, t: all, lang } = await openPage("ops_promotions");
   if (denied) return denied;
   const t = all.ops, { sample, today, promotions } = await getPromotions();
+  const k = all.columns;
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHead title={all.pages.ops_promotions} sample={sample} t={all}><p className="mt-2 text-muted-foreground">{t.readOnly}</p></PageHead>
-      {!promotions.length && <p>{all.records.empty}</p>}
-      <ul className="divide-y border-y">
-        {promotions.map((p) => {
-          const state = p.to < today ? "ended" : !p.active ? "off" : p.from > today ? "upcoming" : "active";
-          return <li key={p.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4"><div className="min-w-0 flex-1 basis-56"><h2 className="text-lg">{p.name}</h2><p className="text-muted-foreground">{formatDay(p.from, lang)} – {formatDay(p.to, lang)}. {p.minNights > 1 ? `${p.minNights} ${t.minNights}` : t.oneNight}</p></div>
-            <p><strong className="font-heading text-2xl">{p.discount}%</strong> {t.discount}</p><StatusTag status={{ active: "approved", upcoming: "scheduled", ended: "cancelled", off: "cancelled" }[state]} label={t[state]} /></li>;
-        })}
-      </ul>
+    <div>
+      <PageHead sample={sample} t={all}><p className="text-sm text-muted-foreground">{t.readOnly}</p></PageHead>
+      {!promotions.length ? <EmptyState title={all.records.empty} /> : (
+        <Table label={all.pages.ops_promotions} head={[{ label: k.name }, { label: k.validity }, { label: k.minNights }, { label: k.discount }, { label: k.state }]}>
+          {promotions.map((p) => {
+            const state = p.to < today ? "ended" : !p.active ? "off" : p.from > today ? "upcoming" : "active";
+            return <Row key={p.id}><Cell className="font-medium">{p.name}</Cell><Cell label={k.validity}>{formatDay(p.from, lang)} – {formatDay(p.to, lang)}</Cell><Cell label={k.minNights}>{p.minNights}</Cell><Cell label={k.discount} className="font-semibold tabular-nums">{p.discount}%</Cell><Cell label={k.state}><StatusTag status={{ active: "approved", upcoming: "scheduled", ended: "cancelled", off: "cancelled" }[state]} label={t[state]} /></Cell></Row>;
+          })}
+        </Table>
+      )}
     </div>
   );
 }

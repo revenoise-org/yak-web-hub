@@ -96,21 +96,21 @@ Valores iniciales, todos editables en Settings:
 
 ## 6. Hub, sección por sección
 
-**General.** Menú a la izquierda, contenido al centro y Wall a la derecha (en celular, menú y Wall se abren como paneles). Filtros y pestañas quedan en la dirección de la página, para compartir enlaces. Toda pantalla tiene estado de carga, vacío y error con botón para reintentar.
+**General.** Misma estructura que el Hub de Revenoise, con colores y tipografías de Yak: selector de sección a la izquierda con solo sus páginas, favoritos, título en la barra superior y Wall en un cajón a la derecha. Los catálogos se ven en tabla o tarjetas, y se agrega o edita en ventanas. Filtros y pestañas quedan en la dirección de la página, para compartir enlaces. Toda pantalla tiene estado de carga, vacío y error con botón para reintentar.
 
 **Datos de ejemplo.** Lo que depende de una conexión pendiente lleva la etiqueta "Datos de ejemplo".
 
 | Sección | Contenido | Detalle resuelto |
 |---|---|---|
 | Home | Llegadas, salidas, ocupación, ingresos del mes, próximos eventos, accesos | Cada bloque desaparece si no hay permiso |
-| Branding | Brandbook y descarga de logos | Enlace al brandbook oficial, sin copiarlo |
+| Branding | Brandbook y descarga de logos | Brandbook rehecho en 11 pestañas con el formato del Hub, más enlace al original (decisión del 2026-12-29). Si cambia el oficial, se actualiza `lib/hub/brandbook.ts` |
 | Links | Enlaces útiles por categoría | |
 | Contactos | Proveedores, equipo, talento y categorías nuevas | Talento agrega nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Nunca se guarda número de tarjeta |
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |
 | Métricas | Web, Ads, orgánico y operación | El filtro por la marca Yak se fija en el servidor |
 | Operación | Promociones, cuartos y disponibilidad | Solo lectura |
 | Solicitudes | Pedir cambios con adjuntos y seguir su estado | Nuevo → En revisión → En progreso → Listo o Rechazado. Contador mensual y total, sin límite |
-| Editor de la web | Bloques fijos: contenido, orden y visibilidad | Ver sección 8 |
+| Editor de la web | Se edita sobre la página real: clic en un texto o foto y el cambio se ve al momento, en computadora o celular | Ver sección 8 |
 | Reservaciones de mesa | Solicitudes del formulario del restaurante | Pendiente, Confirmada, Cancelada |
 | Settings | Usuarios, niveles, permisos, llaves, llave de Claude, monitoreo | De una llave guardada solo se ven los últimos 4 caracteres |
 

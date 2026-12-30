@@ -24,7 +24,7 @@ export default async function LoginPage() {
     <main className="min-h-dvh bg-laguna px-4 py-8 text-noche sm:py-16">
       <div className="mx-auto max-w-md">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <BrandLogo />
+          <BrandLogo mark className="h-12" />
           <LangButton lang={lang} />
         </div>
         <div className="rounded-xl bg-espuma p-6">

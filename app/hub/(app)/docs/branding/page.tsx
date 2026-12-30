@@ -1,47 +1,90 @@
 import type { Metadata } from "next";
-import { CopyButton, LogoForm, RemoveLogo } from "@/components/hub/branding";
+import { Check, Download, ExternalLink, FolderOpen, X } from "lucide-react";
+import { LogoForm, RemoveLogo } from "@/components/hub/branding";
 import { openPage } from "@/components/hub/open-page";
+import { Tabs } from "@/components/hub/tabs";
 import { Button } from "@/components/ui/button";
+import { CopyValue } from "@/components/ui/copy";
+import { Card, EmptyState, SectionHead } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { getBranding } from "@/lib/data/docs";
+import { BRAND_TABS, brandbook, brandColors, brandIntro, brandLogos, say, type BrandCard } from "@/lib/hub/brandbook";
+import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("branding")).title });
 
-const colors = { laguna: "#74B4B6", noche: "#3D2C5E", atardecer: "#F07D5E", arena: "#FEDDAA", agua: "#EEF6F7", espuma: "#FFFFFF" } as const;
+const covers = { story: "lounge", hospitality: "mesa", photo: "yoga", social: "karaoke" } as Partial<Record<string, string>>;
+const samples = { photo: ["yoga", "mesa", "fiesta", "bar", "baile", "lounge"] };
 
-export default async function BrandingPage() {
-  const { denied, t: all } = await openPage("branding");
+export default async function BrandingPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+  const { denied, t: all, lang } = await openPage("branding");
   if (denied) return denied;
   const t = all.branding, { logos, can } = await getBranding();
+  const wanted = (await searchParams).s, tab = BRAND_TABS.find((x) => x === wanted) ?? "story";
+  const intro = brandIntro[tab], cover = covers[tab];
+  const download = (href: string, name: string, file: string) => <Button asChild variant="outline" size="sm"><a href={href} download={file} aria-label={`${t.download}: ${name}`}><Download aria-hidden />{t.download}</a></Button>;
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="text-3xl">{all.pages.branding}</h1>
-      <p className="mt-2 mb-4 text-lg text-muted-foreground">{t.intro}</p>
-      <Button asChild><a href="https://brandbookyak.netlify.app/" target="_blank" rel="noopener noreferrer">{t.open}</a></Button>
-      <h2 className="mt-10 mb-4 text-2xl">{t.colors}</h2>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3">
-        {(Object.keys(colors) as (keyof typeof colors)[]).map((k) => (
-          <li key={k}><div className="h-24 rounded-xl border" style={{ background: colors[k] }} />
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p><strong className="block">{t.names[k]}</strong>{colors[k]}</p><CopyButton value={colors[k]} t={t} /></div></li>
-        ))}
-      </ul>
-      <h2 className="mt-10 mb-4 text-2xl">{t.type}</h2>
-      <div className="grid gap-8 sm:grid-cols-2">
-        <div><p className="font-heading text-4xl font-extrabold">{t.sample}</p><p className="mt-2"><strong>Outfit</strong>. {t.headings}</p></div>
-        <div><p className="text-4xl">{t.sample}</p><p className="mt-2"><strong>DM Sans</strong>. {t.body}</p></div>
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <Tabs label={all.pages.branding} items={BRAND_TABS.map((x) => ({ href: x === "story" ? "/docs/branding" : `/docs/branding?s=${x}`, label: t.tabs[x], active: x === tab }))} />
+        <Button asChild variant="ghost" className="max-sm:mb-3"><a href="https://brandbookyak.netlify.app/" target="_blank" rel="noopener noreferrer">{t.open}<ExternalLink aria-hidden /></a></Button>
       </div>
-      <h2 className="mt-10 mb-4 text-2xl">{t.logos}</h2>
-      {!logos.length && <p className="text-muted-foreground">{t.noLogos}</p>}
-      <ul className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-        {logos.map((l) => (
-          <li key={l.id}>
-            {/* Fondo Laguna: se ven tanto los logos claros como los oscuros. */}
-            <div className="flex h-36 items-center justify-center rounded-xl bg-laguna p-4">{l.file.type.startsWith("image/") ? <img src={`/files/${l.id}`} alt={l.name} className="max-h-full max-w-full object-contain" /> : <span className="font-heading text-2xl font-bold text-noche">PDF</span>}</div>
-            <p className="mt-2 font-semibold break-words">{l.name}</p>
-            <div className="mt-1 flex flex-wrap gap-2"><Button asChild variant="outline"><a href={`/files/${l.id}`} download={l.file.name}>{t.download}</a></Button>{can.delete && <RemoveLogo id={l.id} name={l.name} t={t} />}</div>
-          </li>
+      <section className="grid overflow-hidden rounded-xl bg-noche text-espuma md:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col justify-center p-6 sm:p-10"><h2 className="text-3xl leading-tight font-extrabold sm:text-4xl">{say(intro.title, lang)}</h2><p className="mt-3 max-w-prose text-pretty">{say(intro.text, lang)}</p></div>
+        {cover ? <img src={`/photos/${cover}.webp`} alt="" className="h-56 w-full object-cover md:h-72" /> : <div className="flex items-center justify-center bg-laguna p-8 max-md:hidden"><img src="/brand/isotipo-noche.png" alt="" className="h-32 w-auto" /></div>}
+      </section>
+
+      <div className="mt-8 flex flex-col gap-10">
+        {tab === "color" && <>
+          <section><SectionHead title={t.share} />
+            <div className="flex h-24 overflow-hidden rounded-xl ring-1 ring-foreground/10" aria-hidden>{brandColors.map((x) => <div key={x.id} style={{ background: x.hex, width: `${x.share}%` }} />)}</div></section>
+          <section><SectionHead title={t.colors} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{brandColors.map((x) => (
+              <li key={x.id}><Card className="overflow-hidden"><div className="h-28 border-b" style={{ background: x.hex }} />
+                <div className="p-4"><div className="flex items-center justify-between"><h3 className="text-base">{t.names[x.id]}</h3><span className="text-sm text-muted-foreground tabular-nums">{x.share}%</span></div>
+                  <p className="flex items-center gap-1 text-sm"><code>{x.hex}</code><CopyValue value={x.hex} label={t.copy} done={t.copied} /></p><p className="text-sm text-muted-foreground">{say(x.use, lang)}</p></div></Card></li>))}</ul></section>
+        </>}
+        {tab === "type" && (
+          <section className="grid gap-3 lg:grid-cols-2">
+            {([["Outfit", "font-heading font-extrabold", t.headingUse], ["DM Sans", "font-sans", t.bodyUse]] as const).map(([name, font, use]) => (
+              <Card key={name} className="p-6"><h2 className="text-lg">{name}</h2><p className="text-sm text-muted-foreground">{use}</p><p className={cn("mt-5 text-5xl leading-tight", font)}>{t.sample}</p><p className={cn("mt-4 text-lg break-all", font)}>ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789</p></Card>))}
+          </section>
+        )}
+        {tab === "logo" && <>
+          <section><SectionHead title={t.official} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{brandLogos.map((x) => (
+              <li key={x.file}><Card className="overflow-hidden"><div className={cn("flex h-44 items-center justify-center p-6", x.on)}><img src={`/brand/${x.file}`} alt={say(x.name, lang)} className="max-h-full max-w-full object-contain" /></div>
+                <div className="flex items-center justify-between gap-3 p-4"><div className="min-w-0"><h3 className="text-base">{say(x.name, lang)}</h3><p className="text-sm text-muted-foreground">{say(x.use, lang)}</p></div>{download(`/brand/${x.file}`, say(x.name, lang), `yak-${x.file}`)}</div></Card></li>))}</ul></section>
+          <section><SectionHead title={t.uploaded} note={t.fileHint}>{can.create && <LogoForm t={all} />}</SectionHead>
+            {!logos.length ? <EmptyState icon={FolderOpen} title={t.noLogos} /> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{logos.map((l) => (
+              <li key={l.id}><Card className="overflow-hidden">
+                {/* Fondo Laguna: se ven tanto los logos claros como los oscuros. */}
+                <div className="flex h-36 items-center justify-center bg-laguna p-4">{l.file.type.startsWith("image/") ? <img src={`/files/${l.id}`} alt={l.name} className="max-h-full max-w-full object-contain" /> : <span className="font-heading text-2xl font-bold text-noche">PDF</span>}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2 p-4"><h3 className="min-w-0 text-base break-words">{l.name}</h3><div className="flex gap-1">{download(`/files/${l.id}`, l.name, l.file.name)}{can.delete && <RemoveLogo id={l.id} name={l.name} t={all} />}</div></div></Card></li>))}</ul>}</section>
+        </>}
+        {tab === "photo" && <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">{samples.photo.map((x) => <li key={x}><img src={`/photos/${x}.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" /></li>)}</ul>}
+        {tab === "borders" && (
+          <div className="flex justify-center rounded-xl bg-agua px-6 py-12"><figure className="w-full max-w-sm -rotate-1 rounded-[22px] bg-espuma p-2.5 text-noche shadow-[0_14px_34px_-14px_rgb(61_44_94/0.38)]"><img src="/photos/casa.webp" alt="" className="aspect-[4/3] w-full rounded-[14px] object-cover" /><figcaption className="px-2 py-3 font-heading font-bold">Your lake house in Bacalar</figcaption></figure></div>
+        )}
+        {brandbook[tab].map((s) => (
+          <section key={s.title[0]}><SectionHead title={say(s.title, lang)} note={s.note && say(s.note, lang)} />
+            {tab === "color" ? (
+              <Table label={t.print} head={[{ label: all.columns.name }, { label: t.print }, { label: t.use }]}>{brandColors.map((x) => <Row key={x.id}><Cell><span className="flex items-center gap-2.5 font-medium"><span aria-hidden className="size-4 rounded-full ring-1 ring-foreground/20" style={{ background: x.hex }} />{t.names[x.id]}</span></Cell><Cell label={t.print} className="tabular-nums">{x.cmyk}</Cell><Cell label={t.use}>{say(x.use, lang)}</Cell></Row>)}</Table>
+            ) : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{s.cards.map((card) => <li key={card.title[0]}><BrandInfo card={card} lang={lang} labels={{ yes: t.yes, no: t.no }} /></li>)}</ul>}</section>
         ))}
-      </ul>
-      {can.create && <LogoForm key={logos.length} t={t} />}
+      </div>
     </div>
+  );
+}
+
+function BrandInfo({ card, lang, labels }: { card: BrandCard; lang: "es" | "en"; labels: { yes: string; no: string } }) {
+  const Icon = card.tone === "yes" ? Check : card.tone === "no" ? X : null;
+  return (
+    <Card className="h-full p-4">
+      <h3 className="flex items-center gap-2 text-base">{Icon && <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full", card.tone === "yes" ? "bg-laguna text-noche" : "bg-atardecer text-noche")}><Icon aria-label={card.tone && labels[card.tone]} className="size-3.5" /></span>}{say(card.title, lang)}</h3>
+      {card.note && <p className="mt-1 text-sm text-pretty text-muted-foreground">{say(card.note, lang)}</p>}
+      {card.items && <ul className="mt-2 flex list-disc flex-col gap-1 pl-4 text-sm marker:text-laguna">{card.items.map((x) => <li key={x[0]}>{say(x, lang)}</li>)}</ul>}
+    </Card>
   );
 }

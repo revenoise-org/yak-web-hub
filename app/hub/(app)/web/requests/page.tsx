@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { ClipboardList, Plus } from "lucide-react";
+import { Tabs } from "@/components/hub/tabs";
+import { EmptyState } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
 import Link from "next/link";
 import { openPage } from "@/components/hub/open-page";
 import { StatusTag } from "@/components/hub/status";
@@ -16,31 +20,19 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const wanted = (await searchParams).status;
   const active = REQUEST_STATUSES.find((s) => s === wanted);
   const shown = active ? requests.filter((r) => r.status === active) : requests;
-  const tab = "flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-muted aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground";
+  const k = t.columns;
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl">{t.pages.request_status}</h1>
-          <p className="mt-1 text-muted-foreground">{thisMonth} {t.requests.thisMonth}, {total} {t.requests.total} ({t.requests.noLimit})</p>
-        </div>
-        {can(viewer, "requests", "create") && <Button asChild><Link href="/web/request">{t.requests.newOne}</Link></Button>}
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <Tabs label={t.requests.changeStatus} items={[{ href: "/web/requests", label: t.requests.all, active: !active }, ...REQUEST_STATUSES.map((s) => ({ href: `/web/requests?status=${s}`, label: `${t.requests.status[s]} (${requests.filter((r) => r.status === s).length})`, active: active === s }))]} />
+        {can(viewer, "requests", "create") && <Button asChild className="max-sm:mb-4 max-sm:w-full"><Link href="/web/request"><Plus aria-hidden />{t.requests.newOne}</Link></Button>}
       </div>
-      <nav aria-label={t.requests.changeStatus} className="mt-5 flex flex-wrap gap-1">
-        <Link href="/web/requests" aria-current={!active || undefined} className={tab}>{t.requests.all}</Link>
-        {REQUEST_STATUSES.map((s) => <Link key={s} href={`/web/requests?status=${s}`} aria-current={active === s || undefined} className={tab}>{t.requests.status[s]} ({requests.filter((r) => r.status === s).length})</Link>)}
-      </nav>
-      {!shown.length && <p className="mt-6 text-muted-foreground">{t.requests.empty}</p>}
-      <ul className="mt-4 divide-y border-y">
-        {shown.map((r) => (
-          <li key={r.id}>
-            <Link href={`/web/requests/${r.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-4 hover:bg-muted">
-              <span className="min-w-0 flex-1 basis-64"><span className="block font-semibold break-words">{r.title}</span><span className="text-sm text-muted-foreground">{r.author}, {formatDateTime(r.createdAt, lang)}</span></span>
-              <StatusTag status={r.status} label={t.requests.status[r.status]} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <p className="mb-3 text-sm text-muted-foreground">{thisMonth} {t.requests.thisMonth}, {total} {t.requests.total} ({t.requests.noLimit})</p>
+      {!shown.length ? <EmptyState icon={ClipboardList} title={t.requests.empty} /> : (
+        <Table label={t.pages.request_status} head={[{ label: k.request }, { label: k.author }, { label: k.created }, { label: k.state }]}>
+          {shown.map((r) => <Row key={r.id}><Cell><Link href={`/web/requests/${r.id}`} className="font-medium break-words underline-offset-4 hover:underline max-md:flex max-md:min-h-11 max-md:items-center">{r.title}</Link></Cell><Cell label={k.author}>{r.author}</Cell><Cell label={k.created}>{formatDateTime(r.createdAt, lang)}</Cell><Cell label={k.state}><StatusTag status={r.status} label={t.requests.status[r.status]} /></Cell></Row>)}
+        </Table>
+      )}
     </div>
   );
 }

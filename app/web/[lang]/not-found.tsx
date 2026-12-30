@@ -14,7 +14,7 @@ export default function WebNotFound() {
   const t = webStrings[lang].notFound;
   return (
     <main className="flex min-h-dvh flex-col bg-laguna p-6 text-noche sm:p-12">
-      <BrandLogo />
+      <BrandLogo mark className="h-12" />
       <div className="my-auto max-w-2xl"><h1 className="text-5xl leading-none sm:text-7xl">{t.title}</h1><p className="mt-5 text-xl">{t.text}</p><Link href={`/${lang}`} className={webButton("dark", "mt-8")}>{t.back}</Link></div>
     </main>
   );

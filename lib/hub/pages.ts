@@ -55,3 +55,14 @@ export function canOpen(who: PermissionHolder, p: HubPage): boolean {
 export function visiblePages(who: PermissionHolder): HubPage[] {
   return hubPages.filter((p) => canOpen(who, p));
 }
+
+/** Las pantallas permitidas, por sección y en el orden del menú. Home queda fuera: se abre desde el logo. */
+export function sectionsFor(who: PermissionHolder): { id: GroupId; pages: HubPage[] }[] {
+  const out: { id: GroupId; pages: HubPage[] }[] = [];
+  for (const p of visiblePages(who)) {
+    if (!p.group) continue;
+    const found = out.find((s) => s.id === p.group);
+    if (found) found.pages.push(p); else out.push({ id: p.group, pages: [p] });
+  }
+  return out;
+}

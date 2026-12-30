@@ -15,7 +15,7 @@ export function AccessEditor({ value, onChange, inherit, t }: { value: Overrides
   };
   return (
     <div>
-      <ul className="divide-y border-y">
+      <ul className="divide-y rounded-xl bg-card px-4 ring-1 ring-foreground/10">
         {editableSections.map((section) => {
           const own = sections[section], shown = own ?? inherit?.sections?.[section], follows = !!inherit && !own;
           const scope = sectionScopes[section];

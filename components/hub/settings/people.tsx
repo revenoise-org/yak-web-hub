@@ -1,9 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Pencil, UserPlus } from "lucide-react";
 import { cancelInvitationAction, inviteAction, saveUserAction } from "@/app/hub/settings-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
+import { toast } from "@/components/ui/toast";
 import { fieldClass } from "@/components/ui/field";
 import type { User } from "@/lib/data/types";
 import type { HubStrings } from "@/lib/i18n/hub";
@@ -13,22 +17,21 @@ import { AccessEditor } from "./access-editor";
 export function People({ users, levels, me, t }: { users: User[]; levels: Level[]; me: string; t: HubStrings }) {
   const s = t.settings;
   const [open, setOpen] = useState<User | null>(null);
-  const [message, setMessage] = useState("");
+  const k = t.columns;
   return (
     <>
-      <p role="status" className="min-h-6 font-medium">{message}</p>
-      <ul className="divide-y border-y">
+      <Table label={t.pages.settings_users} head={[{ label: k.name }, { label: k.email }, { label: k.level }, { label: k.state }, { label: t.shell.actions, className: "text-right" }]}>
         {users.map((u) => (
-          <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-            <div className="min-w-0 flex-1 basis-52"><p className="font-semibold break-words">{u.firstName} {u.lastName}{u.id === me && ` (${s.you})`}</p><p className="text-sm break-all text-muted-foreground">{u.email}</p></div>
-            <p>{t.levels[u.levelId]}</p>
-            {u.overrides && <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-medium">{s.exceptions}</span>}
-            {!u.active && <span className="rounded-md border border-input px-2 py-0.5 text-sm font-medium text-muted-foreground">{s.inactive}</span>}
-            <Button variant="outline" aria-label={`${s.edit}: ${u.firstName} ${u.lastName}`} onClick={() => { setMessage(""); setOpen(u); }}>{s.edit}</Button>
-          </li>
+          <Row key={u.id}>
+            <Cell className="font-medium">{u.firstName} {u.lastName}{u.id === me && ` (${s.you})`}</Cell>
+            <Cell label={k.email} className="break-all text-muted-foreground">{u.email}</Cell>
+            <Cell label={k.level}><span className="inline-flex flex-wrap gap-1"><Badge>{t.levels[u.levelId]}</Badge>{u.overrides && <Badge tone="arena">{s.exceptions}</Badge>}</span></Cell>
+            <Cell label={k.state}><Badge tone={u.active ? "laguna" : "outline"}>{u.active ? s.active : s.inactive}</Badge></Cell>
+            <Cell className="md:text-right"><Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${s.edit}: ${u.firstName} ${u.lastName}`} title={s.edit} onClick={() => setOpen(u)}><Pencil aria-hidden /></Button></Cell>
+          </Row>
         ))}
-      </ul>
-      {open && <UserDialog key={open.id} user={open} levels={levels} t={t} onClose={(saved) => { setOpen(null); if (saved) setMessage(s.saved); }} />}
+      </Table>
+      {open && <UserDialog key={open.id} user={open} levels={levels} t={t} onClose={(saved) => { setOpen(null); if (saved) toast(s.saved); }} />}
     </>
   );
 }
@@ -42,7 +45,7 @@ function UserDialog({ user, levels, t, onClose }: { user: User; levels: Level[];
   const [pending, start] = useTransition();
   const close = () => (JSON.stringify(v) === JSON.stringify(first) ? onClose() : setAsking(true));
   return (
-    <Dialog open wide onOpenChange={close} title={`${user.firstName} ${user.lastName}`}>
+    <Dialog open wide onOpenChange={close} closeLabel={t.records.close} title={`${user.firstName} ${user.lastName}`}>
       <form onSubmit={(e) => { e.preventDefault(); start(async () => { setProblem(""); try { const r = await saveUserAction(user.id, v); if (r.ok) onClose(true); else setProblem(s[r.reason]); } catch { setProblem(s.failed); } }); }}>
         <div className="grid items-end gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">{s.level}<select className={`mt-1 ${fieldClass}`} value={v.levelId} onChange={(e) => setV({ ...v, levelId: e.target.value as LevelId })}>{levels.map((l) => <option key={l.id} value={l.id}>{t.levels[l.id]}</option>)}</select></label>
@@ -55,7 +58,7 @@ function UserDialog({ user, levels, t, onClose }: { user: User; levels: Level[];
         )}
         {problem && <p role="alert" className="mt-4 font-medium text-destructive">{problem}</p>}
         {asking ? <div role="alert" className="mt-5"><p className="font-semibold">{t.records.dirty}</p><div className="mt-2 flex flex-wrap gap-2"><Button type="button" onClick={() => setAsking(false)}>{t.records.stay}</Button><Button type="button" variant="ghost" onClick={() => onClose()}>{t.records.leave}</Button></div></div>
-          : <div className="mt-5 flex flex-wrap gap-2"><Button disabled={pending}>{pending ? s.saving : s.save}</Button><Button type="button" variant="ghost" onClick={close}>{s.cancel}</Button></div>}
+          : <DialogFooter><Button type="button" variant="outline" onClick={close}>{s.cancel}</Button><Button disabled={pending}>{pending ? s.saving : s.save}</Button></DialogFooter>}
       </form>
     </Dialog>
   );
@@ -65,15 +68,24 @@ export function InviteForm({ levels, t }: { levels: LevelId[]; t: HubStrings }) 
   const s = t.settings;
   const [email, setEmail] = useState("");
   const [level, setLevel] = useState<LevelId>("staff");
-  const [state, setState] = useState<{ text: string; bad?: boolean }>({ text: "" });
+  const [open, setOpen] = useState(false);
+  const [problem, setProblem] = useState("");
   const [pending, start] = useTransition();
+  const send = () => start(async () => {
+    try { const r = await inviteAction(email, level); if (!r.ok) return setProblem(r.reason === "email" ? s.email_error : s.taken); setEmail(""); setOpen(false); toast(s.invited); } catch { setProblem(s.failed); }
+  });
   return (
-    <form noValidate className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); start(async () => { try { const r = await inviteAction(email, level); if (r.ok) setEmail(""); setState(r.ok ? { text: s.invited } : { text: r.reason === "email" ? s.email_error : s.taken, bad: true }); } catch { setState({ text: s.failed, bad: true }); } }); }}>
-      <label className="flex-1 basis-60 text-sm font-medium">{s.email}<input type="email" value={email} maxLength={200} aria-invalid={state.bad || undefined} onChange={(e) => setEmail(e.target.value)} className={`mt-1 ${fieldClass}`} /></label>
-      <label className="basis-48 text-sm font-medium">{s.level}<select value={level} onChange={(e) => setLevel(e.target.value as LevelId)} className={`mt-1 ${fieldClass}`}>{levels.map((l) => <option key={l} value={l}>{t.levels[l]}</option>)}</select></label>
-      <Button disabled={pending}>{s.invite}</Button>
-      <p role="status" className={`min-h-6 w-full font-medium ${state.bad ? "text-destructive" : ""}`}>{state.text}</p>
-    </form>
+    <>
+      <Button onClick={() => { setProblem(""); setOpen(true); }}><UserPlus aria-hidden />{s.inviteTitle}</Button>
+      <Dialog open={open} onOpenChange={setOpen} title={s.inviteTitle} description={s.inviteNote} closeLabel={t.records.close}>
+        <form noValidate className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <label className="text-sm font-medium">{s.email}<input type="email" value={email} maxLength={200} aria-invalid={!!problem || undefined} onChange={(e) => { setEmail(e.target.value); setProblem(""); }} className={`mt-1 ${fieldClass}`} /></label>
+          <label className="text-sm font-medium">{s.level}<select value={level} onChange={(e) => setLevel(e.target.value as LevelId)} className={`mt-1 ${fieldClass}`}>{levels.map((l) => <option key={l} value={l}>{t.levels[l]}</option>)}</select></label>
+          {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
+          <DialogFooter className="mt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>{s.cancel}</Button><Button disabled={pending}>{s.invite}</Button></DialogFooter>
+        </form>
+      </Dialog>
+    </>
   );
 }
 export function CancelInvitation({ id, email, t }: { id: string; email: string; t: HubStrings["settings"] }) {

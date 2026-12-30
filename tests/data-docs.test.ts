@@ -96,3 +96,19 @@ describe("Wall", () => {
     expect((await wall.getWall()).canPost).toBe(false);
   });
 });
+
+describe("favoritos del menú", () => {
+  test("cada persona guarda los suyos, sin repetir, y solo de pantallas que puede abrir", async () => {
+    const { requireViewer, saveFavorite } = await import("@/lib/data");
+    await saveFavorite("links", true);
+    await saveFavorite("links", true);
+    await saveFavorite("no_existe", true);
+    expect((await requireViewer()).preference.favorites).toEqual(["links"]);
+    as("volunteer");
+    await saveFavorite("settings_users", true);
+    expect((await requireViewer()).preference.favorites ?? []).toEqual([]);
+    as("super");
+    await saveFavorite("links", false);
+    expect((await requireViewer()).preference.favorites).toEqual([]);
+  });
+});

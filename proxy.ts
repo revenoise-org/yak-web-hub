@@ -25,4 +25,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.rewrite(url);
 }
 
-export const config = { matcher: ["/((?!_next/|media/|favicon.ico|icon.svg).*)"] };
+export const config = { matcher: ["/((?!_next/|media/|photos/|brand/|favicon.ico|icon.svg).*)"] };

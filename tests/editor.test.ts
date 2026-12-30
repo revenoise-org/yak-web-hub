@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { media as seedMedia } from "@/data/seed/media";
 import { levels } from "@/data/seed/levels";
 import { users } from "@/data/seed/users";
 import { seedPages } from "@/data/seed/web/pages";
@@ -47,7 +48,7 @@ describe("traducciones pendientes", () => {
 });
 
 describe("limpieza de lo que manda el editor", () => {
-  const clean = (base: WebPage, input: unknown) => sanitizePage(base, input, [image, video]);
+  const clean = (base: WebPage, input: unknown) => sanitizePage(base, input, [image, video, ...seedMedia]);
   test("todas las páginas iniciales pasan sin cambios", () => {
     for (const p of seedPages) expect(clean(p, structuredClone(p)), p.slug).toEqual({ page: p, errors: [] });
   });

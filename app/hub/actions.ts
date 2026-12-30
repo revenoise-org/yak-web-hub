@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getViewer, LANG_COOKIE, listDemoUsers, savePreference, SESSION_COOKIE } from "@/lib/data";
+import { getViewer, LANG_COOKIE, listDemoUsers, saveFavorite, savePreference, SESSION_COOKIE } from "@/lib/data";
 
 const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" } as const;
 
@@ -39,5 +39,10 @@ export async function setLang(lang: string) {
 export async function setTheme(theme: string) {
   if (theme !== "light" && theme !== "dark") return;
   await savePreference({ theme });
+  refresh();
+}
+
+export async function toggleFavorite(id: string, on: boolean) {
+  await saveFavorite(String(id), on === true);
   refresh();
 }

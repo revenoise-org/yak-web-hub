@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { visiblePages } from "@/lib/hub/pages";
 import { can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
@@ -53,7 +54,7 @@ export async function listDemoUsers(): Promise<User[]> {
   return (await store.read("users")).filter((u) => u.active);
 }
 
-export async function savePreference(change: Partial<Pick<Preference, "lang" | "theme">>): Promise<void> {
+export async function savePreference(change: Partial<Pick<Preference, "lang" | "theme" | "favorites">>): Promise<void> {
   const { preference } = await requireViewer();
   await store.update("preferences", (rows) => {
     const current = rows.find((p) => p.userId === preference.userId) ?? preference;
@@ -61,3 +62,11 @@ export async function savePreference(change: Partial<Pick<Preference, "lang" | "
   });
 }
 
+
+/** Marca o quita una pantalla de los favoritos de quien entra. Solo cuentan las que puede abrir. */
+export async function saveFavorite(id: string, on: boolean): Promise<void> {
+  const viewer = await requireViewer();
+  const allowed = visiblePages(viewer).map((p) => p.id as string);
+  const rest = (viewer.preference.favorites ?? []).filter((x) => x !== id && allowed.includes(x));
+  await savePreference({ favorites: on && allowed.includes(id) ? [...rest, id] : rest });
+}

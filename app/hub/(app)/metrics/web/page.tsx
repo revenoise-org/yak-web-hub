@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Bars, DataTable, Stats, TableToggle } from "@/components/hub/charts/bars";
+import { Bars, Stats } from "@/components/hub/charts/bars";
 import { change, Daily, PageHead, Shares, SpanPicker } from "@/components/hub/charts/report";
 import { openPage } from "@/components/hub/open-page";
 import { webMetrics } from "@/lib/data/metrics";
-import { formatMoney, formatNumber, formatShortDay } from "@/lib/hub/format";
+import { formatNumber } from "@/lib/hub/format";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("metrics_web")).title });
 
@@ -13,8 +13,8 @@ export default async function WebMetricsPage({ searchParams }: { searchParams: P
   const t = all.metrics, { now, before, span, range, sample } = await webMetrics((await searchParams).d);
   const num = (n: number) => formatNumber(n, lang), vs = (a: number, b: number) => change(a, b, span, lang, t);
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHead title={all.pages.metrics_web} sample={sample} t={all}><SpanPicker path="/metrics/web" span={span} range={range} lang={lang} t={all} /></PageHead>
+    <div>
+      <PageHead sample={sample} t={all}><SpanPicker path="/metrics/web" span={span} range={range} lang={lang} t={all} /></PageHead>
       <div className="flex flex-col gap-10">
         <Stats items={[{ label: t.sessions, value: num(now.sessions), note: vs(now.sessions, before.sessions) }, { label: t.users, value: num(now.users), note: vs(now.users, before.users) }, { label: t.bookings, value: num(now.bookings), note: vs(now.bookings, before.bookings) }]} />
         <Daily title={t.perDay} points={now.days.map((d) => ({ date: d.date, value: d.sessions }))} lang={lang} t={t} />

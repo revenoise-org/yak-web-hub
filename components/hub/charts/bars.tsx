@@ -34,10 +34,10 @@ export function Bars({ rows, legend }: { rows: BarRow[]; legend?: string[] }) {
 /** La misma información en tabla, para leerla sin la gráfica. */
 export function DataTable({ head, rows, caption }: { head: string[]; rows: (string | React.ReactNode)[][]; caption: string }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full text-left"><caption className="sr-only">{caption}</caption>
-        <thead><tr className="border-b">{head.map((h) => <th key={h} scope="col" className="py-2 pr-4 text-sm font-medium whitespace-nowrap text-muted-foreground">{h}</th>)}</tr></thead>
-        <tbody className="divide-y">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={cn("py-2.5 pr-4 align-top tabular-nums", j === 0 && "min-w-32 font-medium first-letter:uppercase")}>{c}</td>)}</tr>)}</tbody>
+    <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10" tabIndex={0} role="region" aria-label={caption}>
+      <table className="w-full text-left text-sm"><caption className="sr-only">{caption}</caption>
+        <thead><tr className="border-b">{head.map((h) => <th key={h} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap text-muted-foreground">{h}</th>)}</tr></thead>
+        <tbody className="divide-y">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={cn("px-4 py-2.5 align-top tabular-nums", j === 0 && "min-w-32 font-medium first-letter:uppercase")}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -49,8 +49,8 @@ export function TableToggle({ label, children }: { label: string; children: Reac
 /** Cifras de cabecera, en una sola rejilla. */
 export function Stats({ items }: { items: { label: string; value: string; note?: React.ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4">
-      {items.map((i) => <div key={i.label} className="min-w-0"><dt className="text-sm text-muted-foreground">{i.label}</dt><dd><span className="block font-heading text-2xl font-extrabold break-words tabular-nums sm:text-3xl">{i.value}</span>{i.note && <span className="mt-1 block text-sm">{i.note}</span>}</dd></div>)}
+    <dl className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+      {items.map((i) => <div key={i.label} className="min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10"><dt className="text-sm text-muted-foreground">{i.label}</dt><dd><span className="block font-heading text-2xl font-extrabold break-words tabular-nums sm:text-3xl">{i.value}</span>{i.note && <span className="mt-1 block text-sm">{i.note}</span>}</dd></div>)}
     </dl>
   );
 }

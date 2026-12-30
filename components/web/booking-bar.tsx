@@ -31,7 +31,7 @@ export function BookingBar({ action, t }: { action: string; t: WebStrings["booki
           <span className="mb-0.5 block">{t.checkOut}</span>
           <input type="date" name="checkout" required min={minOut || undefined} value={checkOut} className={field} onChange={(e) => setCheckOut(e.target.value)} />
         </label>
-        <button className="h-11 self-end rounded-lg bg-atardecer px-3 font-heading text-sm font-bold text-noche uppercase hover:bg-arena sm:px-6">
+        <button className="h-11 self-end rounded-full bg-atardecer px-4 font-heading text-sm font-bold text-noche uppercase hover:bg-arena sm:px-7 sm:tracking-[0.14em]">
           <span className="sm:hidden">{t.submitShort}</span><span className="hidden sm:inline">{t.submit}</span>
         </button>
       </div>

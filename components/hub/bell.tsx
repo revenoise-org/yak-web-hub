@@ -29,7 +29,7 @@ export function NotificationBell({ items, t, closeLabel }: { items: BellItem[]; 
       trigger={
         <Button variant="ghost" size="icon" className="relative" aria-label={`${t.open}${unread ? `, ${unread} ${t.unread}` : ""}`} title={t.title}>
           <Bell aria-hidden />
-          {unread > 0 && <span aria-hidden className="absolute top-1 right-0.5 min-w-5 rounded-full bg-atardecer px-1 text-center text-xs leading-5 text-noche">{unread > 9 ? "9+" : unread}</span>}
+          {unread > 0 && <span aria-hidden className="absolute top-0.5 right-0 min-w-4 rounded-full bg-atardecer px-1 text-center text-[0.65rem] leading-4 font-semibold text-noche">{unread > 9 ? "9+" : unread}</span>}
         </Button>
       }>
       {!items.length && <p className="text-muted-foreground">{t.empty}</p>}

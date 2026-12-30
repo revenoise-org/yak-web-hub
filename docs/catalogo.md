@@ -1,6 +1,6 @@
 # Catálogo · Yak Web + Yak Hub
 
-> Actualizado: 2026-12-29 · Fase 3 (Editor). Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
+> Actualizado: 2026-12-29 · Fase 6 + rediseño. Busca aquí antes de construir algo nuevo y actualízalo en el mismo commit.
 
 ## Ficha
 
@@ -50,16 +50,22 @@
 | `createFileStore` | Guarda en archivos sin perder cambios simultáneos | `lib/data/file-store.ts` |
 | Modelo de datos | Tipos de todas las secciones | `lib/data/types.ts` |
 | `hubStrings` | Textos del Hub en español e inglés | `lib/i18n/hub.ts` |
-| `Button` · `SidePanel` | Botón y panel lateral | `components/ui/` |
-| `HubNav` · `PageIcon` | Menú e íconos por pantalla | `components/hub/nav.tsx` |
+| `Button` · `Dialog` · `Confirm` · `Menu` · `toast` | Botón, ventana, confirmación, menú y aviso breve | `components/ui/` |
+| `Table` · `Card` · `Badge` · `EmptyState` · `SectionHead` · `ViewToggle` · `CopyValue` | Tabla (fichas en celular), tarjeta, etiqueta, vacío, encabezado, cambio de vista y copiar | `components/ui/` |
+| `Sidebar` · `PageTitle` · `StarButton` · `PageIcon` | Menú por sección, título, favoritos e íconos | `components/hub/nav.tsx` |
+| `UserMenu` · `WallDrawer` · `MobileMenu` | Barra superior y cajón del Wall | `components/hub/controls.tsx` |
+| `brandbook` | Contenido del brandbook en español e inglés | `lib/hub/brandbook.ts` |
 | `Message` | Sin acceso, no existe, no disponible | `components/hub/message.tsx` |
-| `BrandLogo` | Marcador del logo | `components/brand-logo.tsx` |
+| `BrandLogo` | Logo oficial (`public/brand/`) | `components/brand-logo.tsx` |
 | `routeRequest` | Decide superficie, idioma y redirección de la raíz | `lib/routing.ts` |
 | `blockDefs` | Campos de cada bloque de la web | `lib/web/blocks.ts` |
 | `publicPage` | Quita lo oculto y las reseñas de ejemplo | `lib/web/content.ts` |
 | `pickText` | Texto en el idioma pedido o, si falta, en inglés | `lib/web/localized.ts` |
 | `getPublicContent` · `createTableReservation` | Lectura pública y solicitud de mesa | `lib/data/web.ts` |
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
+| `parseMark` · `data-edit` | Qué texto o foto se eligió en la página. Todo campo nuevo de un bloque lleva `mark()` | `lib/web/marks.ts` · `components/web/blocks.tsx` |
+| Efectos `fx-*` · `SideScroll` · `Letters` | Movimiento al bajar; se apaga con "reducir movimiento" | `app/globals.css` · `components/web/` |
+| Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `data/seed/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
 | `BookingBar` · `ContinueBooking` | Barra de reserva y marcador del motor de Cloudbeds | `components/web/` |
 | `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
@@ -70,7 +76,7 @@
 | `sanitizePage` · `safeUrl` | Revisa lo que manda el editor antes de guardar | `lib/web/edit.ts` |
 | `saveDraft` · `publishDraft` · `restoreVersion` | Borrador, publicación y versiones (máximo 20) | `lib/web/record.ts` |
 | `savePage` · `publishPage` · `saveMedia` | Editor con permisos; las fotos pasan a WebP | `lib/data/editor.ts` |
-| `PageEditor` · `BlockFields` · `MediaPicker` | Pantallas del editor | `components/hub/editor/` |
+| `PageEditor` · `EditCanvas` · `BlockFields` · `MediaPicker` | Editor: panel, página real en vivo, campos y fotos | `components/hub/editor/` |
 | Solicitudes, mesas y avisos | Leer, crear, cambiar estado | `lib/data/hub-web.ts` |
 | `notify` · `notifyWho` · `usersWho` | Mandar avisos a personas o a quien tenga un permiso | `lib/data/notifications.ts` · `lib/hub/recipients.ts` |
 | `saveAttachments` · `detectFile` | Adjuntos y tipo real de un archivo | `lib/data/attachments.ts` · `lib/files.ts` |
@@ -83,7 +89,7 @@
 | `forms` · `readForm` | Campos de cada formulario y su revisión en el servidor | `lib/hub/forms.ts` |
 | `saveRecord` · `deleteRecord` | Guardar y borrar catálogos y contactos con permisos | `lib/data/records.ts` |
 | Agenda y resultados | Leer y guardar con alcance e ingresos protegidos | `lib/data/agenda.ts` · `lib/data/catalogs.ts` |
-| `RecordManager` · `FieldInput` | Lista con buscador y ventana de edición para cualquier formulario | `components/hub/records/` |
+| `RecordManager` · `FieldInput` | Tabla o tarjetas con buscador, filtros y ventana de edición para cualquier formulario | `components/hub/records/` |
 | `WeekBoard` · `SlotDialog` | Tablero de 7 días y su ficha | `components/hub/agenda/` |
 | `Bars` · `DataTable` · `Stats` · `Light` | Gráfica de barras, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
@@ -137,3 +143,4 @@ Settings → Llaves dice cuáles están puestas.
 - 2026-12-29 · Fase 4: Agenda (semana, catálogos, promos, resultados, objetivos y voluntarios), Contactos y agenda pública en la web.
 - 2026-12-29 · Fase 5: Branding con logos descargables, Links, Minutas privadas y Wall.
 - 2026-12-29 · Fase 6: Métricas, Operación, Home y Settings con datos de ejemplo, registro de cambios y monitoreo.
+- 2026-12-29 · Rediseño: estructura del Hub de Revenoise con marca Yak, brandbook integrado, editor sobre la página real, fotos y efectos en la web.

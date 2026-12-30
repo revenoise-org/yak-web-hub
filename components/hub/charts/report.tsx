@@ -8,15 +8,15 @@ import { Bars, DataTable, TableToggle } from "./bars";
 import { LineChart } from "./line-chart";
 
 export function SampleTag({ show, t }: { show: boolean; t: HubStrings }) {
-  return show ? <p className="rounded-lg bg-arena px-3 py-1 text-sm font-medium text-noche">{t.sampleData}</p> : null;
+  return show ? <p className="rounded-full bg-arena px-3 py-0.5 text-xs font-medium text-noche">{t.sampleData}</p> : null;
 }
-export function PageHead({ title, sample, t, children }: { title: string; sample: boolean; t: HubStrings; children?: React.ReactNode }) {
-  return <div className="mb-6"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">{title}</h1><SampleTag show={sample} t={t} /></div>{children}</div>;
+export function PageHead({ sample, t, children }: { sample: boolean; t: HubStrings; children?: React.ReactNode }) {
+  return <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div className="min-w-0">{children}</div><SampleTag show={sample} t={t} /></div>;
 }
 
 export function SpanPicker({ path, span, range, lang, t }: { path: string; span: number; range: { from: string; to: string }; lang: HubLang; t: HubStrings }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <nav aria-label={t.metrics.period} className="flex gap-1">{[7, 28, 90].map((d) => <Button key={d} asChild variant={d === span ? "default" : "outline"}><Link href={`${path}?d=${d}`} aria-current={d === span ? "true" : undefined}>{d} {t.metrics.days}</Link></Button>)}</nav>
       <p className="text-muted-foreground">{formatShortDay(range.from, lang)} – {formatShortDay(range.to, lang)}</p>
     </div>

@@ -61,8 +61,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="text-3xl">{all.pages.agenda_results}</h1>
+    <div>
       <Tabs label={all.pages.agenda_results} items={TABS.map((x) => ({ href: href({ tab: x }), label: t.tabs[x], active: x === tab }))} />
       {withPeriod && (
         <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-3">

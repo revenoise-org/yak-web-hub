@@ -23,7 +23,6 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const href = (date: string) => `/agenda/week?w=${date}`;
   return (
     <div>
-      <h1 className="text-3xl">{all.pages.agenda_week}</h1>
       {(!week.active || week.activeEnded) && week.can.manage && <p role="status" className="mt-3 max-w-prose rounded-lg bg-arena p-3 font-medium text-noche">{week.active ? `${t.ended} ${t.weekOf} ${formatDay(week.active, lang)}.` : t.noLive}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3">
         <div className="flex items-center">

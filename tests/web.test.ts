@@ -1,4 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { media as seedMedia } from "@/data/seed/media";
 import { seedPages } from "@/data/seed/web/pages";
 import { webStrings } from "@/lib/i18n/web";
 import { routeRequest } from "@/lib/routing";
@@ -123,5 +125,17 @@ describe("fechas de reserva", () => {
     const base = "https://hotels.cloudbeds.com/es/reservation/wIqNKR";
     expect(bookingUrl(base, null)).toBe(base);
     expect(bookingUrl(base, { checkIn: "2027-01-10", checkOut: "2027-01-12" })).toBe(`${base}#checkin=2027-01-10&checkout=2027-01-12`);
+  });
+});
+
+describe("fotos de la web", () => {
+  const items = (slug: string) => seedPages.find((p) => p.slug === slug)!.blocks.flatMap((b) => b.items ?? []);
+  test("cada foto inicial existe y cada foto usada está en la biblioteca", () => {
+    for (const m of seedMedia) expect(existsSync(`public${m.url}`), m.url).toBe(true);
+    const ids = new Set(seedMedia.map((m) => m.id));
+    for (const p of seedPages) for (const b of p.blocks) for (const id of [...Object.values(b.media), ...(b.items ?? []).map((i) => i.mediaId)]) if (id) expect(ids.has(id), id).toBe(true);
+  });
+  test("todas las actividades y habitaciones tienen foto", () => {
+    for (const i of [...items("activities"), ...items("rooms")]) expect(i.mediaId, i.id).toBeTruthy();
   });
 });

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Mail } from "lucide-react";
+import { Badge, EmptyState, SectionHead } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { openPage } from "@/components/hub/open-page";
 import { CancelInvitation, InviteForm, People } from "@/components/hub/settings/people";
 import { listPeople } from "@/lib/data/settings";
@@ -11,15 +14,18 @@ export default async function UsersPage() {
   if (denied) return denied;
   const t = all.settings, { users, levels, invitations, me } = await listPeople();
   const now = new Date().toISOString();
+  const k = all.columns;
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="text-3xl">{all.pages.settings_users}</h1>
+    <div className="flex flex-col gap-10">
       <People users={users} levels={levels} me={me} t={all} />
-      <h2 className="mt-10 text-2xl">{t.inviteTitle}</h2><p className="mt-1 mb-4 max-w-prose text-muted-foreground">{t.inviteNote}</p>
-      <InviteForm levels={levels.map((l) => l.id)} t={all} />
-      <h2 className="mt-6 mb-2 text-xl">{t.invites}</h2>
-      {!invitations.length && <p className="text-muted-foreground">{t.noInvites}</p>}
-      <ul className="divide-y">{invitations.map((i) => <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><div className="min-w-0 flex-1 basis-56"><p className="font-semibold break-all">{i.email}</p><p className="text-sm text-muted-foreground">{all.levels[i.levelId]}. {i.expiresAt > now ? t.expires : t.expired} {formatDateTime(i.expiresAt, lang)}</p></div><CancelInvitation id={i.id} email={i.email} t={t} /></li>)}</ul>
+      <section>
+        <SectionHead title={t.invites} note={t.inviteNote}><InviteForm levels={levels.map((l) => l.id)} t={all} /></SectionHead>
+        {!invitations.length ? <EmptyState icon={Mail} title={t.noInvites} /> : (
+          <Table label={t.invites} head={[{ label: k.email }, { label: k.level }, { label: k.expires }, { label: all.shell.actions, className: "text-right" }]}>
+            {invitations.map((i) => <Row key={i.id}><Cell className="font-medium break-all">{i.email}</Cell><Cell label={k.level}><Badge>{all.levels[i.levelId]}</Badge></Cell><Cell label={k.expires}>{i.expiresAt > now ? t.expires : t.expired} {formatDateTime(i.expiresAt, lang)}</Cell><Cell className="md:text-right"><CancelInvitation id={i.id} email={i.email} t={t} /></Cell></Row>)}
+          </Table>
+        )}
+      </section>
     </div>
   );
 }

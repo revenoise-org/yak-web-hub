@@ -2,6 +2,7 @@ import type { HubLang } from "@/lib/data/types";
 import { hubAgendaStrings } from "./hub-agenda";
 import { hubDocsStrings } from "./hub-docs";
 import { hubOpsStrings } from "./hub-ops";
+import { hubShellStrings } from "./hub-shell";
 import { hubWebStrings } from "./hub-web";
 
 const es = {
@@ -9,6 +10,7 @@ const es = {
   ...hubAgendaStrings.es,
   ...hubDocsStrings.es,
   ...hubOpsStrings.es,
+  ...hubShellStrings.es,
   skip: "Ir al contenido",
   menu: "Menú", openMenu: "Abrir menú", close: "Cerrar",
   lightMode: "Usar modo claro", darkMode: "Usar modo oscuro", signOut: "Salir",
@@ -21,7 +23,7 @@ const es = {
   error: { title: "Algo salió mal", text: "No pudimos cargar esta pantalla.", retry: "Reintentar" },
   actions: { view: "ver", create: "crear", edit: "editar", delete: "borrar" },
   home: {
-    hello: "Hola", arrivals: "Llegadas hoy", departures: "Salidas hoy", occupancy: "Ocupación", income: "Ingresos del mes",
+    hello: "Hola", today: "Hoy en la casa", arrivals: "Llegadas hoy", departures: "Salidas hoy", occupancy: "Ocupación", income: "Ingresos del mes",
     previous: "Mes pasado", events: "Próximos eventos", noEvents: "La agenda no tiene nada próximo.", activity: "Actividad", night: "Evento nocturno", sections: "Tus secciones",
   },
   groups: { docs: "Documentación", metrics: "Métricas", agenda: "Agenda", operations: "Operación", web: "Web configuration", settings: "Settings" },
@@ -46,6 +48,7 @@ const en: HubStrings = {
   ...hubAgendaStrings.en,
   ...hubDocsStrings.en,
   ...hubOpsStrings.en,
+  ...hubShellStrings.en,
   skip: "Skip to content",
   menu: "Menu", openMenu: "Open menu", close: "Close",
   lightMode: "Use light mode", darkMode: "Use dark mode", signOut: "Sign out",
@@ -58,7 +61,7 @@ const en: HubStrings = {
   error: { title: "Something went wrong", text: "We couldn't load this screen.", retry: "Try again" },
   actions: { view: "view", create: "create", edit: "edit", delete: "delete" },
   home: {
-    hello: "Hi", arrivals: "Arrivals today", departures: "Departures today", occupancy: "Occupancy", income: "Income this month",
+    hello: "Hi", today: "Today at the house", arrivals: "Arrivals today", departures: "Departures today", occupancy: "Occupancy", income: "Income this month",
     previous: "Last month", events: "Upcoming events", noEvents: "Nothing coming up in the agenda.", activity: "Activity", night: "Night event", sections: "Your sections",
   },
   groups: { docs: "Documentation", metrics: "Metrics", agenda: "Agenda", operations: "Operations", web: "Web configuration", settings: "Settings" },

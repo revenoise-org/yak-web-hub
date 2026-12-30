@@ -20,8 +20,8 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
   const t = all.ops, { sample, today, days, rooms } = await getAvailability(typeof from === "string" ? from : undefined);
   const href = (date: string) => `/operations/availability?from=${date}`;
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHead title={all.pages.ops_availability} sample={sample} t={all}><p className="mt-2 text-muted-foreground">{t.free} {t.readOnly}</p></PageHead>
+    <div>
+      <PageHead sample={sample} t={all}><p className="mt-2 text-muted-foreground">{t.free} {t.readOnly}</p></PageHead>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="flex items-center">
           {days[0] > today && <Button asChild variant="ghost" size="icon"><Link href={href(addDays(days[0], -14))} aria-label={t.previous}><ChevronLeft aria-hidden /></Link></Button>}

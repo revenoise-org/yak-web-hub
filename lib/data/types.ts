@@ -13,7 +13,7 @@ interface Timestamps { createdAt: string; updatedAt: string }
 
 // Personas
 export interface User { id: Id; firstName: string; lastName: string; email: string; levelId: LevelId; overrides?: Overrides; active: boolean }
-export interface Preference { userId: Id; lang: HubLang; theme: Theme }
+export interface Preference { userId: Id; lang: HubLang; theme: Theme; /** Pantallas marcadas con estrella en el menú. */ favorites?: string[] }
 export interface Invitation extends Timestamps { id: Id; email: string; levelId: LevelId; expiresAt: string; acceptedAt?: string }
 
 // Contactos (talento y proveedores son la misma base)

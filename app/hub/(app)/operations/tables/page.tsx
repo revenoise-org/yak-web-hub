@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Utensils } from "lucide-react";
+import { EmptyState, SectionHead } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
 import { openPage } from "@/components/hub/open-page";
 import { StatusTag } from "@/components/hub/status";
 import { TableActions } from "@/components/hub/status-controls";
@@ -14,34 +17,32 @@ export default async function TablesPage() {
   const t = all.tables;
   const { tables, showContact, canEdit } = await listTables();
   const today = todayInCancun();
+  const k = all.columns;
   const groups = [
     { title: t.upcoming, rows: tables.filter((r) => r.date >= today) },
     { title: t.past, rows: tables.filter((r) => r.date < today).reverse() },
   ];
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="text-3xl">{all.pages.table_reservations}</h1>
-      <p className="mt-2 text-muted-foreground">{canEdit ? t.note : !showContact && t.hidden}</p>
+    <div className="flex flex-col gap-8">
+      {(canEdit || !showContact) && <p className="text-sm text-muted-foreground">{canEdit ? t.note : t.hidden}</p>}
       {groups.map(({ title, rows }, i) => (i === 0 || rows.length > 0) && (
-        <section key={title} className="mt-8">
-          <h2 className="mb-2 text-xl">{title}</h2>
-          {!rows.length && <p className="text-muted-foreground">{t.empty}</p>}
-          <ul className="divide-y border-y">
-            {rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
-                <div className="min-w-0 flex-1 basis-72">
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><strong className="break-words">{r.name}</strong><StatusTag status={r.status} label={t.status[r.status]} /></p>
-                  <p>{formatDay(r.date, lang)}, {r.time}. {r.people} {t.people}</p>
-                  {(r.phone || r.email) && <p className="flex flex-wrap gap-x-4 text-sm">
-                    {r.phone && <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="py-1 underline underline-offset-4">{r.phone}</a>}
-                    {r.email && <a href={`mailto:${r.email}`} className="py-1 break-all underline underline-offset-4">{r.email}</a>}
-                  </p>}
-                  {r.notes && <p className="mt-1 text-sm break-words text-muted-foreground">{r.notes}</p>}
-                </div>
-                {canEdit && <TableActions id={r.id} name={r.name} status={r.status} t={t} />}
-              </li>
-            ))}
-          </ul>
+        <section key={title}>
+          <SectionHead title={title} />
+          {!rows.length ? <EmptyState icon={Utensils} title={t.empty} /> : (
+            <Table label={title} head={[{ label: k.name }, { label: k.date }, { label: k.people }, ...(showContact ? [{ label: k.contact }] : []), { label: k.notes }, { label: k.state }, ...(canEdit ? [{ label: all.shell.actions, className: "text-right" }] : [])]}>
+              {rows.map((r) => (
+                <Row key={r.id}>
+                  <Cell className="font-medium break-words">{r.name}</Cell>
+                  <Cell label={k.date} className="md:whitespace-nowrap">{formatDay(r.date, lang)}, {r.time}</Cell>
+                  <Cell label={k.people} className="tabular-nums">{r.people}</Cell>
+                  {showContact && <Cell label={k.contact}>{(r.phone || r.email) && <span className="inline-flex flex-col align-top">{r.phone && <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="whitespace-nowrap underline-offset-4 hover:underline max-md:py-1.5">{r.phone}</a>}{r.email && <a href={`mailto:${r.email}`} className="break-all underline-offset-4 hover:underline max-md:py-1.5">{r.email}</a>}</span>}</Cell>}
+                  <Cell label={k.notes} className="break-words md:max-w-60">{r.notes}</Cell>
+                  <Cell label={k.state}><StatusTag status={r.status} label={t.status[r.status]} /></Cell>
+                  {canEdit && <Cell><TableActions id={r.id} name={r.name} status={r.status} t={t} /></Cell>}
+                </Row>
+              ))}
+            </Table>
+          )}
         </section>
       ))}
     </div>

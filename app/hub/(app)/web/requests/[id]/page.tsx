@@ -17,9 +17,9 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!request) notFound();
   const t = all.requests;
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <Link href="/web/requests" className="inline-flex min-h-11 items-center underline underline-offset-4">{t.back}</Link>
-      <h1 className="mt-2 text-3xl break-words">{request.title}</h1>
+      <h2 className="mt-2 text-3xl break-words">{request.title}</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <StatusTag status={request.status} label={t.status[request.status]} />
         <p className="text-sm text-muted-foreground">{t.sentBy} {request.author}, {formatDateTime(request.createdAt, lang)}</p>

@@ -13,7 +13,7 @@ import { audit } from "./audit";
 import { authorize } from "./index";
 import { dataDir, store } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
-import { composeContent, currentRecord, readRecords, refreshWeb } from "./web";
+import { composeContent, currentRecord, listMedia, readRecords, refreshWeb } from "./web";
 
 /** Editor de la web: todo exige permiso de web_editor. */
 export interface EditorState {
@@ -41,7 +41,7 @@ export async function listEditorPages() {
 export async function getEditorPage(slug: string): Promise<{ state: EditorState; media: MediaFile[] } | null> {
   await authorize("web_editor", "view");
   const record = (await readRecords()).find((r) => r.slug === slug);
-  return record ? { state: await toState(record), media: (await store.read("media")).reverse() } : null;
+  return record ? { state: await toState(record), media: (await listMedia()).reverse() } : null;
 }
 
 export async function getPreview(slug: string) {
@@ -63,7 +63,7 @@ const stamp = (by: string) => ({ by, at: new Date().toISOString() });
 
 export async function savePage(slug: string, rev: number, input: unknown): Promise<EditorResult> {
   const { user } = await authorize("web_editor", "edit");
-  const media = await store.read("media");
+  const media = await listMedia();
   let fields: string[] = [];
   const result = await change(slug, (r) => {
     const { page, errors } = sanitizePage(r.draft ?? r.published, input, media);

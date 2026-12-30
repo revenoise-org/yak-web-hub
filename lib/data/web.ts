@@ -23,6 +23,12 @@ export async function readRecords(): Promise<WebRecord[]> {
   return seed.web.map((initial) => currentRecord(initial, saved));
 }
 
+/** Las fotos iniciales siempre están, aunque ya se hayan subido otras. */
+export async function listMedia(): Promise<MediaFile[]> {
+  const saved = await store.read("media");
+  return [...seed.media.filter((m) => !saved.some((s) => s.id === m.id)), ...saved];
+}
+
 export interface SiteContent {
   page?: WebPage;
   site: Record<string, string>;
@@ -44,7 +50,7 @@ export async function readPublicAgenda() {
 }
 
 export async function composeContent(slug: string, pick: (record: WebRecord) => WebPage): Promise<SiteContent> {
-  const [records, media, agenda] = await Promise.all([readRecords(), store.read("media"), readPublicAgenda()]);
+  const [records, media, agenda] = await Promise.all([readRecords(), listMedia(), readPublicAgenda()]);
   const get = (s: string) => {
     const record = records.find((r) => r.slug === s);
     return record && publicPage(pick(record));

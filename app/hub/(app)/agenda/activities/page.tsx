@@ -12,14 +12,13 @@ export default async function ActivitiesPage() {
   const { rows, choices, can } = await getActivities();
   const colors = Object.entries(t.colors).map(([value, label]) => ({ value, label }));
   const price = (n: number) => (n ? formatMoney(n, lang) : t.agenda.free);
+  const k = t.columns, talentOf = (id?: string) => choices.talents.find((x) => x.value === id)?.label;
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="mb-5 text-3xl">{t.pages.agenda_activities}</h1>
-      <RecordManager form="activity" lang={lang} t={t} can={can} choices={{ ...choices, colors }} newLabel={t.agenda.newRecord.activity} defaults={{ color: "laguna", guestPrice: 0, externalPrice: 0 }}
-        rows={rows.map(({ id, ...a }) => ({
-          id, title: a.name.values[lang] ?? a.name.values.es ?? "", swatch: a.color, values: a,
-          lines: [`${a.startTime} – ${a.endTime}. ${t.agenda.guests}: ${price(a.guestPrice)}. ${t.agenda.visitors}: ${price(a.externalPrice)}`, choices.talents.find((x) => x.value === a.talentId)?.label ?? ""].filter(Boolean),
-        }))} />
-    </div>
+    <RecordManager form="activity" lang={lang} t={t} can={can} choices={{ ...choices, colors }} newLabel={t.agenda.newRecord.activity} defaults={{ color: "laguna", guestPrice: 0, externalPrice: 0 }}
+      columns={[{ key: "time", label: k.time, className: "md:whitespace-nowrap tabular-nums" }, { key: "guests", label: k.guests }, { key: "visitors", label: k.visitors }, { key: "talent", label: k.talent }, { key: "notes", label: k.notes, className: "md:max-w-64" }]}
+      rows={rows.map(({ id, ...a }) => ({
+        id, title: a.name.values[lang] ?? a.name.values.es ?? "", swatch: a.color, values: a, find: [talentOf(a.talentId) ?? "", a.internalNotes ?? ""],
+        cells: { time: `${a.startTime} – ${a.endTime}`, guests: price(a.guestPrice), visitors: price(a.externalPrice), talent: talentOf(a.talentId), notes: a.internalNotes && <span className="line-clamp-2">{a.internalNotes}</span> },
+      }))} />
   );
 }

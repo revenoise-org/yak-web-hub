@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Bars, DataTable, Stats, TableToggle } from "@/components/hub/charts/bars";
-import { change, Daily, PageHead, Shares, SpanPicker } from "@/components/hub/charts/report";
+import { change, Daily, PageHead, SpanPicker } from "@/components/hub/charts/report";
 import { openPage } from "@/components/hub/open-page";
 import { organicMetrics } from "@/lib/data/metrics";
-import { formatMoney, formatNumber, formatShortDay } from "@/lib/hub/format";
+import { formatNumber, formatShortDay } from "@/lib/hub/format";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("metrics_organic")).title });
 
@@ -13,8 +13,8 @@ export default async function OrganicMetricsPage({ searchParams }: { searchParam
   const t = all.metrics, { now, before, span, range, sample } = await organicMetrics((await searchParams).d);
   const num = (n: number) => formatNumber(n, lang), vs = (a: number, b: number) => change(a, b, span, lang, t);
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHead title={all.pages.metrics_organic} sample={sample} t={all}><SpanPicker path="/metrics/organic" span={span} range={range} lang={lang} t={all} /></PageHead>
+    <div>
+      <PageHead sample={sample} t={all}><SpanPicker path="/metrics/organic" span={span} range={range} lang={lang} t={all} /></PageHead>
       <div className="flex flex-col gap-10">
         <Stats items={[{ label: t.followers, value: num(now.followers) }, { label: t.newFollowers, value: num(now.newFollowers), note: vs(now.newFollowers, before.newFollowers) }, { label: t.reach, value: num(now.reach), note: vs(now.reach, before.reach) }, { label: t.interactions, value: num(now.interactions), note: vs(now.interactions, before.interactions) }]} />
         <Daily title={t.reachPerDay} points={now.days.map((d) => ({ date: d.date, value: d.reach }))} lang={lang} t={t} />

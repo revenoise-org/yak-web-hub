@@ -44,11 +44,10 @@ export function MediaPicker({ kind, value, media, onAdd, onChange, label, t }: {
         <Button type="button" variant="outline" onClick={() => setOpen(true)}>{current ? t.changeMedia : kind === "image" ? t.choosePhoto : t.chooseVideo}</Button>
         {current && <Button type="button" variant="ghost" onClick={() => onChange(undefined)}>{t.removeMedia}</Button>}
       </div>
-      <Dialog open={open} onOpenChange={setOpen} title={t.library} wide>
+      <Dialog open={open} onOpenChange={setOpen} title={t.library} closeLabel={t.cancel} wide>
         <input ref={input} type="file" accept={ACCEPT[kind]} className="sr-only" tabIndex={-1} aria-label={t.upload} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" disabled={uploading} onClick={() => input.current?.click()}>{uploading ? t.uploading : t.upload}</Button>
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t.cancel}</Button>
         </div>
         {error && <p role="alert" className="mt-3 text-destructive">{error}</p>}
         {!options.length && <p className="mt-4 text-muted-foreground">{t.emptyLibrary}</p>}

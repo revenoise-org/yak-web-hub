@@ -17,9 +17,8 @@ export function LevelForm({ level, t }: { level: Level; t: HubStrings }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(() => saveLevelAction(level.id, value)); }}>
       <AccessEditor value={value} onChange={(v) => { setMessage(""); setValue({ sections: v.sections ?? {}, fields: v.fields ?? {} }); }} t={t} />
-      <p role="status" className="mt-3 min-h-6 font-medium">{message}</p>
-      <div className="flex flex-wrap items-center gap-2"><Button disabled={pending}>{pending ? s.saving : s.save}</Button>
-        {asking ? <><Button type="button" variant="outline" disabled={pending} onClick={() => { setAsking(false); run(async () => { setValue(await resetLevelAction(level.id)); }); }}>{s.resetSure}</Button><Button type="button" variant="ghost" onClick={() => setAsking(false)}>{s.cancel}</Button></> : <Button type="button" variant="ghost" onClick={() => setAsking(true)}>{s.reset}</Button>}</div>
+      <div className="sticky bottom-0 -mx-1 mt-6 flex flex-wrap items-center gap-2 border-t bg-background px-1 py-3"><Button disabled={pending}>{pending ? s.saving : s.save}</Button>
+        {asking ? <><Button type="button" variant="outline" disabled={pending} onClick={() => { setAsking(false); run(async () => { setValue(await resetLevelAction(level.id)); }); }}>{s.resetSure}</Button><Button type="button" variant="ghost" onClick={() => setAsking(false)}>{s.cancel}</Button></> : <Button type="button" variant="ghost" onClick={() => setAsking(true)}>{s.reset}</Button>}<p role="status" className="text-sm font-medium">{message}</p></div>
     </form>
   );
 }
