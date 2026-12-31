@@ -23,13 +23,20 @@ export const brandColors = [
   { id: "atardecer", hex: "#f07d5e", share: 2, cmyk: "1 · 61 · 61 · 2", use: ["Solo detalles", "Details only"] },
 ] as const satisfies readonly { id: string; hex: string; share: number; cmyk: string; use: Text }[];
 
+/** Archivos de `public/brand`, con el mismo nombre en SVG y PNG. `print`: también hay PDF en CMYK (`_cmyk.pdf`). */
 export const brandLogos = [
-  { file: "isotipo-noche.png", name: ["Isotipo Noche", "Night symbol"], on: "bg-laguna", use: ["Uso principal, sobre Laguna o blanco", "Main use, on Lagoon or white"] },
-  { file: "isotipo-blanco.png", name: ["Isotipo blanco", "White symbol"], on: "bg-noche", use: ["Sobre Noche o sobre foto", "On Night or on photos"] },
-  { file: "isotipo-laguna.png", name: ["Isotipo Laguna", "Lagoon symbol"], on: "bg-noche", use: ["Sobre Noche", "On Night"] },
-  { file: "logo-noche.png", name: ["Logo completo Noche", "Full Night logo"], on: "bg-agua", use: ["Cuando hace falta decir el nombre", "When the name needs to be read"] },
-  { file: "logo-blanco.png", name: ["Logo completo blanco", "Full white logo"], on: "bg-noche", use: ["Cuando hace falta decir el nombre", "When the name needs to be read"] },
-] as const satisfies readonly { file: string; name: Text; on: string; use: Text }[];
+  { file: "yak_isotipo_noche", name: ["Isotipo Noche", "Night symbol"], on: "bg-laguna", print: true, use: ["Uso principal, sobre Laguna o blanco", "Main use, on Lagoon or white"] },
+  { file: "yak_isotipo_blanco", name: ["Isotipo blanco", "White symbol"], on: "bg-noche", print: true, use: ["Sobre Noche o sobre foto", "On Night or on photos"] },
+  { file: "yak_isotipo_laguna", name: ["Isotipo Laguna", "Lagoon symbol"], on: "bg-noche", print: true, use: ["Sobre Noche", "On Night"] },
+  { file: "yak_logo-completo_noche", name: ["Logo completo Noche", "Full Night logo"], on: "bg-agua", print: true, use: ["Cuando hace falta decir el nombre", "When the name needs to be read"] },
+  { file: "yak_logo-completo_blanco", name: ["Logo completo blanco", "Full white logo"], on: "bg-noche", print: true, use: ["Cuando hace falta decir el nombre", "When the name needs to be read"] },
+  { file: "yak_icono_noche", name: ["Ícono Noche", "Night icon"], on: "bg-agua", print: false, use: ["Foto de perfil e ícono de app", "Profile photo and app icon"] },
+  { file: "yak_icono_noche-laguna", name: ["Ícono Noche y Laguna", "Night and Lagoon icon"], on: "bg-agua", print: false, use: ["Foto de perfil e ícono de app", "Profile photo and app icon"] },
+  { file: "yak_icono_laguna", name: ["Ícono Laguna", "Lagoon icon"], on: "bg-agua", print: false, use: ["Foto de perfil e ícono de app", "Profile photo and app icon"] },
+  { file: "yak_icono_blanco", name: ["Ícono blanco", "White icon"], on: "bg-agua", print: false, use: ["Foto de perfil e ícono de app", "Profile photo and app icon"] },
+  { file: "yak_isotipo_negro", name: ["Isotipo negro", "Black symbol"], on: "bg-espuma", print: true, use: ["Solo tickets y sellos, si la máquina no permite otro color", "Only receipts and stamps, if the machine allows no other color"] },
+  { file: "yak_logo-completo_negro", name: ["Logo completo negro", "Full black logo"], on: "bg-espuma", print: true, use: ["Solo tickets y sellos, si la máquina no permite otro color", "Only receipts and stamps, if the machine allows no other color"] },
+] as const satisfies readonly { file: string; name: Text; on: string; print: boolean; use: Text }[];
 
 export const brandIntro: Record<BrandTab, { title: Text; text: Text }> = {
   story: { title: ["Aquí no se venden camas. Se viven historias.", "We don't sell beds here. We live stories."], text: ["Un hostal social a la orilla de la Laguna de Bacalar. Llegas solo y te vas en comunidad.", "A social hostel on the shore of the Bacalar lagoon. You arrive alone and leave as part of a community."] },
