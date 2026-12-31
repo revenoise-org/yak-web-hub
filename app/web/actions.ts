@@ -16,6 +16,8 @@ export async function requestTable(_: TableState, form: FormData): Promise<Table
   if (form.get("website")) return { status: "ok" };
   const { data, errors } = readTableForm(form, todayInCancun());
   if (!data) return { status: "invalid", errors, values };
+  // En internet no se guardan datos de visitantes hasta abrirlo: faltan respaldos y cerrar las pruebas de acceso.
+  if (process.env.VERCEL && process.env.YAK_TABLES_OPEN !== "true") return { status: "failed", values };
   if (!allow((await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local")) return { status: "busy", values };
   try {
     await createTableReservation(data);

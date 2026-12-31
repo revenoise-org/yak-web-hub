@@ -153,6 +153,7 @@ Sin ellos, la app usa archivos locales y el acceso simulado: una cookie dice qu�
 |---|---|
 | `YAK_SITE_URL` | Dominio que usan los buscadores. Por omisión, https://yakbacalar.com |
 | `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
+| `YAK_TABLES_OPEN` | `true` permite que el formulario de mesas guarde en internet. Solo con respaldos y la 8C cerrada |
 | `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Medición. Sin esto no se carga nada |
 
 ## Llaves de las conexiones (se usan desde la fase 7)
