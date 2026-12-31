@@ -1,6 +1,6 @@
 # Plan de la fase 8 · Base de datos y acceso real
 
-**Estado al 2026-12-31: 8A lista en esta computadora, espera la revisión de Mario (`docs/tablas-y-permisos.md`). No se ha creado nada en internet desde este plan.** Cada etapa espera el "sí" de Mario, y antes de crear una cuenta, proyecto o cobro se pide aparte.
+**Estado al 2026-12-31: 8A cerrada. 8B aprobada y en curso: el código de la conexión, el almacén y la entrada por invitación (adelanto de la 8C) está listo y probado en esta computadora. Falta crear las tablas en Supabase. No se ha creado nada en internet desde este plan.** Cada etapa espera el "sí" de Mario, y antes de crear una cuenta, proyecto o cobro se pide aparte.
 
 ## Qué se logra
 
@@ -69,7 +69,7 @@ El respaldo diario de Supabase no incluye las fotos ni los videos: se respaldan 
 ## Decisiones de Mario
 
 1. **Repositorio.** Las instrucciones pedían uno privado y hoy es público. Propuesta: hacerlo privado antes de la 8B. Con el plan gratis de Vercel, un repositorio privado de una organización puede dejar de publicarse solo; se revisa antes de cambiarlo.
-2. **Proyecto de Supabase.** El 2026-12-30 ya existía uno vacío, `yak-web-hub`, en la organización GMI y en el oeste de Estados Unidos (us-west-2). Mario confirma si es el correcto. La región no se cambia después: la propuesta era el este, junto a los servidores de Vercel.
+2. **Proyecto de Supabase.** El 2026-12-30 ya existía uno vacío, `yak-web-hub`, en la organización GMI y en el oeste de Estados Unidos (us-west-2). **Confirmado por Mario el 2026-12-31:** GMI es la organización, y se usa ese proyecto. La región no se cambia después.
 3. **Primeras personas.** Quiénes entran primero y con qué nivel.
 4. **Dominio.** Quién administra yakbacalar.com. Se necesita para que los correos salgan a nombre de Yak.
 

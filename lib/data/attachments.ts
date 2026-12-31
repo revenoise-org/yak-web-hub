@@ -1,12 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { detectFile } from "@/lib/files";
-import { dataDir } from "./store";
+import { getStored, putFile } from "./files";
 import type { Attachment } from "./types";
 
-const dir = path.join(dataDir, "attachments");
 export const MAX_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 
@@ -19,9 +16,11 @@ export async function saveAttachments(files: File[]): Promise<Attachment[] | nul
     return type && !type.startsWith("video/") ? { data, info: { id: randomUUID(), name: f.name.slice(0, 120), type, size: f.size } } : null;
   }));
   if (ready.includes(null)) return null;
-  await mkdir(dir, { recursive: true });
-  return Promise.all(ready.map(async (r) => { await writeFile(path.join(dir, r!.info.id), r!.data); return r!.info; }));
+  return Promise.all(ready.map(async (r) => { await putFile("attachments", r!.info.id, r!.data, r!.info.type); return r!.info; }));
 }
 
-export const attachmentPath = (id: string) => path.join(dir, id);
-export const readAttachmentFile = (id: string) => readFile(attachmentPath(id));
+export async function readAttachmentFile(id: string): Promise<Buffer> {
+  const data = await getStored("attachments", id);
+  if (!data) throw new Error("El archivo no está");
+  return data;
+}

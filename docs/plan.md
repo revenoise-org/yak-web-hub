@@ -36,6 +36,6 @@ Especificación completa: `yak/docs/especificacion.md`. Todo es local hasta la f
 - Cloudbeds (datos y motor de reserva), Metricool, GA4 y traducciones con tu llave de Claude. Lista cuando: ves datos reales de Yak.
 
 **Fase 8 · Supabase y publicación (solo cuando apruebes subir)**
-- Detalle por etapas: `docs/plan-fase-8.md`. La 8A espera tu revisión de `docs/tablas-y-permisos.md`.
+- Detalle por etapas: `docs/plan-fase-8.md`. La 8A está cerrada y la 8B en curso.
 - GitHub, Supabase, login real, invitaciones, permisos en la base, cifrado, correos, Google Calendar, Vercel Pro, redirecciones y dominios. Pido tu "sí" antes de crear cada cosa.
 - Lista cuando: un usuario sin permiso no puede ver la CLABE y tú lo apruebas.

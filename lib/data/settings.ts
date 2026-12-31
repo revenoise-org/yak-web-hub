@@ -44,7 +44,7 @@ export async function saveUser(id: Id, input: unknown): Promise<{ ok: true } | {
   return { ok: true };
 }
 
-/** Simulada: el correo y el registro real llegan en la fase 8. */
+/** Quien reciba la invitación entra con ese correo (session.ts). El aviso por correo llega en la 8D. */
 export async function invite(email: string, levelId: string): Promise<{ ok: true } | { ok: false; reason: "email" | "taken" }> {
   const { user } = await authorize("settings", "create");
   const address = email.trim().toLowerCase(), level = LEVELS.find((l) => l === levelId);

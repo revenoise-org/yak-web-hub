@@ -1,10 +1,12 @@
-import { readMedia } from "@/lib/data/editor";
+import { readMedia, videoUrl } from "@/lib/data/editor";
 
 const types: Record<string, string> = { webp: "image/webp", mp4: "video/mp4", webm: "video/webm" };
 
 /** Fotos y videos de la web. Entrega partes del video porque Safari lo exige. */
 export async function GET(request: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
+  const direct = videoUrl(file);
+  if (direct) return new Response(null, { status: 307, headers: { Location: direct, "Cache-Control": "public, max-age=3600" } });
   const data = await readMedia(file);
   if (!data) return new Response(null, { status: 404 });
   const headers: Record<string, string> = {

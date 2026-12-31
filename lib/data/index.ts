@@ -7,7 +7,9 @@ import { visiblePages } from "@/lib/hub/pages";
 import { can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
+import { usesBase } from "@/lib/supabase/env";
 import { audit } from "./audit";
+import { accountId } from "./session";
 import { store, systemStore } from "./store";
 import type { HubLang, Preference, User } from "./types";
 
@@ -20,9 +22,9 @@ export interface Viewer extends PermissionHolder {
   preference: Preference;
 }
 
-/** El acceso simulado no es seguridad: solo existe en esta computadora. Se elimina en la fase 8. */
+/** El acceso simulado no es seguridad: solo existe en esta computadora y sin la base conectada. */
 export async function demoAccessAllowed(): Promise<boolean> {
-  return !process.env.VERCEL && isLocalHost((await headers()).get("host"));
+  return !usesBase() && !process.env.VERCEL && isLocalHost((await headers()).get("host"));
 }
 
 export async function getCookieLang(): Promise<HubLang> {
@@ -30,13 +32,14 @@ export async function getCookieLang(): Promise<HubLang> {
 }
 
 export const getViewer = cache(async (): Promise<Viewer | null> => {
-  const id = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!id || !(await demoAccessAllowed())) return null;
+  const jar = await cookies(), account = await accountId();
+  const demo = (await demoAccessAllowed()) ? jar.get(SESSION_COOKIE)?.value : undefined;
+  if (!account && !demo) return null;
   const [users, levels, preferences] = await Promise.all([store.read("users"), store.read("levels"), store.read("preferences")]);
-  const user = users.find((u) => u.id === id && u.active);
+  const user = users.find((u) => (account ? u.authId === account : u.id === demo) && u.active);
   const level = user && levels.find((l) => l.id === user.levelId);
   if (!user || !level) return null;
-  const preference = preferences.find((p) => p.userId === id) ?? { userId: id, lang: await getCookieLang(), theme: "light" };
+  const preference = preferences.find((p) => p.userId === user.id) ?? { userId: user.id, lang: await getCookieLang(), theme: "light" };
   return { user, level, overrides: user.overrides, preference };
 });
 

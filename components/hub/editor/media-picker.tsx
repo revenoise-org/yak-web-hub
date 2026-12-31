@@ -8,6 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import type { MediaFile } from "@/lib/data/types";
 import { fieldClass } from "@/components/ui/field";
 import type { HubStrings } from "@/lib/i18n/hub";
+import { withUploads } from "@/lib/hub/upload";
 import { MEDIA_RULES, type MediaError } from "@/lib/web/media-rules";
 
 const ACCEPT = { image: "image/jpeg,image/png,image/webp,image/gif", video: "video/mp4,video/webm" };
@@ -45,7 +46,7 @@ export function MediaPicker({ kind, value, media, onAdd, onChange, label, hint =
     form.set("file", file);
     form.set("about", about);
     try {
-      const result = await uploadMedia(form);
+      const result = await uploadMedia(await withUploads(form, "file", "web_editor"));
       if ("error" in result) return setError(t.mediaErrors[result.error]);
       onAdd(result);
       if (result.kind !== kind) return setError(t.mediaErrors.type);

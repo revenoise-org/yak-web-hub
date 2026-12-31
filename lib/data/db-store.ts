@@ -11,7 +11,7 @@ export type DbRow = Record<string, unknown>;
 export interface Change { table: string; op: "insert" | "update" | "delete"; key?: DbRow; version?: number; row?: DbRow }
 export interface Connection {
   /** Todos los renglones que esta conexión puede ver, en el orden en que se agregaron. */
-  read(table: string): Promise<DbRow[]>;
+  read(table: string, /** Solo los últimos que se agregaron. */ latest?: number): Promise<DbRow[]>;
   /** Llama a save_changes: todo o nada. */
   save(changes: Change[]): Promise<void>;
 }
@@ -33,7 +33,7 @@ interface Loaded { rows: Row[]; versions: Map<string, number> }
 const partKey = (def: Table, key?: string) => key ?? def.key;
 
 async function load(db: Connection, def: Table): Promise<Loaded> {
-  const [main, ...parts] = await Promise.all([db.read(def.table), ...(def.parts ?? []).map((p) => db.read(p.table))]);
+  const [main, ...parts] = await Promise.all([db.read(def.table, def.latest), ...(def.parts ?? []).map((p) => db.read(p.table))]);
   const versions = new Map<string, number>(), extra = (def.parts ?? []).map((p, i) => new Map(parts[i].map((r) => {
     const id = String(r[snake(partKey(def, p.key))]);
     versions.set(`${p.table}:${id}`, r.row_version as number);

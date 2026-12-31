@@ -20,9 +20,9 @@ export default async function UsersPage() {
       <People users={users} levels={levels} me={me} t={all} />
       <section>
         <SectionHead title={t.invites} note={t.inviteNote}><InviteForm levels={levels.map((l) => l.id)} t={all} /></SectionHead>
-        {!invitations.length ? <EmptyState icon={Mail} title={t.noInvites} /> : (
+        {!invitations.some((i) => !i.acceptedAt) ? <EmptyState icon={Mail} title={t.noInvites} /> : (
           <Table label={t.invites} head={[{ label: k.email }, { label: k.level }, { label: k.expires }, { label: all.shell.actions, className: "text-right" }]}>
-            {invitations.map((i) => <Row key={i.id}><Cell className="font-medium break-all">{i.email}</Cell><Cell label={k.level}><Badge>{all.levels[i.levelId]}</Badge></Cell><Cell label={k.expires}>{i.expiresAt > now ? t.expires : t.expired} {formatDateTime(i.expiresAt, lang)}</Cell><Cell className="md:text-right"><CancelInvitation id={i.id} email={i.email} t={t} /></Cell></Row>)}
+            {invitations.filter((i) => !i.acceptedAt).map((i) => <Row key={i.id}><Cell className="font-medium break-all">{i.email}</Cell><Cell label={k.level}><Badge>{all.levels[i.levelId]}</Badge></Cell><Cell label={k.expires}>{i.expiresAt > now ? t.expires : t.expired} {formatDateTime(i.expiresAt, lang)}</Cell><Cell className="md:text-right"><CancelInvitation id={i.id} email={i.email} t={t} /></Cell></Row>)}
           </Table>
         )}
       </section>

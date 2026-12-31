@@ -4,6 +4,7 @@ import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, reorderSlot, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
+import { filesFrom } from "@/lib/data/uploads";
 import { addOption, deleteRecord, getBank, saveRecord } from "@/lib/data/records";
 import { commentPost, publish, removeFromWall } from "@/lib/data/wall";
 
@@ -40,8 +41,8 @@ export const commentAction = async (postId: string, text: string) => then(commen
 export const removeWallAction = async (kind: "post" | "comment", id: string) => then(removeFromWall(kind === "post" ? "post" : "comment", String(id)));
 
 export async function addLogoAction(_: unknown, form: FormData): Promise<{ ok: boolean; name: string }> {
-  const name = String(form.get("name") ?? ""), file = form.get("file");
-  const ok = file instanceof File && (await addLogo(name, file));
+  const name = String(form.get("name") ?? ""), [file] = await filesFrom(form, "file");
+  const ok = !!file && (await addLogo(name, file));
   if (ok) refresh();
   return { ok, name: ok ? "" : name };
 }

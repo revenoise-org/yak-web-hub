@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { unlink } from "node:fs/promises";
 import { can } from "@/lib/permissions/check";
-import { attachmentPath, readAttachmentFile, saveAttachments } from "./attachments";
+import { readAttachmentFile, saveAttachments } from "./attachments";
+import { removeStored } from "./files";
 import { getAttachment } from "./hub-web";
 import { calendar, isSample } from "@/lib/integrations";
 import { audit } from "./audit";
@@ -32,7 +32,7 @@ export async function deleteLogo(id: Id): Promise<void> {
   const { user } = await authorize("branding", "delete");
   let gone: Id | undefined;
   await store.update("brandFiles", (rows) => rows.filter((r) => (r.id === id ? ((gone = r.file.id), false) : true)));
-  if (gone) await unlink(attachmentPath(gone)).catch(() => {});
+  if (gone) await removeStored("attachments", gone);
   if (gone) await audit(user.id, "section_deleted", "branding");
 }
 

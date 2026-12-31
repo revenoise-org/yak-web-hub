@@ -8,6 +8,7 @@ import { Confirm } from "@/components/ui/confirm";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { fieldClass } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { withUploads } from "@/lib/hub/upload";
 import type { HubStrings } from "@/lib/i18n/hub";
 
 export function LogoForm({ t: all }: { t: HubStrings }) {
@@ -22,7 +23,9 @@ export function LogoForm({ t: all }: { t: HubStrings }) {
 }
 function LogoFields({ t: all, onClose }: { t: HubStrings; onClose: () => void }) {
   const t = all.branding;
-  const [state, action, pending] = useActionState(async (_: { ok: boolean | null; name: string }, form: FormData): Promise<{ ok: boolean | null; name: string }> => addLogoAction(null, form), { ok: null, name: "" });
+  const [state, action, pending] = useActionState(async (_: { ok: boolean | null; name: string }, form: FormData): Promise<{ ok: boolean | null; name: string }> => {
+    try { return await addLogoAction(null, await withUploads(form, "file", "branding")); } catch { return { ok: false, name: String(form.get("name") ?? "") }; }
+  }, { ok: null, name: "" });
   useEffect(() => { if (state.ok) { toast(all.records.saved); onClose(); } }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <form action={action} className="flex flex-col gap-4">

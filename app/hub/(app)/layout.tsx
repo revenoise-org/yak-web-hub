@@ -26,11 +26,11 @@ export default async function HubLayout({ children }: { children: React.ReactNod
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:p-3 focus:text-primary-foreground">{t.skip}</a>
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r bg-card px-4 py-6 lg:block"><Sidebar sections={sections} favorites={favorites} t={t} /></aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-arena px-4 py-1.5 text-sm text-noche sm:px-8">
+        {demoUsers.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-arena px-4 py-1.5 text-sm text-noche sm:px-8">
           <DemoUserSelect label={t.demoViewing} current={viewer.user.id}
             options={demoUsers.map((u) => ({ id: u.id, label: `${t.levels[u.levelId]} (${u.firstName}${u.overrides ? `, ${t.login.exception}` : ""})` }))} />
           <p>{t.demoNote}</p>
-        </div>
+        </div>}
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-1 border-b bg-card/85 px-2 backdrop-blur sm:px-8">
           <MobileMenu sections={sections} favorites={favorites} t={t} />
           <PageTitle sections={sections} home={t.pages.home} />

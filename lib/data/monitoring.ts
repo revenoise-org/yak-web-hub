@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { checks, isSample } from "@/lib/integrations";
 import { readService, SERVICES } from "@/lib/integrations/status";
 import { can } from "@/lib/permissions/check";
+import { usesBase } from "@/lib/supabase/env";
 import { sendAlert } from "./alerts";
 import { audit } from "./audit";
 import { authorize } from "./index";
@@ -26,7 +27,7 @@ export async function getMonitoring() {
     stale: !last || Date.now() - Date.parse(last) > STALE,
     outages: outages.toSorted((a, b) => Number(!!a.endedAt) - Number(!!b.endedAt) || b.startedAt.localeCompare(a.startedAt)),
     audit: log.slice(0, 300).map((a) => ({ ...a, author: people.get(a.userId) ?? "" })),
-    can: { edit: can(viewer, "monitoring", "edit") },
+    can: { edit: can(viewer, "monitoring", "edit"), /** Solo con datos de ejemplo en esta computadora. */ restore: !usesBase() && viewer.user.levelId === "super_admin" },
   };
 }
 export async function getOutage(id: Id) {

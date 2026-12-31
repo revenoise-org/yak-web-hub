@@ -4,10 +4,15 @@ import { useActionState } from "react";
 import { sendRequest, type RequestState } from "@/app/hub/web-actions";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
+import { withUploads } from "@/lib/hub/upload";
 import type { HubStrings } from "@/lib/i18n/hub";
 
 export function RequestForm({ t }: { t: HubStrings["requests"] }) {
-  const [state, action, pending] = useActionState<RequestState, FormData>(sendRequest, {});
+  const [state, action, pending] = useActionState<RequestState, FormData>(async (old, form) => {
+    let ready: FormData;
+    try { ready = await withUploads(form, "files", "requests"); } catch { return { error: "files", title: String(form.get("title") ?? ""), description: String(form.get("description") ?? "") }; }
+    return sendRequest(old, ready);
+  }, {});
   return (
     <form action={action} className="flex flex-col gap-5 font-medium">
       <label>{t.title}

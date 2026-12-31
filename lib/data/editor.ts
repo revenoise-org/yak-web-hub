@@ -1,7 +1,5 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 import { seed } from "@/data/seed";
@@ -12,7 +10,8 @@ import { WEB_LANGS } from "@/lib/web/langs";
 import { discardDraft, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
 import { audit } from "./audit";
 import { authorize } from "./index";
-import { dataDir, store, systemStore } from "./store";
+import { getStored, publicFileUrl, putFile } from "./files";
+import { store, systemStore } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
 import { composeContent, currentRecord, listMedia, readRecords, refreshWeb } from "./web";
 
@@ -96,19 +95,11 @@ export async function restorePage(slug: string, rev: number, versionId: string):
   return change(slug, (r) => (initial ? restoreVersion(r, rev, versionId, initial, stamp(user.id)) : null));
 }
 
-const mediaDir = path.join(dataDir, "media");
-
-/** Guarda con el siguiente número libre del tema. "wx" no deja escribir encima de otro archivo. */
+/** Guarda con el siguiente número libre del tema. Nunca escribe encima de otro archivo. */
 async function writeNumbered(topic: string, ext: string, data: Buffer): Promise<string> {
-  await mkdir(mediaDir, { recursive: true });
   for (let n = 1; ; n++) {
     const fileName = mediaFileName(topic, n, ext);
-    try {
-      await writeFile(path.join(mediaDir, fileName), data, { flag: "wx" });
-      return fileName;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    }
+    if (await putFile("media", fileName, data, ext === "webp" ? "image/webp" : `video/${ext}`)) return fileName;
   }
 }
 
@@ -155,5 +146,7 @@ export async function saveMedia(file: File, about = ""): Promise<MediaFile | { e
 /** Público: son los archivos que se ven en la web. */
 export async function readMedia(file: string): Promise<Buffer | null> {
   if (!isMediaFile(file)) return null;
-  return readFile(path.join(mediaDir, file)).catch(() => null);
+  return getStored("media", file);
 }
+/** Los videos pesan más de lo que Vercel deja entregar: se abren directo del almacén. */
+export const videoUrl = (file: string) => (isMediaFile(file) && !file.endsWith(".webp") ? publicFileUrl(file) : null);

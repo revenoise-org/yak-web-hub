@@ -51,6 +51,11 @@
 | `createFileStore` | Guarda en archivos sin perder cambios simultáneos | `lib/data/file-store.ts` |
 | `store` · `systemStore` | Datos de quien entra · lo que hace el servidor (web pública, registro, avisos, llaves, nombres) | `lib/data/store.ts` |
 | `createDbStore` · `TABLES` | Guarda por renglón en la base; qué dato va en qué tabla (8B) | `lib/data/db-store.ts` · `lib/data/tables.ts` |
+| `usesBase` · `personClient` · `systemClient` | ¿Base real o archivos? Conexión con la sesión de la persona · con la llave del servidor | `lib/supabase/` |
+| `admit` · `enter` · `mayEnter` | Entrada por invitación con cualquier correo | `lib/data/session.ts` |
+| `putFile` · `getStored` · `removeStored` | Fotos, videos y adjuntos: carpeta local o almacén de Supabase | `lib/data/files.ts` |
+| `withUploads` · `startUploads` · `filesFrom` | Subida directa al almacén, sin pasar por Vercel | `lib/hub/upload.ts` · `lib/data/uploads.ts` |
+| Contenido inicial | Con qué empieza la base; lo genera `tests/db/initial.test.ts` | `supabase/initial.sql` |
 | `encrypt` · `seal` · `unseal` | Cifrado de llaves, cuentas y CLABE | `lib/data/crypto.ts` |
 | Tablas y reglas | Esquema de la base; se explica en `docs/tablas-y-permisos.md` | `supabase/schemas/` |
 | Modelo de datos | Tipos de todas las secciones | `lib/data/types.ts` |
@@ -130,9 +135,17 @@
 | `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
 
-## Acceso simulado (se elimina en la fase 8)
+## Acceso y base de datos
 
-Una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhost`. No es seguridad real.
+Con estos tres datos en `.env.local` (o en Vercel), la app usa Supabase y el acceso real. Van los tres o ninguno:
+
+| Nombre | Qué es |
+|---|---|
+| `SUPABASE_URL` | Dirección del proyecto |
+| `SUPABASE_PUBLISHABLE_KEY` | Llave pública |
+| `SUPABASE_SECRET_KEY` | Llave del servidor. Pasa por encima de los permisos: nunca en el chat ni en el repositorio |
+
+Sin ellos, la app usa archivos locales y el acceso simulado: una cookie dice qué persona de ejemplo está activa. Solo funciona en `localhost` y no es seguridad real.
 
 ## Ajustes de la web (en `.env.local`, todos opcionales)
 
@@ -158,7 +171,8 @@ La clave que cifra todo es `YAK_SECRET`. En esta computadora, si no existe, se c
 
 ## Pendiente para la fase 8
 
-- Fotos, videos y adjuntos suben directo al almacenamiento de Supabase: Vercel limita cada envío a 4.5 MB.
+- Los archivos subidos que no se terminan de guardar quedan en la carpeta temporal `incoming` del almacén: falta limpiarla sola.
+- Al publicar un cambio desde el Hub local, la web de Vercel tarda hasta unos 10 minutos en mostrarlo. Con el Hub en internet será al momento.
 - El freno a envíos repetidos vive en memoria; con varios servidores debe pasar a la base.
 - Los avisos por correo, incluidos los de Monitoreo, y el envío de invitaciones.
 - Vigilancia de plataformas de día y noche: hoy se revisa al abrir Monitoreo.

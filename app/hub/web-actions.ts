@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { discardPage, publishPage, restorePage, saveMedia, savePage, type EditorResult } from "@/lib/data/editor";
 import { addComment, createRequest, markRead, REQUEST_STATUSES, setRequestStatus, setTableStatus, TABLE_STATUSES } from "@/lib/data/hub-web";
+import { filesFrom, startUploads, type UploadFor } from "@/lib/data/uploads";
 import type { MediaFile } from "@/lib/data/types";
 import type { MediaError } from "@/lib/web/media-rules";
 
@@ -15,7 +16,7 @@ export type RequestState = { error?: "title" | "files"; title?: string; descript
 export async function sendRequest(_: RequestState, form: FormData): Promise<RequestState> {
   const title = text(form, "title", 150), description = text(form, "description", 5000);
   if (!title) return { error: "title", title, description };
-  const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  const files = await filesFrom(form, "files");
   const result = await createRequest({ title, description, files });
   if ("error" in result) return { error: "files", title, description };
   redirect(`/web/requests/${result.id}`);
@@ -52,7 +53,9 @@ export const publishAction = async (slug: string, rev: number): Promise<EditorRe
 export const discardAction = async (slug: string, rev: number): Promise<EditorResult> => discardPage(slug, rev);
 export const restoreAction = async (slug: string, rev: number, version: string): Promise<EditorResult> => restorePage(slug, rev, version);
 
+export const startUploadsAction = async (purpose: UploadFor, sizes: number[]) => startUploads(purpose, Array.isArray(sizes) ? sizes.map(Number) : []);
+
 export async function uploadMedia(form: FormData): Promise<MediaFile | { error: MediaError }> {
-  const file = form.get("file");
-  return file instanceof File && file.size > 0 ? saveMedia(file, String(form.get("about") ?? "").slice(0, 120)) : { error: "type" };
+  const [file] = await filesFrom(form, "file");
+  return file ? saveMedia(file, String(form.get("about") ?? "").slice(0, 120)) : { error: "type" };
 }

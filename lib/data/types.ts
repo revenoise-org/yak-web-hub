@@ -14,7 +14,7 @@ export type Theme = "light" | "dark";
 interface Timestamps { createdAt: string; updatedAt: string }
 
 // Personas
-export interface User { id: Id; firstName: string; lastName: string; email: string; levelId: LevelId; overrides?: Overrides; active: boolean }
+export interface User { id: Id; firstName: string; lastName: string; email: string; levelId: LevelId; overrides?: Overrides; active: boolean; /** Su cuenta de entrada. Vacío: nunca ha entrado. */ authId?: string }
 export interface Preference { userId: Id; lang: HubLang; theme: Theme; /** Pantallas marcadas con estrella en el menú. */ favorites?: string[]; /** Acomodo de los módulos de cada tablero. */ boards?: Record<string, BoardItem[]> }
 export type ChartType = "bar" | "column" | "pie" | "stacked" | "line";
 export interface BoardItem { id: string; w: number; h: number; type?: ChartType }

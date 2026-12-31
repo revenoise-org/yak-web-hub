@@ -12,6 +12,7 @@ const START = `
   grant usage on schema public to anon, authenticated, service_role;
   create schema auth; grant usage on schema auth to anon, authenticated, service_role;
   create table auth.users (id uuid primary key);
+  create schema storage; create table storage.buckets (id text primary key, name text not null, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 `;
 export async function openBase(): Promise<PGlite> {
@@ -29,7 +30,7 @@ export const run = <T>(pg: PGlite, who: Who, work: (q: (sql: string, params?: un
   return work(async (sql, params) => (await tx.query<T>(sql, params)).rows);
 });
 export const connection = (pg: PGlite, who: Who): Connection => ({
-  read: async (table) => (await run<{ row: DbRow }>(pg, who, (q) => q(`select to_json(t) as row from public.${table} t order by position`))).map((r) => r.row),
+  read: async (table, latest) => (await run<{ row: DbRow }>(pg, who, (q) => q(`select row from (select to_json(t) as row, position from public.${table} t order by position desc limit ${latest ?? "all"}) x order by position`))).map((r) => r.row),
   save: async (changes: Change[]) => { await run(pg, who, (q) => q("select public.save_changes($1::jsonb)", [JSON.stringify(changes)])); },
 });
 

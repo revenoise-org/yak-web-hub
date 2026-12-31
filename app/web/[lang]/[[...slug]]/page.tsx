@@ -11,7 +11,7 @@ import { findRoom, roomPath, roomsOf } from "@/lib/web/rooms";
 import { absolute, languageAlternates, pageTitle, roomData, structuredData } from "@/lib/web/seo";
 
 /** Se prepara al guardar un cambio; además se renueva cada hora, por si la semana terminó. */
-export const revalidate = 3600;
+export const revalidate = 300;
 
 type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 

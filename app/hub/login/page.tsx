@@ -1,25 +1,46 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { signIn } from "@/app/hub/actions";
+import { signIn, signInWithGoogle, signOut } from "@/app/hub/actions";
 import { BrandLogo } from "@/components/brand-logo";
 import { LangButton } from "@/components/hub/controls";
+import { LinkForm } from "@/components/hub/link-form";
 import { Message } from "@/components/hub/message";
+import type { HubLang } from "@/lib/data/types";
 import { demoAccessAllowed, getCookieLang, getViewer, listDemoUsers } from "@/lib/data";
+import { accountId, googleReady } from "@/lib/data/session";
 import { hubStrings } from "@/lib/i18n/hub";
+import { usesBase } from "@/lib/supabase/env";
+import { Button } from "@/components/ui/button";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: hubStrings[await getCookieLang()].login.title };
 }
 
-export default async function LoginPage() {
-  if (await getViewer()) redirect("/");
-  const lang = await getCookieLang();
-  const t = hubStrings[lang];
-  if (!(await demoAccessAllowed())) {
-    return <main className="p-6"><Message {...t.loginUnavailable} /></main>;
-  }
-  const users = await listDemoUsers();
+/** Entrada real, con la base conectada. */
+async function RealLogin({ badLink }: { badLink: boolean }) {
+  const lang = await getCookieLang(), t = hubStrings[lang].login;
+  const waiting = !!(await accountId());
+  const google = !waiting && (await googleReady());
+  return (
+    <Frame lang={lang} title={waiting ? t.waitingTitle : t.title} intro={waiting ? t.waiting : t.real}>
+      {waiting ? (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button asChild><a href="/auth/callback">{t.retry}</a></Button>
+          <form action={signOut}><Button variant="outline">{t.other}</Button></form>
+        </div>
+      ) : (
+        <>
+          {badLink && <p role="alert" className="mt-4 font-medium text-destructive">{t.badLink}</p>}
+          {google && <><form action={signInWithGoogle} className="mt-5"><Button className="w-full">{t.google}</Button></form><p className="mt-4 text-center text-sm">{t.or}</p></>}
+          <LinkForm t={t} />
+        </>
+      )}
+    </Frame>
+  );
+}
+
+function Frame({ lang, title, intro, children }: { lang: HubLang; title: string; intro: string; children: React.ReactNode }) {
   return (
     <main className="min-h-dvh bg-laguna px-4 py-8 text-noche sm:py-16">
       <div className="mx-auto max-w-md">
@@ -28,8 +49,26 @@ export default async function LoginPage() {
           <LangButton lang={lang} />
         </div>
         <div className="rounded-xl bg-espuma p-6">
-          <h1 className="text-3xl">{t.login.title}</h1>
-          <p className="mt-2">{t.login.intro}</p>
+          <h1 className="text-3xl">{title}</h1>
+          <p className="mt-2">{intro}</p>
+          {children}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (await getViewer()) redirect("/");
+  if (usesBase()) return <RealLogin badLink={(await searchParams).error === "link"} />;
+  const lang = await getCookieLang();
+  const t = hubStrings[lang];
+  if (!(await demoAccessAllowed())) {
+    return <main className="p-6"><Message {...t.loginUnavailable} /></main>;
+  }
+  const users = await listDemoUsers();
+  return (
+    <Frame lang={lang} title={t.login.title} intro={t.login.intro}>
           <form action={signIn} className="mt-5 flex flex-col divide-y border-y">
             {users.map((u) => (
               <button key={u.id} name="userId" value={u.id} className="flex min-h-14 items-center gap-3 px-2 py-2 text-left hover:bg-agua">
@@ -42,8 +81,6 @@ export default async function LoginPage() {
             ))}
           </form>
           <p className="mt-4 text-sm">{t.demoNote}</p>
-        </div>
-      </div>
-    </main>
+    </Frame>
   );
 }

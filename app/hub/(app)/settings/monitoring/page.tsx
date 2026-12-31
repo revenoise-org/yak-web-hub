@@ -39,7 +39,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
               <Cell label={k.last}>{i.lastCallAt ? `${formatDateTime(i.lastCallAt, lang)} (${t.latency.toLowerCase()} ${i.latencyMs} ms)` : <span className="text-muted-foreground">{t.never}</span>}</Cell>
               <Cell label={t.errors}>{i.lastCallAt ? `${i.errors ?? 0}${i.lastError ? `. ${i.lastError}` : ""}` : undefined}</Cell><Cell className="md:text-right">{data.can.edit && <CheckButton provider={i.provider} name={all.providers[i.provider]} t={t} />}</Cell></Row>)}
           </Table></section>
-        {viewer.user.levelId === "super_admin" && <section><SectionHead title={t.samples} note={t.samplesText} /><RestoreSamples t={t} /></section>}
+        {data.can.restore && <section><SectionHead title={t.samples} note={t.samplesText} /><RestoreSamples t={t} /></section>}
       </div>}
       {tab === "outages" && (!data.outages.length ? <EmptyState icon={CircleCheck} title={m.noOutages} /> : <Table label={m.tabs.outages} head={[{ label: k.what }, { label: m.service }, { label: m.impactLabel }, { label: m.started }, { label: k.state }]}>
         {data.outages.map((o) => <Row key={o.id}><Cell className="font-medium"><Link href={`/settings/monitoring/${o.id}`} className="underline-offset-4 hover:underline">{o.title}</Link>{o.path && <span className="block text-sm font-normal break-all text-muted-foreground">{o.path}</span>}</Cell><Cell label={m.service}>{serviceName(o.service, all)}</Cell><Cell label={m.impactLabel}><ImpactBadge impact={o.impact} t={all} /></Cell>

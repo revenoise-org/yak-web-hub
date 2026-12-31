@@ -1,9 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getViewer, LANG_COOKIE, listDemoUsers, saveFavorite, recordSignIn, saveBoard, savePreference, SESSION_COOKIE } from "@/lib/data";
+import { mayEnter } from "@/lib/data/session";
+import { createLimiter } from "@/lib/rate-limit";
+import { usesBase } from "@/lib/supabase/env";
+import { personClient } from "@/lib/supabase/server";
 
 const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" } as const;
 
@@ -25,7 +29,33 @@ export async function switchUser(userId: string) {
   refresh();
 }
 
+const allowLink = createLimiter(5, 10 * 60_000);
+/** La dirección a la que regresan Google y el correo. Supabase solo acepta las que están en su lista. */
+async function callbackUrl() {
+  const h = await headers(), host = h.get("host") ?? "";
+  return `${process.env.VERCEL ? "https" : "http"}://${host}/auth/callback`;
+}
+export type LinkState = { status: "idle" | "sent" | "invalid" | "busy"; email?: string };
+/** Responde lo mismo tenga o no acceso ese correo. */
+export async function requestLink(_: LinkState, form: FormData): Promise<LinkState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "invalid", email };
+  if (!usesBase()) return { status: "idle" };
+  if (!allowLink((await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local") || !allowLink(email)) return { status: "busy", email };
+  if (await mayEnter(email)) {
+    const { error } = await (await personClient()).auth.signInWithOtp({ email, options: { emailRedirectTo: await callbackUrl() } });
+    if (error) console.error("No se pudo mandar el enlace de entrada", error.code ?? error.message);
+  }
+  return { status: "sent", email };
+}
+export async function signInWithGoogle() {
+  if (!usesBase()) redirect("/login");
+  const { data, error } = await (await personClient()).auth.signInWithOAuth({ provider: "google", options: { redirectTo: await callbackUrl(), queryParams: { prompt: "select_account" } } });
+  redirect(error || !data.url ? "/login?error=link" : data.url);
+}
+
 export async function signOut() {
+  if (usesBase()) await (await personClient()).auth.signOut({ scope: "local" });
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/login");
 }

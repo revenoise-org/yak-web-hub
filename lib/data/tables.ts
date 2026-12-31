@@ -6,7 +6,7 @@ import type { Collections } from "@/data/seed";
  */
 type Row = Record<string, unknown>;
 interface Part { table: string; key?: string; /** Campos que no van en la tabla principal. */ names: string[]; take: (row: Row) => Row; put: (row: Row, part: Row) => Row }
-export interface Table { table: string; key: string; parts?: Part[]; /** Lo más nuevo primero, por esta fecha. */ newest?: string }
+export interface Table { table: string; key: string; parts?: Part[]; /** Lo más nuevo primero, por esta fecha. */ newest?: string; /** Crece sin parar: solo se leen los últimos. */ latest?: number }
 
 const pick = (row: Row, names: string[]) => Object.fromEntries(names.filter((n) => row[n] !== undefined).map((n) => [n, row[n]]));
 const fields = (table: string, ...names: string[]): Part => ({ table, names, take: (row) => pick(row, names), put: (row, part) => ({ ...row, ...pick(part, names) }) });
@@ -43,9 +43,9 @@ export const TABLES: Record<Extract<keyof { [K in keyof Collections as string ex
   requests: { table: "change_requests", key: "id" }, comments: { table: "request_comments", key: "id" },
   links: { table: "useful_links", key: "id" }, brandFiles: { table: "brand_files", key: "id" }, meetings: { table: "meetings", key: "id" },
   wallPosts: { table: "wall_posts", key: "id" }, wallComments: { table: "wall_comments", key: "id" },
-  notifications: { table: "notifications", key: "id", newest: "createdAt" }, reports: { table: "ai_reports", key: "id", newest: "createdAt" },
+  notifications: { table: "notifications", key: "id", newest: "createdAt", latest: 1000 }, reports: { table: "ai_reports", key: "id", newest: "createdAt" },
   keys: { table: "stored_keys", key: "id" }, integrations: { table: "integrations", key: "provider" }, services: { table: "service_status", key: "service" },
-  outages: { table: "outages", key: "id", newest: "startedAt" }, alertRules: { table: "alert_rules", key: "id" }, audit: { table: "audit_log", key: "id", newest: "createdAt" },
+  outages: { table: "outages", key: "id", newest: "startedAt" }, alertRules: { table: "alert_rules", key: "id" }, audit: { table: "audit_log", key: "id", newest: "createdAt", latest: 1000 },
 };
 
 // Datos que pertenecen a una parte no van en la tabla principal.
