@@ -1,5 +1,5 @@
 /* Colores de The Yak Lake House, del brandbook oficial. Los nombres (laguna, noche…) los usa toda la web: para otra marca cambia los valores, no los nombres. */
-@theme inline {
+@theme inline static {
   --color-espuma: #ffffff;
   --color-laguna: #74b4b6;
   --color-noche: #3d2c5e;

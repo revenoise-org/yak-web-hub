@@ -5,6 +5,7 @@ import { weekdayOf, weekStart } from "./week";
 /** Una ficha con resultado capturado. Sin permiso de ingresos, `revenue` no existe. */
 export interface Session {
   slotId: Id; date: string; startTime: string; kind: Slot["kind"]; catalogId: Id; name: Record<HubLang, string>; color?: ActivityColor;
+  /** Las noches se suman por tipo de evento; las actividades, por ellas mismas. */ groupId?: Id; groupName?: Record<HubLang, string>;
   talentId?: Id; talent?: string; guestPax: number; externalPax: number; revenue?: number; evidenceUrl?: string; notes?: string;
 }
 export interface Range { from: string; to: string }
@@ -36,7 +37,7 @@ function group(rows: Session[], key: (s: Session) => string, name?: (s: Session)
 }
 const best = (a: Group, b: Group) => (b.revenue ?? 0) - (a.revenue ?? 0) || b.pax - a.pax;
 
-export const byCatalog = (rows: Session[]) => group(rows, (s) => s.catalogId, (s) => s.name).sort(best);
+export const byCatalog = (rows: Session[]) => group(rows, (s) => s.groupId ?? s.catalogId, (s) => s.groupName ?? s.name).sort(best);
 export const byTalent = (rows: Session[]) => group(rows.filter((s) => s.talentId), (s) => s.talentId!, (s) => ({ es: s.talent ?? "", en: s.talent ?? "" })).sort(best);
 export const byWeek = (rows: Session[]) => group(rows, (s) => weekStart(s.date)).sort((a, b) => a.key.localeCompare(b.key));
 export const byWeekday = (rows: Session[]): Group[] => [1, 2, 3, 4, 5, 6, 7].map((d) => ({ key: String(d), ...numbers(rows.filter((s) => weekdayOf(s.date) === d)) }));
@@ -63,7 +64,7 @@ export function goalProgress(goals: WeekGoal[], { from, to }: Range): Goals {
     for (const k of keys) if (g[k] !== undefined) out[k] = add(g[k], out[k]);
     for (const [id, c] of Object.entries(g.byCatalogId)) {
       const mine = (out.byCatalogId[id] ??= {});
-      for (const k of ["revenue", "pax"] as const) if (c[k] !== undefined) mine[k] = add(c[k], mine[k]);
+      for (const k of keys) if (c[k] !== undefined) mine[k] = add(c[k], mine[k]);
     }
   }
   return out;

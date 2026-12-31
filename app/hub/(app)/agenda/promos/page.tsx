@@ -19,14 +19,14 @@ export default async function PromosPage() {
   return (
     <div>
       {can.edit && <div className="mb-3 text-sm"><PublicSwitch name="showPromos" value={showPromos} label={a.showPromos} /></div>}
-      <RecordManager form="promo" lang={lang} t={t} can={can} newLabel={a.newRecord.promo} defaults={{ price: 0, days: [1, 2, 3, 4, 5, 6, 7], active: true }}
+      <RecordManager form="promo" lang={lang} t={t} can={can} newLabel={a.newRecord.promo} duplicate={[]} view="cards" defaults={{ price: 0, days: [1, 2, 3, 4, 5, 6, 7], active: true }}
         filters={[{ key: "state", label: k.state, all: t.shell.allFeminine, options: (["valid", "expired", "inactive"] as const).map((v) => ({ value: v, label: a[v] })) }]}
-        columns={[{ key: "price", label: k.price }, { key: "days", label: k.days }, { key: "time", label: k.time, className: "md:whitespace-nowrap tabular-nums" }, { key: "validity", label: k.validity }, { key: "state", label: k.state }]}
+        columns={[{ key: "price", label: k.price, field: "price", className: "tabular-nums" }, { key: "days", label: k.days }, { key: "start", label: t.fields.startTime, field: "startTime", className: "tabular-nums" }, { key: "end", label: t.fields.endTime, field: "endTime", className: "tabular-nums" }, { key: "validity", label: t.fields.validTo, field: "validTo", className: "md:whitespace-nowrap" }, { key: "state", label: k.state }, ...(can.edit ? [{ key: "active", label: t.fields.active, field: "active" }] : [])]}
         rows={rows.map(({ id, ...p }) => {
           const state = stateOf({ id, ...p }), text = p.description.values[lang] ?? p.description.values.es ?? "";
           return {
-            id, title: p.name.values[lang] ?? p.name.values.es ?? "", subtitle: text || undefined, values: p, filters: { state }, find: [a[state]],
-            cells: { price: p.price ? formatMoney(p.price, lang) : a.free, days: p.days.length === 7 ? a.everyDay : p.days.map((d) => weekdayShort(d, lang)).join(", "), time: `${p.startTime} – ${p.endTime}`, validity: p.validTo && `${a.until} ${formatDay(p.validTo, lang)}`, state: <Badge tone={state === "valid" ? "strong" : "outline"}>{a[state]}</Badge> },
+            id, title: p.name.values[lang] ?? p.name.values.es ?? "", subtitle: text || undefined, values: p, filters: { state }, find: [a[state], text], sort: { price: p.price, start: p.startTime, end: p.endTime, validity: p.validTo, state: a[state] },
+            cells: { price: p.price ? formatMoney(p.price, lang) : a.free, days: p.days.length === 7 ? a.everyDay : p.days.map((d) => weekdayShort(d, lang)).join(", "), start: p.startTime, end: p.endTime, validity: p.validTo && formatDay(p.validTo, lang), state: <Badge tone={state === "valid" ? "strong" : "outline"}>{a[state]}</Badge> },
           };
         })} />
     </div>
