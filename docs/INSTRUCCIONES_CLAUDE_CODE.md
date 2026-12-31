@@ -2,7 +2,9 @@
 
 > Versión 3 · 2026-12-29. Dueño: Mario (Revenoise).
 
-## Cambio vigente (manda sobre todo lo demás)
+> **Actualización 2026-12-31:** el proyecto ya está en GitHub, Vercel y Supabase. Las secciones "Cambio vigente" y "Cuando yo apruebe subir" y todo lo que diga "solo local" quedan como historia. Para subir, publicar y usar datos mandan las reglas de `CLAUDE.md`.
+
+## Cambio vigente hasta el 2026-12-31 (historia)
 
 **Primero todo es local. Solo se sube cuando yo lo apruebe.** Claude Code corre en mi computadora, en esta carpeta.
 
