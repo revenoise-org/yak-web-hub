@@ -1,6 +1,7 @@
 import type { Localized } from "@/lib/data/types";
 import { isDate } from "@/lib/web/booking";
 import { cleanText, safeUrl } from "@/lib/web/edit";
+import { asOneText, oneText } from "@/lib/web/localized";
 
 /** Un solo lugar define cada formulario del Hub: de aquí salen la pantalla y la revisión en el servidor. */
 export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines" | "tags" | "percent" | "count";
@@ -80,7 +81,7 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
       out = Array.isArray(value) ? [...new Set(value.map(String))] : [];
       bad = (out as string[]).some((id) => !options[from!]?.includes(id));
     } else if (type === "localized" || type === "localized_long") {
-      out = cleanText(value);
+      out = asOneText(oneText(cleanText(value)));
       if (required && !Object.keys(out.values).length) bad = true;
     } else if (type === "money") {
       out = value === undefined || value === null || value === "" ? 0 : Number(value);

@@ -29,7 +29,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
           <Button asChild variant="ghost" size="icon"><Link href={href(addDays(days[0], 14))} aria-label={t.next}><ChevronRight aria-hidden /></Link></Button></div>
         <form action="/operations/availability" className="flex gap-2"><label><span className="sr-only">{t.goTo}</span><input key={days[0]} type="date" name="from" min={today} defaultValue={days[0]} required className={fieldClass} /></label><Button variant="outline">{t.go}</Button></form>
       </div>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={all.pages.ops_availability}>
+      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={all.pages.ops_availability}>
         <table className="w-full border-separate border-spacing-0.5 text-center">
           <thead><tr><th scope="col" className="sticky left-0 z-10 min-w-32 bg-background py-2 pr-3 text-left text-sm font-medium text-muted-foreground">{t.room}</th>
             {days.map((d) => <th key={d} scope="col" className="min-w-14 py-2 text-sm font-medium whitespace-nowrap"><span className="block text-muted-foreground">{weekdayShort(weekdayOf(d), lang)}</span>{formatShortDay(d, lang)}</th>)}</tr></thead>

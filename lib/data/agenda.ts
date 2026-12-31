@@ -7,6 +7,7 @@ import { forms, readForm } from "@/lib/hub/forms";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
 import type { Action, PermissionHolder } from "@/lib/permissions/types";
 import { addDays } from "@/lib/web/booking";
+import { oneText } from "@/lib/web/localized";
 import { audit } from "./audit";
 import { authorize, requireViewer } from "./index";
 import { getChoices, type SaveResult } from "./records";
@@ -15,7 +16,7 @@ import type { ActivityColor, AgendaSettings, HubLang, Id, Localized, Slot, SlotR
 import { refreshWeb } from "./web";
 
 /** Semana, resultados y objetivos. Quien tiene alcance "night" solo recibe y cambia eventos nocturnos. */
-const both = (t: Localized): Record<HubLang, string> => ({ es: t.values.es ?? t.values.en ?? "", en: t.values.en ?? t.values.es ?? "" });
+const both = (t: Localized): Record<HubLang, string> => ({ es: oneText(t), en: oneText(t) });
 /** Los ingresos de la agenda los ve quien tenga ingresos "all" o solo "agenda". */
 const seesRevenue = (who: PermissionHolder) => ["all", "agenda"].includes(fieldAccess(who, "income"));
 

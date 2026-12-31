@@ -49,7 +49,7 @@ export function MinuteEditor({ id, values: initial, people, events, can, lang, t
       <fieldset disabled={locked} className="contents">
         <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-6">
           {(forms.minute as FieldDef[]).map((d) => <div key={d.key} className={isWide(d) || d.key === "calendarEventId" || d.key === "title" ? "sm:col-span-2" : undefined}>
-            <FieldInput def={d} value={values[d.key]} saved={saved[d.key]} onChange={(v) => change(d.key, v)} choices={d.from === "people" ? people : events} rows={d.type === "long" ? 10 : 4} error={errors.includes(d.key)} textLang="es" hubLang={lang} t={t} /></div>)}
+            <FieldInput def={d} value={values[d.key]} onChange={(v) => change(d.key, v)} choices={d.from === "people" ? people : events} rows={d.type === "long" ? 10 : 4} error={errors.includes(d.key)} hubLang={lang} t={t} /></div>)}
         </Card>
       </fieldset>
       {problem && <p role="alert" className="mt-4 font-medium text-destructive">{problem}</p>}

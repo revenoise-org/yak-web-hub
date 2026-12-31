@@ -134,6 +134,7 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 - Las fichas canceladas no salen en la web ni cuentan en resultados.
 - Dentro del día, el orden se cambia arrastrando o con botones (para celular y teclado).
 - Géneros, tipos de evento, temáticas y dresscodes comparten un mismo tipo de catálogo.
+- Actividades, eventos, promos y catálogos llevan un solo texto, que se ve igual en todos los idiomas y no se traduce (decisión de Adrián, 2026-12-31). Las páginas de la web sí conservan sus 7 idiomas.
 - Cada copia es para un solo cliente. Lo propio del cliente vive en `client/` y se replica con una copia aparte (`docs/nuevo-cliente.md`; decisión de Adrián, 2026-12-31).
 
 **Versión pública:** muestra la semana activa con nombre, horario, descripción y, si se activa, precios y estatus. Nunca incluye ventas, asistencia, notas, evidencia ni datos personales; de un talento solo sale su nombre artístico. Se prepara cuando alguien guarda un cambio, no en cada visita.

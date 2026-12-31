@@ -13,11 +13,11 @@ import { Badge, EmptyState } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
-import type { HubLang, Localized, WebLang } from "@/lib/data/types";
+import type { HubLang, Localized } from "@/lib/data/types";
 import { forms, type FieldDef, type FormId, type FormValue, type FormValues, type OptionKey } from "@/lib/hub/forms";
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
-import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
+import { oneText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
 import { FieldInput, isWide, type Choice } from "./field-input";
 import { fitsCell, SheetCell } from "./sheet-cell";
@@ -168,7 +168,6 @@ function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hi
   const [errors, setErrors] = useState<string[]>([]);
   const [problem, setProblem] = useState("");
   const [asking, setAsking] = useState<"leave" | "remove" | null>(null);
-  const [textLang, setTextLang] = useState<WebLang>("es");
   const [pending, start] = useTransition();
   const body = useRef<HTMLFormElement>(null);
   const hide = row ? (row.hide ?? []) : (hideForNew ?? []);
@@ -186,7 +185,6 @@ function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hi
   const isTalent = talentCategories?.includes(values.categoryId as string);
   const defs = (forms[form] as FieldDef[]).filter((d) => !hide.includes(d.key) && (!d.talentOnly || isTalent));
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
-  const localized = defs.some((d) => d.type.startsWith("localized"));
   const fail = (r: { errors?: string[]; reason?: "gone" | "in_use" }) => { setErrors(r.errors ?? []); setProblem(r.reason ? t.records[r.reason] : t.records.fix); requestAnimationFrame(() => body.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus()); };
   const run = (work: () => Promise<{ ok: boolean; errors?: string[]; reason?: "gone" | "in_use" }>, done: string) => start(async () => {
     setProblem(""); setErrors([]);
@@ -200,11 +198,9 @@ function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hi
       {bank === "failed" && <p role="alert" className="text-destructive">{t.records.loadFailed}</p>}
       {bank === "ready" && (editable ? (
         <form ref={body} noValidate onSubmit={(e) => { e.preventDefault(); run(() => saveRecordAction(form, row?.id ?? null, values), t.records.saved); }}>
-          {localized && <label className="mb-4 block max-w-56 text-sm font-medium">{t.records.language}
-            <select value={textLang} onChange={(e) => setTextLang(e.target.value as WebLang)} className={`mt-1 ${fieldClass}`}>{WEB_LANGS.toSorted((a, b) => Number(b === "es") - Number(a === "es")).map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label>}
           <div className="grid gap-4 sm:grid-cols-2">
             {defs.map((d) => <div key={d.key} className={isWide(d) ? "sm:col-span-2" : undefined}>
-              <FieldInput def={d} value={values[d.key]} saved={saved[d.key]} onChange={(v) => setValues((old) => ({ ...old, [d.key]: v }))} choices={d.from && choices?.[d.from]} addable={!!d.from && addable?.includes(d.from)} error={errors.includes(d.key)} textLang={textLang} hubLang={lang} t={t} /></div>)}
+              <FieldInput def={d} value={values[d.key]} onChange={(v) => setValues((old) => ({ ...old, [d.key]: v }))} choices={d.from && choices?.[d.from]} addable={!!d.from && addable?.includes(d.from)} error={errors.includes(d.key)} hubLang={lang} t={t} /></div>)}
           </div>
           {problem && <p role="alert" className="mt-4 font-medium text-destructive">{problem}</p>}
           {asking ? (
@@ -241,6 +237,6 @@ function show(def: FieldDef, value: FormValue, choices: Props["choices"], lang: 
   if (def.type === "people") return (value as string[]).map((id) => choices?.people?.find((c) => c.value === id)?.label).filter(Boolean).join(", ");
   if (def.type === "tags") return (value as string[]).join(", ");
   if (def.type === "percent") return `${value}%`;
-  if (def.type.startsWith("localized")) { const { values } = value as Localized; return values[lang] ?? values.es ?? values.en ?? ""; }
+  if (def.type.startsWith("localized")) return oneText(value as Localized);
   return String(value);
 }

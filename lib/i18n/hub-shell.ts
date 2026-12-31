@@ -3,7 +3,7 @@ import type { HubLang } from "@/lib/data/types";
 
 const es = {
   shell: {
-    sections: "Secciones", overview: "Vista general", changeSection: "Cambiar de sección", favorites: "Favoritos", addFavorite: "Agregar a favoritos", removeFavorite: "Quitar de favoritos", account: "Tu cuenta", language: "Idioma", closeWall: "Cerrar Wall",
+    sections: "Secciones", overview: "Vista general", changeSection: "Cambiar de sección", favorites: "Favoritos", addFavorite: "Agregar a favoritos", removeFavorite: "Quitar de favoritos", account: "Tu cuenta", language: "Idioma", closeWall: "Cerrar Wall", hideMenu: "Ocultar el menú", showMenu: "Mostrar el menú",
     shortcuts: "Accesos", shortcutsCount: "páginas", all: "Todos", allFeminine: "Todas", actions: "Acciones", table: "Ver en tabla", cards: "Ver en tarjetas", copy: "Copiar", copied: "Copiado", count: "registros", one: "registro",
     formNote: "Los campos con * son obligatorios.", welcome: client.welcome.es, clear: "Quitar filtros", openLink: "Abrir",
   },
@@ -47,7 +47,7 @@ export type ShellStrings = typeof es;
 
 const en: ShellStrings = {
   shell: {
-    sections: "Sections", overview: "Overview", changeSection: "Change section", favorites: "Favorites", addFavorite: "Add to favorites", removeFavorite: "Remove from favorites", account: "Your account", language: "Language", closeWall: "Close Wall",
+    sections: "Sections", overview: "Overview", changeSection: "Change section", favorites: "Favorites", addFavorite: "Add to favorites", removeFavorite: "Remove from favorites", account: "Your account", language: "Language", closeWall: "Close Wall", hideMenu: "Hide the menu", showMenu: "Show the menu",
     shortcuts: "Shortcuts", shortcutsCount: "pages", all: "All", allFeminine: "All", actions: "Actions", table: "Table view", cards: "Card view", copy: "Copy", copied: "Copied", count: "records", one: "record",
     formNote: "Fields marked * are required.", welcome: client.welcome.en, clear: "Clear filters", openLink: "Open",
   },

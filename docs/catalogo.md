@@ -64,6 +64,7 @@
 | `Button` · `Dialog` · `Confirm` · `Menu` · `toast` | Botón, ventana, confirmación, menú y aviso breve | `components/ui/` |
 | `Table` · `Card` · `Badge` · `EmptyState` · `SectionHead` · `ViewToggle` · `CopyValue` | Tabla (fichas en celular), tarjeta, etiqueta, vacío, encabezado, cambio de vista y copiar | `components/ui/` |
 | `Sidebar` · `PageTitle` · `StarButton` · `PageIcon` | Menú por sección, título, favoritos e íconos | `components/hub/nav.tsx` |
+| `SideNav` · `SideNavToggle` | Menú fijo de computadora y su botón para ocultarlo; se recuerda en cada navegador | `components/hub/side-nav.tsx` |
 | `UserMenu` · `WallDrawer` · `MobileMenu` | Barra superior y cajón del Wall | `components/hub/controls.tsx` |
 | `brandbook` | Contenido completo del brandbook en español e inglés | `client/brandbook.ts` · forma en `lib/hub/brandbook.ts` |
 | `BrandExample` | Ejemplos dibujados del brandbook (usos del logo, color, letra, foto, zonas seguras, aplicaciones). Uno nuevo: agrégalo a `BRAND_DEMOS` y ponlo en su tarjeta con `demo` | `client/brand-demos.tsx` |
@@ -76,6 +77,7 @@
 | `routeRequest` | Decide superficie, idioma y redirección de la raíz | `lib/routing.ts` |
 | `blockDefs` | Campos de cada bloque de la web | `lib/web/blocks.ts` |
 | `publicPage` | Quita lo oculto y las reseñas de ejemplo | `lib/web/content.ts` |
+| `oneText` · `asOneText` | El texto único de actividades, eventos, promos y catálogos: se ve igual en todos los idiomas | `lib/web/localized.ts` |
 | `pickText` | Texto en el idioma pedido o, si falta, en inglés | `lib/web/localized.ts` |
 | `getPublicContent` · `createTableReservation` | Lectura pública y solicitud de mesa | `lib/data/web.ts` |
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
@@ -98,7 +100,7 @@
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
 | `openPage` | Primera línea de cada pantalla del Hub: sesión, idioma y permiso | `components/hub/open-page.tsx` |
 | `authorize` | Exige permiso en acciones y archivos | `lib/data/index.ts` |
-| `editText` · `confirmText` · `pendingByLang` | Traducciones pendientes | `lib/web/edit.ts` |
+| `editText` · `confirmText` · `pendingByLang` | Traducciones pendientes de las páginas de la web | `lib/web/edit.ts` |
 | `sanitizePage` · `safeUrl` | Revisa lo que manda el editor antes de guardar | `lib/web/edit.ts` |
 | `saveDraft` · `publishDraft` · `restoreVersion` | Borrador, publicación y versiones (máximo 20) | `lib/web/record.ts` |
 | `savePage` · `publishPage` · `saveMedia` | Editor con permisos; las fotos pasan a WebP de unos 200 KB | `lib/data/editor.ts` |

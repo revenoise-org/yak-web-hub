@@ -10,7 +10,7 @@ import { detectLang, isBot, WEB_LANGS } from "@/lib/web/langs";
 import { addMonths, bookingRange, bookingUrl, monthGrid } from "@/lib/web/booking";
 import { publicRibbon } from "@/lib/hub/ribbon";
 import { findRoom, roomPath, roomsOf } from "@/lib/web/rooms";
-import { pickText } from "@/lib/web/localized";
+import { asOneText, oneText, pickText } from "@/lib/web/localized";
 import type { AgendaSettings, Localized, ManualPromotion, WebBlock, WebPage } from "@/lib/data/types";
 
 describe("idioma de quien visita", () => {
@@ -184,5 +184,19 @@ describe("listón de promociones", () => {
   test("apagado o sin promociones no sale", () => {
     expect(publicRibbon([promo()], { ...settings, showRibbon: false }, "2027-01-10")).toBeNull();
     expect(publicRibbon([promo()], settings, "2027-02-01")).toBeNull();
+  });
+});
+
+describe("un solo texto en la agenda", () => {
+  test("se ve igual en los 7 idiomas y no deja nada por traducir", () => {
+    const text = asOneText("Bring your towel");
+    for (const l of WEB_LANGS) expect(pickText(text, l)).toBe("Bring your towel");
+    expect(text.pending).toBeUndefined();
+  });
+  test("de un texto con varios idiomas toma español y, si falta, el que haya", () => {
+    expect(oneText({ values: { en: "Hi", es: "Hola" } })).toBe("Hola");
+    expect(oneText({ values: { es: " ", en: "Hi" } })).toBe("Hi");
+    expect(oneText({ values: { fr: "Salut" } })).toBe("Salut");
+    expect(oneText(undefined)).toBe("");
   });
 });

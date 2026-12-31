@@ -19,7 +19,7 @@ const es = {
     confirmRemove: "¿Borrar para siempre?", confirmText: "No se puede deshacer.", dirty: "Tienes cambios sin guardar. Si sales, se pierden.", leave: "Salir sin guardar", stay: "Seguir editando",
     required: "Falta este dato", invalid: "Revisa este dato", fix: "Hay campos por corregir.", failed: "No se pudo guardar. Inténtalo de nuevo.", gone: "Este registro ya no existe. Recarga la página.",
     in_use: "No se puede borrar porque se usa en otra parte.", addOption: "Agregar", optionName: "Nombre de la opción", addShort: "Agregar", tagHint: "Escribe una y presiona Enter", loading: "Cargando…", loadFailed: "No pudimos cargar los datos bancarios. Cierra e inténtalo de nuevo.",
-    language: "Idioma del texto", yes: "Sí", no: "No", hiddenPhone: "Tu nivel no muestra teléfonos.",
+    yes: "Sí", no: "No", hiddenPhone: "Tu nivel no muestra teléfonos.",
   },
   colors: { laguna: "Laguna", arena: "Arena", atardecer: "Atardecer", agua: "Agua", noche: "Noche" },
   agenda: {
@@ -69,7 +69,7 @@ const en: AgendaStrings = {
     confirmRemove: "Delete forever?", confirmText: "This can't be undone.", dirty: "You have unsaved changes. If you leave, you'll lose them.", leave: "Leave without saving", stay: "Keep editing",
     required: "This is missing", invalid: "Check this value", fix: "Some fields need fixing.", failed: "We couldn't save. Try again.", gone: "This record no longer exists. Reload the page.",
     in_use: "It can't be deleted because it's used elsewhere.", addOption: "Add", optionName: "Option name", addShort: "Add", tagHint: "Type one and press Enter", loading: "Loading…", loadFailed: "We couldn't load the bank details. Close and try again.",
-    language: "Text language", yes: "Yes", no: "No", hiddenPhone: "Your level doesn't show phones.",
+    yes: "Yes", no: "No", hiddenPhone: "Your level doesn't show phones.",
   },
   colors: { laguna: "Lagoon", arena: "Sand", atardecer: "Sunset", agua: "Water", noche: "Night" },
   agenda: {
