@@ -8,7 +8,7 @@ import { CopyValue } from "@/components/ui/copy";
 import { Card, EmptyState, SectionHead } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { getBranding } from "@/lib/data/docs";
-import { BRAND_TABS, brandbook, brandColors, brandIntro, brandLogos, say, type BrandCard } from "@/lib/hub/brandbook";
+import { BRAND_TABS, brandbook, brandColors, brandIntro, say, type BrandCard } from "@/lib/hub/brandbook";
 import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("branding")).title });
@@ -19,7 +19,7 @@ const samples = { photo: ["yoga", "mesa", "fiesta", "bar", "baile", "lounge"] };
 export default async function BrandingPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   const { denied, t: all, lang } = await openPage("branding");
   if (denied) return denied;
-  const t = all.branding, { logos, can } = await getBranding();
+  const t = all.branding, { logos, official, can } = await getBranding();
   const wanted = (await searchParams).s, tab = BRAND_TABS.find((x) => x === wanted) ?? "story";
   const intro = brandIntro[tab], cover = covers[tab];
   const download = (href: string, name: string, file: string, format?: string) => <Button key={href} asChild variant="outline" size="sm"><a href={href} download={file} aria-label={`${t.download}: ${name}${format ? `, ${format}` : ""}`}><Download aria-hidden />{format ?? t.download}</a></Button>;
@@ -52,11 +52,11 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
           </section>
         )}
         {tab === "logo" && <>
-          <section><SectionHead title={t.official} note={t.formats} />
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{brandLogos.map((x) => (
-              <li key={x.file}><Card className="flex h-full flex-col overflow-hidden"><div className={cn("flex h-44 items-center justify-center p-6", x.on)}><img src={`/brand/${x.file}.svg`} alt={say(x.name, lang)} className="max-h-full max-w-full object-contain" /></div>
-                <div className="flex flex-1 flex-col justify-between gap-3 p-4"><div><h3 className="text-base">{say(x.name, lang)}</h3><p className="text-sm text-muted-foreground">{say(x.use, lang)}</p></div>
-                  <div className="flex flex-wrap gap-2">{[["SVG", ".svg"], ["PNG", ".png"], ...(x.print ? [["PDF", "_cmyk.pdf"]] : [])].map(([format, end]) => download(`/brand/${x.file}${end}`, say(x.name, lang), `${x.file}${end}`, format))}</div></div></Card></li>))}</ul></section>
+          <section><SectionHead title={t.official} note={`${t.formats} ${t.source[official.from]}`} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{official.logos.map((x) => (
+              <li key={x.file}><Card className="flex h-full flex-col overflow-hidden"><div className={cn("flex h-44 items-center justify-center p-6", x.on)}><img src={x.preview} alt={say(x.name, lang)} className="max-h-full max-w-full object-contain" /></div>
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4"><div><h3 className="text-base break-words">{say(x.name, lang)}</h3>{x.use && <p className="text-sm text-muted-foreground">{say(x.use, lang)}</p>}</div>
+                  <div className="flex flex-wrap gap-2">{x.files.map((f) => download(f.href, say(x.name, lang), f.name, f.format))}</div></div></Card></li>))}</ul></section>
           <section><SectionHead title={t.uploaded} note={t.fileHint}>{can.create && <LogoForm t={all} />}</SectionHead>
             {!logos.length ? <EmptyState icon={FolderOpen} title={t.noLogos} /> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{logos.map((l) => (
               <li key={l.id}><Card className="overflow-hidden">

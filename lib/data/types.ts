@@ -108,7 +108,7 @@ export interface ManualPromotion { id: Id; name: string; discount: number; minNi
   ribbon?: boolean; webText?: Localized; webLink?: string; showUntil?: boolean }
 
 // Sistema
-export type Provider = "cloudbeds" | "metricool" | "ga4" | "claude" | "google_calendar";
+export type Provider = "cloudbeds" | "metricool" | "ga4" | "claude" | "google_calendar" | "google_drive";
 export interface IntegrationStatus { provider: Provider; state: "sample" | "ok" | "error"; lastCallAt?: string; latencyMs?: number; errors?: number; lastError?: string }
 /** Llave guardada desde el Hub, cifrada. `id` es el nombre de la llave o "claude:<persona>". */
 export interface StoredKey { id: string; value: string; last4: string; updatedAt: string; updatedBy: Id }

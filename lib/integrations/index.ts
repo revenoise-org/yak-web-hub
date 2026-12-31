@@ -2,14 +2,15 @@ import "server-only";
 import type { Provider } from "@/lib/data/types";
 import { todayInCancun } from "@/lib/web/booking";
 import type { Amenity } from "@/lib/web/house";
+import { brandFiles } from "./drive";
 import * as sample from "./sample";
 import type { DateRange } from "./types";
 
 /**
- * Conexiones externas. Hoy entregan datos de ejemplo; en la fase 7 cada función llama al servicio real.
+ * Conexiones externas. Google Drive ya es real (./drive). Las demás entregan datos de ejemplo; en la fase 7 cada función llama al servicio real.
  * Ninguna recibe la marca de Metricool: se toma de YAK_METRICOOL_BRAND_ID, aquí en el servidor.
  */
-export const isSample = (_: Provider) => true;
+export const isSample = (provider: Provider) => provider !== "google_drive";
 export const ga4 = { report: async (range: DateRange) => sample.webReport(range) };
 export const metricool = { ads: async (range: DateRange) => sample.adsReport(range), organic: async (range: DateRange) => sample.organicReport(range) };
 export const cloudbeds = {
@@ -28,10 +29,13 @@ export const providers: { id: Provider; vars: { name: string; secret: boolean }[
   { id: "cloudbeds", vars: [{ name: "YAK_CLOUDBEDS_API_KEY", secret: true }, { name: "YAK_CLOUDBEDS_PROPERTY_ID", secret: false }] },
   { id: "metricool", vars: [{ name: "YAK_METRICOOL_TOKEN", secret: true }, { name: "YAK_METRICOOL_USER_ID", secret: false }, { name: "YAK_METRICOOL_BRAND_ID", secret: false }] },
   { id: "ga4", vars: [{ name: "YAK_GA4_PROPERTY_ID", secret: false }, { name: "YAK_GA4_CLIENT_EMAIL", secret: false }, { name: "YAK_GA4_PRIVATE_KEY", secret: true }] },
+  { id: "google_drive", vars: [{ name: "YAK_DRIVE_API_KEY", secret: true }, { name: "YAK_DRIVE_FOLDER_ID", secret: false }] },
 ];
 /** Una prueba ligera de cada conexión, para Monitoreo. */
 export const checks: Partial<Record<Provider, () => Promise<unknown>>> = {
   cloudbeds: () => cloudbeds.rooms(),
   metricool: () => metricool.organic({ from: "2026-12-01", to: "2026-12-01" }),
   ga4: () => ga4.report({ from: "2026-12-01", to: "2026-12-01" }),
+  /** `null`: falta poner sus llaves. */
+  google_drive: brandFiles,
 };

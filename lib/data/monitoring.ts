@@ -13,9 +13,9 @@ import { store, systemStore } from "./store";
 import type { AlertRule, AuditEntry, HubLang, Id, Outage, Provider } from "./types";
 
 /** Estado de plataformas y conexiones, caídas documentadas, registro de todo y avisos. */
-const CONNECTIONS = ["cloudbeds", "metricool", "ga4"] as const satisfies readonly Provider[];
+const CONNECTIONS = ["cloudbeds", "metricool", "ga4", "google_drive"] as const satisfies readonly Provider[];
 const STALE = 5 * 60_000, KEEP = 300;
-const NAMES: Record<string, string> = { vercel: "Vercel", github: "GitHub", supabase: "Supabase", claude: "Claude", cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics" };
+const NAMES: Record<string, string> = { vercel: "Vercel", github: "GitHub", supabase: "Supabase", claude: "Claude", cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", google_drive: "Google Drive" };
 
 export async function getMonitoring() {
   const viewer = await authorize("monitoring", "view");
@@ -71,13 +71,13 @@ export async function checkConnection(id: string): Promise<void> {
   const provider = CONNECTIONS.find((p) => p === id);
   if (!provider) throw new Error("Conexión desconocida");
   const started = performance.now(), lastCallAt = new Date().toISOString();
-  let lastError: string | undefined;
+  let lastError: string | undefined, unset = false;
   // El mensaje original puede traer datos de la conexión: se guarda solo el tipo de error.
-  try { await checks[provider]!(); } catch (e) { lastError = e instanceof Error ? e.name : "Error"; }
+  try { unset = (await checks[provider]!()) === null; } catch (e) { lastError = e instanceof Error ? e.name : "Error"; }
   const latencyMs = Math.round(performance.now() - started);
   await systemStore.update("integrations", (rows) => {
     const old = rows.find((r) => r.provider === provider);
-    return [...rows.filter((r) => r.provider !== provider), { provider, state: lastError ? "error" as const : isSample(provider) ? "sample" as const : "ok" as const, lastCallAt, latencyMs, errors: (old?.errors ?? 0) + (lastError ? 1 : 0), ...(lastError ? { lastError } : old?.lastError && { lastError: old.lastError }) }];
+    return [...rows.filter((r) => r.provider !== provider), { provider, state: lastError ? "error" as const : unset || isSample(provider) ? "sample" as const : "ok" as const, lastCallAt, latencyMs, errors: (old?.errors ?? 0) + (lastError ? 1 : 0), ...(lastError ? { lastError } : old?.lastError && { lastError: old.lastError }) }];
   });
   let outage: Outage | undefined;
   await systemStore.update("outages", (rows) => {
