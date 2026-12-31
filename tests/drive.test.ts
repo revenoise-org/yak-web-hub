@@ -88,3 +88,12 @@ test("Monitoreo distingue conectada, con error y sin conectar", async () => {
   vi.stubEnv("YAK_DRIVE_API_KEY", "");
   expect(await state()).toBe("sample");
 });
+
+test("los externos bajan archivos de marca sin entrar, y nada más", async () => {
+  as("");
+  const { getPublicBrand, getPublicBrandFile } = await docs(), brand = await getPublicBrand("es");
+  expect(Object.keys(brand).sort()).toEqual(["areas", "fonts", "logos"]);
+  expect(brand.logos[0].files[0].href).toBe("/es/brandbook/files/yak_isotipo_noche.svg");
+  expect(await new Response(await getPublicBrandFile("yak_isotipo_noche.svg")).text()).toBe("contenido de nuevo");
+  for (const name of ["original.svg", "secreto", "../secreto", "leeme.txt"]) expect(await getPublicBrandFile(name)).toBeNull();
+});

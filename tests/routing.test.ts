@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { internalPath, isLocalHost, publicPath, surfaceForHost } from "@/lib/routing";
+import { internalPath, isLocalHost, publicPath, routeRequest, surfaceForHost, webOrigin } from "@/lib/routing";
 
 describe("separación por dominio", () => {
   test.each([
@@ -36,4 +36,17 @@ test("el login simulado solo se reconoce en esta computadora", () => {
   expect(isLocalHost("hub.yakbacalar.com")).toBe(false);
   expect(isLocalHost("localhost.example.com")).toBe(false);
   expect(isLocalHost(null)).toBe(false);
+});
+
+test("el brandbook para externos llega en español o inglés", () => {
+  const go = (pathname: string, cookieLang?: string) => routeRequest({ host: "localhost:3000", pathname, cookieLang });
+  expect(go("/brandbook", "es")).toEqual({ type: "redirect", path: "/es/brandbook" });
+  expect(go("/brandbook", "de")).toEqual({ type: "redirect", path: "/en/brandbook" });
+  expect(go("/fr/brandbook/logo")).toEqual({ type: "redirect", path: "/en/brandbook/logo" });
+  expect(go("/es/brandbook/logo")).toEqual({ type: "rewrite", path: "/web/es/brandbook/logo" });
+});
+test("el Hub enlaza a la web que le corresponde", () => {
+  expect(webOrigin("hub.localhost:3000")).toBe("http://localhost:3000");
+  expect(webOrigin("yak-hub.vercel.app")).toBe("https://yak-web-hub.vercel.app");
+  expect(webOrigin("hub.yakbacalar.com")).toBe("https://yakbacalar.com");
 });

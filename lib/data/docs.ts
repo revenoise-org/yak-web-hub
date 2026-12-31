@@ -12,7 +12,7 @@ import { authorize, requireViewer } from "./index";
 import { addableLists, getChoices } from "./records";
 import { peopleFor } from "./people";
 import { store } from "./store";
-import type { Attachment, Id } from "./types";
+import type { Attachment, HubLang, Id } from "./types";
 
 /** Branding, links y minutas. Links y minutas se guardan con lib/data/records.ts. */
 export async function getBranding() {
@@ -22,12 +22,12 @@ export async function getBranding() {
 }
 
 /** De Drive si está conectado; si no, o si falla, los que vienen con el Hub. */
-async function officialFiles(): Promise<{ from: "drive" | "hub" | "failed"; logos: OfficialLogo[]; areas: SubBrand[]; /** `hub`: en Drive todavía no hay sub-marcas. */ areasFrom: "drive" | "hub" | "failed"; /** Solo desde Drive. */ fonts: { name: string; href: string }[] }> {
+async function officialFiles(base = "/files/brand"): Promise<{ from: "drive" | "hub" | "failed"; logos: OfficialLogo[]; areas: SubBrand[]; /** `hub`: en Drive todavía no hay sub-marcas. */ areasFrom: "drive" | "hub" | "failed"; /** Solo desde Drive. */ fonts: { name: string; href: string }[] }> {
   const builtIn = () => ({ logos: builtInLogos(), areas: builtInSubBrands(), fonts: [] });
   try {
     const files = await brandFiles();
     if (!files) return { from: "hub", areasFrom: "hub", ...builtIn() };
-    const href = (name: string) => `/files/brand/${encodeURIComponent(name)}`, inside = (...folders: BrandFolder[]) => files.filter((f) => folders.includes(f.folder)).map((f) => f.name);
+    const href = (name: string) => `${base}/${encodeURIComponent(name)}`, inside = (...folders: BrandFolder[]) => files.filter((f) => folders.includes(f.folder)).map((f) => f.name);
     const logos = groupLogos(inside("SVG", "PNG", "PDF_imprenta"), href), areas = groupSubBrands(inside("Submarcas"), href);
     if (!logos.length) return { from: "failed", areasFrom: "failed", ...builtIn() };
     return { from: "drive", logos, areas: areas.length ? areas : builtInSubBrands(), areasFrom: areas.length ? "drive" : "hub", fonts: inside("Tipografia").sort((a, b) => Number(/italic/i.test(a)) - Number(/italic/i.test(b)) || a.localeCompare(b)).map((name) => ({ name, href: href(name) })) };
@@ -40,9 +40,18 @@ async function officialFiles(): Promise<{ from: "drive" | "hub" | "failed"; logo
 export async function getOfficialFile(name: string) {
   const viewer = await requireViewer();
   if (!can(viewer, "branding", "view")) return null;
+  return openOfficial(name);
+}
+async function openOfficial(name: string) {
   const file = (await brandFiles())?.find((f) => f.name === name);
   return file ? openBrandFile(file.id) : null;
 }
+/** Brandbook para externos: sin sesión, solo los archivos de marca que ya son públicos. Nada de lo que sube el equipo. */
+export async function getPublicBrand(lang: HubLang) {
+  const { logos, areas, fonts } = await officialFiles(`/${lang}/brandbook/files`);
+  return { logos, areas, fonts };
+}
+export const getPublicBrandFile = openOfficial;
 
 /** `false`: no es PNG, JPG, WebP o PDF, o pesa más de 8 MB. */
 export async function addLogo(name: string, file: File): Promise<boolean> {
