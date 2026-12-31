@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { as, freshData } from "./setup";
 import { mocks } from "./mocks";
@@ -22,7 +21,7 @@ const KEY = "llave-inventada-para-prueba-4321";
 describe("llaves", () => {
   test("se guardan cifradas y nunca regresan completas", async () => {
     expect(await k.saveKey("YAK_METRICOOL_TOKEN", ` ${KEY} `)).toEqual({ ok: true });
-    expect(readFileSync(`${process.env.YAK_DATA_DIR}/keys.json`, "utf8")).not.toContain("inventada");
+    expect(JSON.stringify(await (await import("@/lib/data/store")).systemStore.read("keys"))).not.toContain("inventada");
     const shown = await k.listKeys();
     expect(JSON.stringify(shown)).not.toContain("inventada");
     expect(shown.providers.flatMap((p) => p.vars).find((v) => v.name === "YAK_METRICOOL_TOKEN")).toMatchObject({ from: "hub", last4: "4321" });
@@ -37,7 +36,7 @@ describe("llaves", () => {
   });
   test("una llave copiada a otro renglón no se puede leer", async () => {
     await k.saveKey("YAK_METRICOOL_TOKEN", KEY);
-    const { store } = await import("@/lib/data/store");
+    const { systemStore: store } = await import("@/lib/data/store");
     await store.update("keys", (rows) => rows.map((r) => ({ ...r, id: "YAK_CLOUDBEDS_API_KEY" })));
     await expect(k.readKey("YAK_CLOUDBEDS_API_KEY")).rejects.toThrow();
   });
@@ -108,7 +107,7 @@ describe("tableros", () => {
 
 describe("monitoreo", () => {
   const down = { service: "vercel", cause: "platform", title: "Falla inventada", impact: "major", startedAt: "2026-12-01T10:00:00.000Z", url: "https://example.com/1", updates: [] };
-  const bell = async () => (await (await import("@/lib/data/store")).store.read("notifications")).filter((n) => n.path.includes("/monitoring/"));
+  const bell = async () => (await (await import("@/lib/data/store")).systemStore.read("notifications")).filter((n) => n.path.includes("/monitoring/"));
   test("una caída se documenta una vez, avisa, y avisa al terminar", async () => {
     status.incidents = [down]; await mon.checkServices(); await mon.checkServices();
     const { outages, audit } = await mon.getMonitoring();

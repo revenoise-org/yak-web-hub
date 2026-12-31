@@ -1,6 +1,6 @@
 # Plan de la fase 8 · Base de datos y acceso real
 
-**Estado: propuesta del 2026-12-30. No se ha creado nada.** Cada etapa espera el "sí" de Mario, y antes de crear una cuenta, proyecto o cobro se pide aparte.
+**Estado al 2026-12-31: 8A lista en esta computadora, espera la revisión de Mario (`docs/tablas-y-permisos.md`). No se ha creado nada en internet desde este plan.** Cada etapa espera el "sí" de Mario, y antes de crear una cuenta, proyecto o cobro se pide aparte.
 
 ## Qué se logra
 
@@ -29,7 +29,7 @@ La fase 7 (Cloudbeds, Metricool, GA4) no es requisito. Mientras tanto, esas pant
 - **Lista cuando:** un cambio hecho en el Hub local aparece en la web de prueba.
 
 ### 8C · Acceso real
-- Entrar con Google o con un enlace por correo, como piden las instrucciones. Sin contraseñas que guardar o recuperar.
+- Entrar con cualquier correo que tenga invitación, no solo los de Revenoise: con Google o con un enlace por correo. Sin contraseñas que guardar o recuperar.
 - Solo por invitación, que vence a los 7 días y sirve una vez. Quien no fue invitado ve la pantalla de espera.
 - Quitar el acceso a alguien lo saca también de las sesiones abiertas.
 - Se elimina el selector de personas de prueba.
@@ -62,12 +62,14 @@ La fase 7 (Cloudbeds, Metricool, GA4) no es requisito. Mientras tanto, esas pant
 
 El respaldo diario de Supabase no incluye las fotos ni los videos: se respaldan aparte.
 
+**Decisión del 2026-12-31:** se sigue en los planes gratis. Vercel y Supabase son los de la cuenta accounts@ de Revenoise.
+
 **Regla:** ningún teléfono, cuenta o CLABE real entra antes de cerrar la 8C y tener respaldos.
 
 ## Decisiones de Mario
 
 1. **Repositorio.** Las instrucciones pedían uno privado y hoy es público. Propuesta: hacerlo privado antes de la 8B. Con el plan gratis de Vercel, un repositorio privado de una organización puede dejar de publicarse solo; se revisa antes de cambiarlo.
-2. **Región de la base.** Propuesta: este de Estados Unidos, junto a los servidores de Vercel.
+2. **Proyecto de Supabase.** El 2026-12-30 ya existía uno vacío, `yak-web-hub`, en la organización GMI y en el oeste de Estados Unidos (us-west-2). Mario confirma si es el correcto. La región no se cambia después: la propuesta era el este, junto a los servidores de Vercel.
 3. **Primeras personas.** Quiénes entran primero y con qué nivel.
 4. **Dominio.** Quién administra yakbacalar.com. Se necesita para que los correos salgan a nombre de Yak.
 
@@ -75,7 +77,7 @@ El respaldo diario de Supabase no incluye las fotos ni los videos: se respaldan 
 
 | Mario | Claude |
 |---|---|
-| Conectar la cuenta accounts@ de Supabase (hoy la conexión solo ve Assetra) | Tablas, reglas, pantallas y pruebas |
+| Conectar la cuenta accounts@ de Supabase (hecho: conexión `supabase-yak`) | Tablas, reglas, pantallas y pruebas |
 | Aprobar cada creación y cada cobro | Crear lo aprobado |
 | Pegar las llaves en la pantalla de Vercel, nunca en el chat | Decir qué pantalla y qué campo |
 | Guardar copia de la clave de cifrado en su gestor de contraseñas: si se pierde, las CLABE y las llaves guardadas no se recuperan | Comprobar que cifra y descifra |

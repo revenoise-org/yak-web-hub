@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { hubStrings } from "@/lib/i18n/hub";
-import { access, can, canSeeField } from "@/lib/permissions/check";
+import { access, can, fieldAccess } from "@/lib/permissions/check";
 import { audit } from "./audit";
 import { authorize, requireViewer, type Viewer } from "./index";
 import { readAttachmentFile, saveAttachments } from "./attachments";
@@ -86,7 +86,7 @@ export async function getAttachment(id: Id): Promise<{ info: Attachment; data: B
 /** Sin permiso de teléfonos, los datos de contacto no salen del servidor. */
 export async function listTables() {
   const viewer = await authorize("table_reservations", "view");
-  const showContact = canSeeField(viewer, "phone");
+  const showContact = fieldAccess(viewer, "phone") === "all";
   const rows = (await store.read("tables")).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   return {
     showContact, canEdit: can(viewer, "table_reservations", "edit"),

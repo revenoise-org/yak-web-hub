@@ -24,7 +24,7 @@ export interface Invitation extends Timestamps { id: Id; email: string; levelId:
 export interface ContactCategory { id: Id; name: Record<HubLang, string>; kind: "supplier" | "team" | "talent" | "other" }
 export interface Contact extends Timestamps { id: Id; categoryId: Id; firstName: string; lastName: string; phone?: string; email?: string; /** Opción de la lista de estatus. */ statusId?: Id; notes?: string }
 export interface TalentProfile { contactId: Id; stageName: string; country?: string; instagram?: string; mixesUrl?: string }
-/** Cifrado en la fase 8. Nunca guarda números de tarjeta. */
+/** Cuenta y CLABE van cifradas (crypto.ts). Nunca guarda números de tarjeta. */
 export interface BankDetails { contactId: Id; bank?: string; account?: string; clabe?: string }
 
 // Agenda
@@ -41,7 +41,8 @@ export interface Slot extends Timestamps {
 export type ActivityColor = "laguna" | "arena" | "atardecer" | "agua" | "noche";
 /** Lo que ve el público de la agenda. Es un solo registro. */
 export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche" }
-export interface SlotResult { slotId: Id; guestPax: number; externalPax: number; revenue: number; evidenceUrl?: string }
+/** Sin `revenue`: lo capturó quien no ve ingresos. */
+export interface SlotResult { slotId: Id; guestPax: number; externalPax: number; revenue?: number; evidenceUrl?: string }
 export interface Activity { id: Id; name: Localized; description: Localized; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; color: ActivityColor; /** Ficha de la web que toma de aquí sus días y su hora. */ webItemId?: string; internalNotes?: string }
 export interface NightEvent { id: Id; date?: string; typeId: Id; name: string; genreId?: Id; talentId?: Id; warmUpId?: Id; themeId?: Id; dresscodeId?: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; description: Localized; mediaUrl?: string; webItemId?: string; internalNotes?: string }
 export interface CatalogItem { id: Id; kind: "genre" | "event_type" | "theme" | "dresscode"; name: string; description?: Localized; internalNotes?: string }

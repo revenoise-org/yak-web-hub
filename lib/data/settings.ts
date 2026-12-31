@@ -26,6 +26,7 @@ export async function saveUser(id: Id, input: unknown): Promise<{ ok: true } | {
   const levels = await store.read("levels");
   let problem: "gone" | "last_admin" | null = null, saved: User | undefined;
   await store.update("users", (rows) => {
+    problem = null;
     const old = rows.find((u) => u.id === id);
     if (!old) { problem = "gone"; return rows; }
     const { overrides: before, ...rest } = old;

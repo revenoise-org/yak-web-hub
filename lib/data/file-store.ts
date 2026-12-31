@@ -1,11 +1,18 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-/**
- * Guarda cada colección en un archivo. Si aún no hay cambios, entrega los datos de ejemplo.
- * En la fase 8 se reemplaza por Supabase con estas mismas dos funciones.
- */
-export function createFileStore<T extends Record<string, unknown[]>>(dir: string, seed: T, /** Archivos que `reset` no mueve. */ keep: string[] = []) {
+/** Lo que cualquier almacén de datos sabe hacer: estos archivos o la base (db-store.ts). */
+export interface Store<T extends Record<string, unknown[]>> {
+  read<K extends keyof T>(name: K): Promise<T[K]>;
+  /** `change` puede correr más de una vez si alguien guardó al mismo tiempo: lo que anote fuera debe empezar de cero cada vez. */
+  update<K extends keyof T>(name: K, change: (rows: T[K]) => T[K]): Promise<T[K]>;
+  /** Agrega al principio sin leer lo demás. `trim` limita cuánto guardan los archivos; la base lo ignora. */
+  add<K extends keyof T>(name: K, rows: T[K], trim?: (rows: T[K]) => T[K]): Promise<void>;
+  reset(): Promise<void>;
+}
+
+/** Guarda cada colección en un archivo. Si aún no hay cambios, entrega los datos de ejemplo. */
+export function createFileStore<T extends Record<string, unknown[]>>(dir: string, seed: T, /** Archivos que `reset` no mueve. */ keep: string[] = []): Store<T> {
   const queues = new Map<keyof T, Promise<unknown>>();
   const fileOf = (name: keyof T) => path.join(dir, `${String(name)}.json`);
 
@@ -44,6 +51,10 @@ export function createFileStore<T extends Record<string, unknown[]>>(dir: string
     return result;
   }
 
+  async function add<K extends keyof T>(name: K, rows: T[K], trim = (all: T[K]) => all): Promise<void> {
+    await update(name, (old) => trim([...rows, ...old] as T[K]));
+  }
+
   /** Mueve todo a una carpeta de respaldo; después se vuelven a leer los ejemplos. */
   async function reset(): Promise<void> {
     await Promise.all(queues.values());
@@ -54,5 +65,5 @@ export function createFileStore<T extends Record<string, unknown[]>>(dir: string
     for (const f of files) await rename(path.join(dir, f), path.join(backup, f));
   }
 
-  return { read, update, reset };
+  return { read, update, add, reset };
 }

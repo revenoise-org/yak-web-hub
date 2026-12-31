@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { usersWho } from "@/lib/hub/recipients";
 import type { Action, Section } from "@/lib/permissions/types";
-import { store } from "./store";
+import { systemStore } from "./store";
 import type { Id, Notification } from "./types";
 
 /** Solo para lib/data. Las pantallas leen los avisos con `myNotifications`. */
@@ -13,9 +13,9 @@ export async function notify(userIds: Id[], notice: Notice): Promise<void> {
   if (!userIds.length) return;
   const createdAt = new Date().toISOString();
   const fresh = [...new Set(userIds)].map((userId) => ({ id: randomUUID(), userId, ...notice, createdAt }));
-  await store.update("notifications", (rows) => {
+  await systemStore.add("notifications", fresh, (rows) => {
     const count = new Map<Id, number>();
-    return [...fresh, ...rows].filter((n) => {
+    return rows.filter((n) => {
       count.set(n.userId, (count.get(n.userId) ?? 0) + 1);
       return count.get(n.userId)! <= KEEP;
     });
@@ -23,7 +23,7 @@ export async function notify(userIds: Id[], notice: Notice): Promise<void> {
 }
 
 export async function idsWho(section: Section, action: Action): Promise<Id[]> {
-  const [users, levels] = await Promise.all([store.read("users"), store.read("levels")]);
+  const [users, levels] = await Promise.all([systemStore.read("users"), systemStore.read("levels")]);
   return usersWho(users, levels, section, action);
 }
 

@@ -91,7 +91,7 @@ describe("llaves y monitoreo", () => {
     const [entry] = (await mon.getMonitoring()).audit;
     expect(entry).toMatchObject({ author: "Renata Ejemplo", action: "user_changed", target: "Camila Ejemplo" });
   });
-  test("restaurar los ejemplos guarda antes un respaldo", async () => {
+  test.skipIf(process.env.YAK_TEST_DB)("restaurar los ejemplos guarda antes un respaldo", async () => {
     await wall.publish("Se va al respaldo");
     await s.restoreSamples();
     expect(JSON.stringify(await wall.getWall())).not.toContain("Se va al respaldo");

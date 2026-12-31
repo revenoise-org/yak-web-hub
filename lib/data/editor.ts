@@ -12,7 +12,7 @@ import { WEB_LANGS } from "@/lib/web/langs";
 import { discardDraft, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
 import { audit } from "./audit";
 import { authorize } from "./index";
-import { dataDir, store } from "./store";
+import { dataDir, store, systemStore } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
 import { composeContent, currentRecord, listMedia, readRecords, refreshWeb } from "./web";
 
@@ -24,7 +24,7 @@ export interface EditorState {
 export type EditorResult = { ok: true; state: EditorState } | { ok: false; error: "conflict" | "invalid"; fields: string[] };
 
 async function toState(r: WebRecord): Promise<EditorState> {
-  const users = await store.read("users");
+  const users = await systemStore.read("users");
   return {
     slug: r.slug, rev: r.rev, page: r.draft ?? r.published, hasDraft: !!r.draft, publishedAt: r.publishedAt,
     versions: r.versions.map((v) => ({ id: v.id, publishedAt: v.publishedAt, by: users.find((u) => u.id === v.publishedBy)?.firstName })),

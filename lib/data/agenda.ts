@@ -10,7 +10,7 @@ import { addDays } from "@/lib/web/booking";
 import { audit } from "./audit";
 import { authorize, requireViewer } from "./index";
 import { getChoices, type SaveResult } from "./records";
-import { store } from "./store";
+import { store, systemStore } from "./store";
 import type { ActivityColor, AgendaSettings, HubLang, Id, Localized, Slot, SlotResult, SlotTalent, WeekGoal } from "./types";
 import { refreshWeb } from "./web";
 
@@ -22,7 +22,7 @@ const seesRevenue = (who: PermissionHolder) => ["all", "agenda"].includes(fieldA
 export interface SlotView extends Slot { name: Record<HubLang, string>; details: string[]; color?: ActivityColor; talentId?: Id; talentName?: string; started: boolean; result?: Partial<SlotResult> }
 
 async function describe(slots: Slot[]): Promise<SlotView[]> {
-  const [activities, events, catalog, contacts, talents] = await Promise.all([store.read("activities"), store.read("events"), store.read("catalog"), store.read("contacts"), store.read("talents")]);
+  const [activities, events, catalog, contacts, talents] = await Promise.all([systemStore.read("activities"), systemStore.read("events"), systemStore.read("catalog"), systemStore.read("contacts"), systemStore.read("talents")]);
   const now = cancunNow(), itemOf = (id?: Id) => catalog.find((c) => c.id === id)?.name;
   return slots.map((s) => {
     const activity = s.kind === "activity" ? activities.find((a) => a.id === s.catalogId) : undefined;
@@ -41,7 +41,7 @@ export async function getWeek(startsOn: string) {
   const lang = viewer.preference.lang;
   const scope = access(viewer, "agenda_week", "view");
   const [weeks, all, results, settings, activities, events, choices] = await Promise.all([
-    store.read("weeks"), store.read("slots"), store.read("results"), store.read("agendaSettings"), store.read("activities"), store.read("events"), getChoices(lang),
+    store.read("weeks"), store.read("slots"), store.read("results"), store.read("agendaSettings"), systemStore.read("activities"), systemStore.read("events"), getChoices(lang),
   ]);
   const mine = all.filter((s) => inScope(s.kind, scope));
   const showResults = can(viewer, "agenda_results", "view"), revenue = seesRevenue(viewer);
@@ -77,7 +77,7 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
   const kind = raw.kind === "night" ? "night" : "activity";
   if (!inScope(kind, scope)) throw new Error("Sin permiso para este tipo de ficha");
   const status = SLOT_STATUSES.find((s) => s === raw.status);
-  const source = (await store.read(kind === "night" ? "events" : "activities")).some((x) => x.id === raw.catalogId);
+  const source = (await systemStore.read(kind === "night" ? "events" : "activities")).some((x) => x.id === raw.catalogId);
   const talents = (await getChoices("es")).talents;
   const talent: SlotTalent | null = raw.talent === "inherit" || raw.talent === "none" ? { mode: raw.talent } : talents.some((t) => t.value === raw.talent) ? { mode: "set", contactId: raw.talent as Id } : null;
   if (!source) errors.unshift("catalogId");
@@ -96,7 +96,10 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
   const values = data as unknown as Pick<Slot, "date" | "startTime" | "endTime" | "guestPrice" | "externalPrice" | "internalNotes">;
   const startsOn = weekStart(values.date), now = new Date().toISOString(), slotId = id ?? randomUUID();
   let problem: "gone" | "full" | null = null;
+  // La semana va primero: en la base, cada ficha pertenece a una que ya existe.
+  await ensureWeek(startsOn);
   await store.update("slots", (rows) => {
+    problem = null;
     const old = rows.find((s) => s.id === id);
     if (id && (!old || !inScope(old.kind, scope))) { problem = "gone"; return rows; }
     const next = placeSlot(rows, { ...values, id: slotId, weekId: weekId(startsOn), order: old?.order ?? 0, kind, catalogId: raw.catalogId as Id, status: status!, talent: talent!, createdAt: old?.createdAt ?? now, updatedAt: now });
@@ -105,11 +108,10 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
   });
   if (problem) return { ok: false, reason: problem };
   await audit(viewer.user.id, id ? "section_changed" : "section_created", "agenda_week");
-  await ensureWeek(startsOn);
   if (outcome && hasStarted(values, cancunNow())) await store.update("results", (rows) => {
     const before = rows.find((r) => r.slotId === slotId);
     const { guestPax, externalPax, revenue, evidenceUrl } = outcome.data as unknown as SlotResult;
-    return [...rows.filter((r) => r.slotId !== slotId), { slotId, guestPax, externalPax, revenue: revenue ?? before?.revenue ?? 0, ...(evidenceUrl && { evidenceUrl }) }];
+    return [...rows.filter((r) => r.slotId !== slotId), { slotId, guestPax, externalPax, ...((revenue ?? before?.revenue) !== undefined && { revenue: revenue ?? before?.revenue }), ...(evidenceUrl && { evidenceUrl }) }];
   });
   refreshWeb();
   return { ok: true };
@@ -202,13 +204,13 @@ export async function upcomingSlots(limit = 5) {
 export async function getResults(range: Range) {
   const viewer = await authorize("agenda_results", "view");
   const revenue = seesRevenue(viewer);
-  const [slots, results, goals, volunteers, activities, events] = await Promise.all([store.read("slots"), store.read("results"), store.read("goals"), store.read("volunteers"), store.read("activities"), store.read("events")]);
+  const [slots, results, goals, volunteers, activities, events] = await Promise.all([systemStore.read("slots"), store.read("results"), store.read("goals"), store.read("volunteers"), systemStore.read("activities"), systemStore.read("events")]);
   const toSessions = async (from: string, to: string): Promise<Session[]> => {
     const byId = new Map(results.map((r) => [r.slotId, r]));
     const rows = await describe(slots.filter((s) => s.date >= from && s.date <= to && s.status !== "cancelled" && byId.has(s.id)));
     return rows.map((s) => {
       const r = byId.get(s.id)!;
-      return { slotId: s.id, date: s.date, startTime: s.startTime, kind: s.kind, catalogId: s.catalogId, name: s.name, color: s.color, talentId: s.talentId, talent: s.talentName, guestPax: r.guestPax, externalPax: r.externalPax, ...(revenue && { revenue: r.revenue }), evidenceUrl: r.evidenceUrl, notes: s.internalNotes };
+      return { slotId: s.id, date: s.date, startTime: s.startTime, kind: s.kind, catalogId: s.catalogId, name: s.name, color: s.color, talentId: s.talentId, talent: s.talentName, guestPax: r.guestPax, externalPax: r.externalPax, ...(revenue && { revenue: r.revenue ?? 0 }), evidenceUrl: r.evidenceUrl, notes: s.internalNotes };
     }).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
   };
   const hide = <T extends { revenue?: number }>(g: T): T => { if (revenue) return g; const { revenue: _, ...rest } = g; return rest as T; };
@@ -231,7 +233,7 @@ export async function saveGoals(startsOn: string, input: unknown, alsoWeeks = 0)
   const viewer = await authorize("agenda_results", "edit");
   if (!isMonday(startsOn) || !Number.isInteger(alsoWeeks) || alsoWeeks < 0 || alsoWeeks > 26) throw new Error("Semana no válida");
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
-  const known = new Set([...(await store.read("activities")), ...(await store.read("events"))].map((x) => x.id));
+  const known = new Set([...(await systemStore.read("activities")), ...(await systemStore.read("events"))].map((x) => x.id));
   const showsRevenue = seesRevenue(viewer);
   const rowsIn = Object.entries((raw.byCatalogId ?? {}) as Record<string, Record<string, unknown> | null>).filter(([id]) => known.has(id));
   await store.update("goals", (rows) => {

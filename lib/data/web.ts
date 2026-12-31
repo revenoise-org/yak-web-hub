@@ -10,7 +10,7 @@ import { cloudbeds } from "@/lib/integrations";
 import type { Amenity } from "@/lib/web/house";
 import type { TableData } from "@/lib/web/table-form";
 import { notifyWho } from "./notifications";
-import { store } from "./store";
+import { systemStore } from "./store";
 import type { MediaFile, WebPage, WebRecord } from "./types";
 
 /** Contenido público: no usa sesión, así las páginas se pueden preparar una sola vez. */
@@ -22,13 +22,13 @@ export function currentRecord(initial: WebRecord, saved: WebRecord[]): WebRecord
 }
 
 export async function readRecords(): Promise<WebRecord[]> {
-  const saved = await store.read("web");
+  const saved = await systemStore.read("web");
   return seed.web.map((initial) => currentRecord(initial, saved));
 }
 
 /** Las fotos iniciales siempre están, aunque ya se hayan subido otras. */
 export async function listMedia(): Promise<MediaFile[]> {
-  const saved = await store.read("media");
+  const saved = await systemStore.read("media");
   return [...seed.media.filter((m) => !saved.some((s) => s.id === m.id)), ...saved];
 }
 
@@ -49,7 +49,7 @@ export interface SiteContent {
 /** Agenda y promos con solo lo público. */
 export async function readPublicAgenda() {
   const [weeks, slots, activities, events, catalog, talents, promos, settings, promotions] = await Promise.all([
-    store.read("weeks"), store.read("slots"), store.read("activities"), store.read("events"), store.read("catalog"), store.read("talents"), store.read("promos"), store.read("agendaSettings"), store.read("promotions"),
+    systemStore.read("weeks"), systemStore.read("slots"), systemStore.read("activities"), systemStore.read("events"), systemStore.read("catalog"), systemStore.read("talents"), systemStore.read("promos"), systemStore.read("agendaSettings"), systemStore.read("promotions"),
   ]);
   const today = cancunNow().date;
   return { agenda: publicAgenda({ weeks, slots, activities, events, catalog, talents, settings: settings[0] }, today), promos: publicPromos(promos, settings[0], today), ribbon: publicRibbon(promotions, settings[0], today) };
@@ -75,7 +75,7 @@ export const getPublicContent = (slug: string) => composeContent(slug, (r) => r.
 
 export async function createTableReservation(data: TableData): Promise<void> {
   const now = new Date().toISOString();
-  await store.update("tables", (rows) => [...rows, { id: randomUUID(), ...data, status: "pending" as const, createdAt: now, updatedAt: now }]);
+  await systemStore.add("tables", [{ id: randomUUID(), ...data, status: "pending" as const, createdAt: now, updatedAt: now }]);
   const { name, people, date, time } = data;
   await notifyWho("table_reservations", "edit", { path: "/operations/tables", text: {
     es: `Nueva reservación de mesa: ${name}, ${people} personas, ${date} ${time}`,

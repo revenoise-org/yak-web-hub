@@ -8,7 +8,7 @@ import { audit } from "./audit";
 import { authorize } from "./index";
 import { names } from "./people";
 import { idsWho } from "./notifications";
-import { store } from "./store";
+import { store, systemStore } from "./store";
 import type { AlertRule, AuditEntry, HubLang, Id, Outage, Provider } from "./types";
 
 /** Estado de plataformas y conexiones, caídas documentadas, registro de todo y avisos. */
@@ -44,9 +44,10 @@ const trim = (rows: Outage[]) => rows.toSorted((a, b) => b.startedAt.localeCompa
 export async function checkServices(): Promise<void> {
   await authorize("monitoring", "view");
   const readings = await Promise.all(SERVICES.map(readService)), now = new Date().toISOString();
-  await store.update("services", () => readings.map((r) => r.status));
+  await systemStore.update("services", () => readings.map((r) => r.status));
   const opened: Outage[] = [], closed: Outage[] = [];
-  await store.update("outages", (rows) => {
+  await systemStore.update("outages", (rows) => {
+    opened.length = closed.length = 0;
     const next = new Map(rows.map((o) => [o.id, o]));
     for (const i of readings.flatMap((r) => r.incidents)) {
       const id = createHash("sha256").update(`${i.service}|${i.url}|${i.startedAt}`).digest("hex").slice(0, 24), old = next.get(id);
@@ -73,12 +74,13 @@ export async function checkConnection(id: string): Promise<void> {
   // El mensaje original puede traer datos de la conexión: se guarda solo el tipo de error.
   try { await checks[provider]!(); } catch (e) { lastError = e instanceof Error ? e.name : "Error"; }
   const latencyMs = Math.round(performance.now() - started);
-  await store.update("integrations", (rows) => {
+  await systemStore.update("integrations", (rows) => {
     const old = rows.find((r) => r.provider === provider);
     return [...rows.filter((r) => r.provider !== provider), { provider, state: lastError ? "error" as const : isSample(provider) ? "sample" as const : "ok" as const, lastCallAt, latencyMs, errors: (old?.errors ?? 0) + (lastError ? 1 : 0), ...(lastError ? { lastError } : old?.lastError && { lastError: old.lastError }) }];
   });
   let outage: Outage | undefined;
-  await store.update("outages", (rows) => {
+  await systemStore.update("outages", (rows) => {
+    outage = undefined;
     const open = rows.find((o) => o.cause === "connection" && o.service === provider && !o.endedAt);
     if (!lastError) return open ? rows.map((o) => (o === open ? { ...o, endedAt: lastCallAt } : o)) : rows;
     if (open) return rows.map((o) => (o === open ? { ...o, count: (o.count ?? 1) + 1 } : o));
@@ -98,7 +100,8 @@ export async function recordAppError(e: unknown, path: string, kind: string, use
   const digest = typeof e === "object" && e !== null && "digest" in e ? String(e.digest).slice(0, 40) : "";
   const title = `${e instanceof Error ? e.name : "Error"}${digest ? ` (${digest})` : ""}`, where = path.split("?")[0].slice(0, 200);
   let fresh: Outage | undefined;
-  await store.update("outages", (rows) => {
+  await systemStore.update("outages", (rows) => {
+    fresh = undefined;
     const same = rows.find((o) => o.cause === "app" && o.title === title && o.path === where && o.startedAt > hour);
     if (same) return rows.map((o) => (o === same ? { ...o, count: (o.count ?? 1) + 1, endedAt: now } : o));
     fresh = { id: randomUUID(), service: "app", cause: "app", title, impact: "major", startedAt: now, endedAt: now, detectedAt: now, path: where, count: 1, ...(userId && { userId }), updates: [{ at: now, status: kind, text: where }] };
@@ -113,7 +116,7 @@ export async function recordAppError(e: unknown, path: string, kind: string, use
 const KINDS = ["platform", "connection", "app", "security"] as const, IMPACTS = ["minor", "major", "critical"] as const;
 export async function getAlerts() {
   const viewer = await authorize("monitoring", "view");
-  const [rules, users, allowed] = await Promise.all([store.read("alertRules"), store.read("users"), idsWho("monitoring", "view")]);
+  const [rules, users, allowed] = await Promise.all([store.read("alertRules"), systemStore.read("users"), idsWho("monitoring", "view")]);
   return { rules, people: users.filter((u) => allowed.includes(u.id)).map((u) => ({ id: u.id, name: `${u.firstName} ${u.lastName}` })), canEdit: can(viewer, "monitoring", "edit") };
 }
 export async function saveAlerts(input: unknown): Promise<void> {

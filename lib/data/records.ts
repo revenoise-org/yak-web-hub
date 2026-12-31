@@ -6,10 +6,11 @@ import { calendar } from "@/lib/integrations";
 import { access, can, canSeeField, fieldAccess } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { audit } from "./audit";
+import { seal, unseal } from "./crypto";
 import { authorize, requireViewer, type Viewer } from "./index";
 import { notify } from "./notifications";
 import { peopleFor } from "./people";
-import { store } from "./store";
+import { store, systemStore } from "./store";
 import type { BankDetails, Contact, Id, Meeting, TalentProfile } from "./types";
 import { readRecords, refreshWeb } from "./web";
 
@@ -33,7 +34,7 @@ const update = (collection: string, change: (rows: Row[]) => Row[]) => store.upd
 export interface Choice { value: string; label: string }
 /** Opciones de cada lista, con nombres seguros de mostrar. */
 export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<OptionKey, "colors" | "kinds" | "people" | "tones" | "calendar">, Choice[]>> {
-  const [lists, links, catalog, contacts, talents, categories, pages] = await Promise.all([store.read("lists"), store.read("links"), store.read("catalog"), store.read("contacts"), store.read("talents"), store.read("categories"), readRecords()]);
+  const [lists, links, catalog, contacts, talents, categories, pages] = await Promise.all([systemStore.read("lists"), systemStore.read("links"), systemStore.read("catalog"), systemStore.read("contacts"), systemStore.read("talents"), systemStore.read("categories"), readRecords()]);
   const of = (kind: string) => catalog.filter((c) => c.kind === kind).map((c) => ({ value: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label));
   const talentIds = new Set(categories.filter((c) => c.kind === "talent").map((c) => c.id));
   const items = pages.find((p) => p.slug === "activities")!.published.blocks.flatMap((b) => b.items ?? []);
@@ -86,7 +87,7 @@ export async function addOption(key: string, text: string): Promise<{ ok: true; 
 /** Todas las listas, para Settings → Listas. */
 export async function getLists() {
   const viewer = await authorize("lists", "view");
-  const [lists, categories, catalog, links, contacts, events] = await Promise.all([store.read("lists"), store.read("categories"), store.read("catalog"), store.read("links"), store.read("contacts"), store.read("events")]);
+  const [lists, categories, catalog, links, contacts, events] = await Promise.all([store.read("lists"), store.read("categories"), store.read("catalog"), systemStore.read("links"), systemStore.read("contacts"), systemStore.read("events")]);
   const uses = (id: Id) => links.filter((l) => l.categoryId === id).length + contacts.filter((c) => c.categoryId === id || c.statusId === id).length + events.filter((e) => [e.typeId, e.genreId, e.themeId, e.dresscodeId].includes(id)).length;
   return { lists, categories, catalog, uses: Object.fromEntries([...lists, ...categories, ...catalog].map((x) => [x.id, uses(x.id)])), can: { create: can(viewer, "lists", "create"), edit: can(viewer, "lists", "edit"), delete: can(viewer, "lists", "delete") } };
 }
@@ -123,9 +124,9 @@ function nameOf(r: Record<string, unknown>): string {
 
 /** Si algo lo usa, no se borra: se perderían la semana o los resultados. */
 async function inUse(form: FormId, id: Id): Promise<boolean> {
-  const [slots, events, activities, contacts] = await Promise.all([store.read("slots"), store.read("events"), store.read("activities"), store.read("contacts")]);
+  const [slots, events, activities, contacts] = await Promise.all([systemStore.read("slots"), systemStore.read("events"), systemStore.read("activities"), systemStore.read("contacts")]);
   if (form === "promotion" || form === "link" || form === "promo") return false;
-  if (form === "link_category") return (await store.read("links")).some((l) => l.categoryId === id);
+  if (form === "link_category") return (await systemStore.read("links")).some((l) => l.categoryId === id);
   if (form === "contact_status") return contacts.some((c) => c.statusId === id);
   if (form === "activity" || form === "event") return slots.some((s) => s.catalogId === id && (s.kind === "activity") === (form === "activity"));
   if (form === "category") return contacts.some((c) => c.categoryId === id);
@@ -220,7 +221,7 @@ export async function getBank(id: Id): Promise<FormValues> {
   const viewer = await authorize("contacts", "view");
   if (!canSeeBank(viewer) || !(await visibleContact(viewer, id, "view"))) throw new Error("Sin permiso");
   const b = (await store.read("bank")).find((x) => x.contactId === id);
-  return { bank: b?.bank, ...(canSeeField(viewer, "account") && { account: b?.account }), ...(canSeeField(viewer, "clabe") && { clabe: b?.clabe }) };
+  return { bank: b?.bank, ...(canSeeField(viewer, "account") && { account: await unseal(`${id}:account`, b?.account) }), ...(canSeeField(viewer, "clabe") && { clabe: await unseal(`${id}:clabe`, b?.clabe) }) };
 }
 
 async function saveContact(viewer: Viewer, id: Id | null, input: unknown): Promise<SaveResult> {
@@ -245,11 +246,13 @@ async function saveContact(viewer: Viewer, id: Id | null, input: unknown): Promi
     const profile: TalentProfile = { contactId, stageName: v.stageName ?? "", country: v.country, instagram: v.instagram, mixesUrl: v.mixesUrl };
     await store.update("talents", (rows) => [...rows.filter((r) => r.contactId !== contactId), profile]);
   }
+  const account = await seal(`${contactId}:account`, v.account), clabe = await seal(`${contactId}:clabe`, v.clabe);
   if (canSeeBank(viewer)) await store.update("bank", (rows) => {
     const before = rows.find((r) => r.contactId === contactId);
-    const next: BankDetails = { contactId, bank: v.bank, account: hide.has("account") ? before?.account : v.account, clabe: hide.has("clabe") ? before?.clabe : v.clabe };
+    const next: BankDetails = { contactId, bank: v.bank, account: hide.has("account") ? before?.account : account, clabe: hide.has("clabe") ? before?.clabe : clabe };
     const rest = rows.filter((r) => r.contactId !== contactId);
-    return next.bank || next.account || next.clabe ? [...rest, next] : rest;
+    // Si hay algo que esta persona no ve, la ficha se queda.
+    return next.bank || next.account || next.clabe || hide.has("account") || hide.has("clabe") ? [...rest, next] : rest;
   });
   await audit(viewer.user.id, id ? "record_changed" : "record_created", isTalent && v.stageName ? v.stageName : v.firstName!);
   refreshWeb();

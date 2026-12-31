@@ -8,7 +8,7 @@ import { can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 import { isLocalHost } from "@/lib/routing";
 import { audit } from "./audit";
-import { store } from "./store";
+import { store, systemStore } from "./store";
 import type { HubLang, Preference, User } from "./types";
 
 /** Única puerta a los datos. Toda función que entrega o guarda algo revisa aquí los permisos. */
@@ -56,7 +56,7 @@ export async function authorize(section: Section, action: Action): Promise<Viewe
 
 export async function listDemoUsers(): Promise<User[]> {
   if (!(await demoAccessAllowed())) return [];
-  return (await store.read("users")).filter((u) => u.active);
+  return (await systemStore.read("users")).filter((u) => u.active);
 }
 
 export async function savePreference(change: Partial<Pick<Preference, "lang" | "theme" | "favorites" | "boards">>): Promise<void> {

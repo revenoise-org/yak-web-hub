@@ -19,6 +19,7 @@
 |---|---|
 | `npm run dev` | Encender la app |
 | `npm test` | Permisos, rutas, datos, textos |
+| `npm run test:db` | Las pruebas de datos contra una base de prueba local, y las reglas de permiso de cada tabla |
 | `npm run test:http` | Entrar a cada pantalla con cada perfil, con la app encendida (`PORT` cambia el puerto) |
 | `npm run typecheck` · `npm run build` | Tipos y compilación completa |
 
@@ -48,6 +49,10 @@
 | `buildHome` · `getHome` | Home con solo los bloques permitidos | `lib/hub/home.ts` · `lib/data/home.ts` |
 | `requireViewer` · `savePreference` | Sesión, preferencias y lectura con permisos | `lib/data/index.ts` |
 | `createFileStore` | Guarda en archivos sin perder cambios simultáneos | `lib/data/file-store.ts` |
+| `store` · `systemStore` | Datos de quien entra · lo que hace el servidor (web pública, registro, avisos, llaves, nombres) | `lib/data/store.ts` |
+| `createDbStore` · `TABLES` | Guarda por renglón en la base; qué dato va en qué tabla (8B) | `lib/data/db-store.ts` · `lib/data/tables.ts` |
+| `encrypt` · `seal` · `unseal` | Cifrado de llaves, cuentas y CLABE | `lib/data/crypto.ts` |
+| Tablas y reglas | Esquema de la base; se explica en `docs/tablas-y-permisos.md` | `supabase/schemas/` |
 | Modelo de datos | Tipos de todas las secciones | `lib/data/types.ts` |
 | `hubStrings` | Textos del Hub en español e inglés | `lib/i18n/hub.ts` |
 | `Button` · `Dialog` · `Confirm` · `Menu` · `toast` | Botón, ventana, confirmación, menú y aviso breve | `components/ui/` |
