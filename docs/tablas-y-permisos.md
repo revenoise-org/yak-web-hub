@@ -1,6 +1,6 @@
 # Tablas y permisos de la base
 
-**Estado: preparado y probado en esta computadora el 2026-12-31. Todavía no existe en Supabase.**
+**Estado: preparado y probado en esta computadora, y revisado por Mario el 2026-12-31 (cierra la 8A). Todavía no existe en Supabase.**
 
 Hoy el Hub revisa los permisos antes de mostrar o guardar algo. Con la base habrá un segundo candado: la propia base vuelve a revisarlos. Aunque alguien se salte las pantallas, solo recibe lo que su nivel permite.
 
@@ -35,6 +35,20 @@ Los niveles y las excepciones se siguen cambiando en Settings, y la base los obe
 | **Llaves de conexiones** | Nadie desde la base, ni Super admin. El Hub enseña solo los últimos 4 caracteres | Quien tenga permiso de llaves, desde el Hub |
 
 El público no entra a la base. La web recibe solo lo publicado, a través del servidor.
+
+## Revisión de Mario (2026-12-31)
+
+Todo se queda como está; no hay cambios en permisos ni en código.
+
+| Tema | Decisión |
+|---|---|
+| Cuenta y CLABE | Ven y cambian: Super admin y Admin Yak |
+| Teléfono de contactos | Super admin, Admin Yak y Staff ven todos; DJ Manager, solo talento |
+| Ingresos | Super admin, Admin Yak y Activities Manager (solo los de la agenda) |
+| Minutas | Solo sus asistentes, ni siquiera Super admin |
+| Reservaciones de mesa, Staff | Ver y editar; no crea ni borra |
+| Voluntario | Home, branding, links, semana, actividades, promos y muro |
+| Dos ajustes (huéspedes e ingreso vacío) | Aprobados |
 
 ## Reglas que la base hace cumplir sola
 
