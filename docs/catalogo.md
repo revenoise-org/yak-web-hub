@@ -64,7 +64,8 @@
 | `Table` · `Card` · `Badge` · `EmptyState` · `SectionHead` · `ViewToggle` · `CopyValue` | Tabla (fichas en celular), tarjeta, etiqueta, vacío, encabezado, cambio de vista y copiar | `components/ui/` |
 | `Sidebar` · `PageTitle` · `StarButton` · `PageIcon` | Menú por sección, título, favoritos e íconos | `components/hub/nav.tsx` |
 | `UserMenu` · `WallDrawer` · `MobileMenu` | Barra superior y cajón del Wall | `components/hub/controls.tsx` |
-| `brandbook` | Contenido del brandbook en español e inglés | `lib/hub/brandbook.ts` |
+| `brandbook` | Contenido completo del brandbook en español e inglés | `lib/hub/brandbook.ts` |
+| `BrandExample` | Ejemplos dibujados del brandbook (usos del logo, color, letra, foto, zonas seguras, aplicaciones). Uno nuevo: agrégalo a `BRAND_DEMOS` y ponlo en su tarjeta con `demo` | `components/hub/brand-demos.tsx` |
 | `Message` | Sin acceso, no existe, no disponible | `components/hub/message.tsx` |
 | `BrandLogo` | Logo oficial en SVG (`public/brand/`) | `components/brand-logo.tsx` |
 | `brandLogos` | Logos descargables: mismo nombre en SVG, PNG y PDF de imprenta. Salen de las curvas originales del diseñador | `lib/hub/brandbook.ts` · `public/brand/` |
@@ -191,6 +192,7 @@ La clave que cifra todo es `YAK_SECRET`. En esta computadora, si no existe, se c
 - 2026-12-29 · Fase 6: Métricas, Operación, Home y Settings con datos de ejemplo, registro de cambios y monitoreo.
 - 2026-12-29 · Rediseño: estructura del Hub de Revenoise con marca Yak, brandbook integrado, editor sobre la página real, fotos y efectos en la web.
 - 2026-12-30 · Ajustes del Hub: listas con "+", minutas en su página, cuartos por fecha, promociones manuales, tableros movibles, reportes con IA, llaves cifradas y monitoreo.
+- 2026-12-31 · Branding lleva el brandbook completo, con ejemplos visuales y la pestaña Aplicaciones. Rooms y tours pasan a Agua, que sí está en la paleta.
 - 2026-12-31 · Branding suma la pestaña Sub-marcas, con sus logos e íconos, y la descarga de Outfit y DM Sans.
 - 2026-12-31 · Branding puede leer los logos de la carpeta oficial de Drive. Se enciende con sus dos datos en Settings → Llaves.
 - 2026-12-31 · Logos oficiales desde el archivo original del diseñador: descargas en SVG, PNG y PDF de imprenta en Branding.
