@@ -1,5 +1,6 @@
 import type { Activity, AgendaSettings, BarPromo, CatalogItem, Localized, NightEvent, Slot, SlotStatus, TalentProfile, Week } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
+import { asOneText, oneText } from "@/lib/web/localized";
 import { daySlots, talentOf, weekDates, weekdayOf, weekId } from "./week";
 
 /** Lo único que sale de la agenda al público. Se arma campo por campo: nada interno pasa por omisión. */
@@ -34,7 +35,7 @@ export function publicAgenda({ weeks, slots, activities, events, catalog, talent
     const who = talentOf(s.talent, source.talentId);
     const talent = talents.find((t) => t.contactId === who)?.stageName;
     return [{
-      id: s.id, kind: s.kind, name: event ? { values: { es: event.name } } : activity!.name, description: source.description, startTime: s.startTime, endTime: s.endTime,
+      id: s.id, kind: s.kind, name: asOneText(event ? event.name : oneText(activity!.name)), description: asOneText(oneText(source.description)), startTime: s.startTime, endTime: s.endTime,
       details: event ? [event.typeId, event.genreId, event.themeId, event.dresscodeId].flatMap((id) => itemOf(id) ?? []).filter((d) => d !== event.name) : [],
       ...(talent && { talent }),
       ...(settings.showPrices && { guestPrice: s.guestPrice, externalPrice: s.externalPrice }),
@@ -62,5 +63,5 @@ export function publicAgenda({ weeks, slots, activities, events, catalog, talent
 export function publicPromos(promos: BarPromo[], settings: AgendaSettings, today: string): PublicPromo[] {
   if (!settings.showPromos) return [];
   return promos.filter((p) => p.active && (!p.validFrom || p.validFrom <= today) && (!p.validTo || p.validTo >= today))
-    .map(({ id, name, description, price, startTime, endTime, days, validTo }) => ({ id, name, description, price, startTime, endTime, days, ...(validTo && { validTo }) }));
+    .map(({ id, name, description, price, startTime, endTime, days, validTo }) => ({ id, name: asOneText(oneText(name)), description: asOneText(oneText(description)), price, startTime, endTime, days, ...(validTo && { validTo }) }));
 }

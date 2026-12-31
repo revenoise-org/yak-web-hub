@@ -34,7 +34,7 @@ export function Bars({ rows, legend }: { rows: BarRow[]; legend?: string[] }) {
 /** La misma información en tabla, para leerla sin la gráfica. */
 export function DataTable({ head, rows, caption }: { head: string[]; rows: (string | React.ReactNode)[][]; caption: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10" tabIndex={0} role="region" aria-label={caption}>
+    <div className="relative overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-left text-sm"><caption className="sr-only">{caption}</caption>
         <thead><tr className="border-b">{head.map((h) => <th key={h} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap text-muted-foreground">{h}</th>)}</tr></thead>
         <tbody className="divide-y">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={cn("px-4 py-2.5 align-top tabular-nums", j === 0 && "min-w-32 font-medium first-letter:uppercase")}>{c}</td>)}</tr>)}</tbody>

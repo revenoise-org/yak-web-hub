@@ -52,7 +52,7 @@ export function SlotDialog({ slot, date, kind: firstKind, week, lang, t: all, on
   const resultChanged = JSON.stringify(result) !== JSON.stringify(initialResult);
   const save = () => run(() => saveSlotAction(slot?.id ?? null, values, withResult && (slot?.result || resultChanged) ? result : undefined), r.saved);
   const select = `mt-1 ${fieldClass}`;
-  const field = (d: FieldDef, from: FormValues, change: (v: FormValues) => void) => <FieldInput def={d} value={from[d.key]} onChange={(v) => change({ [d.key]: v })} error={errors.includes(d.key)} textLang="es" hubLang={lang} t={all} />;
+  const field = (d: FieldDef, from: FormValues, change: (v: FormValues) => void) => <FieldInput def={d} value={from[d.key]} onChange={(v) => change({ [d.key]: v })} error={errors.includes(d.key)} hubLang={lang} t={all} />;
   const def = (key: string) => (forms.slot as FieldDef[]).find((d) => d.key === key)!;
 
   return (

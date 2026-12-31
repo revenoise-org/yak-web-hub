@@ -6,6 +6,7 @@ import { RecordManager } from "@/components/hub/records/record-manager";
 import { houseNow } from "@/lib/agenda/week";
 import { getPromos } from "@/lib/data/catalogs";
 import { formatDay, formatMoney, weekdayShort } from "@/lib/hub/format";
+import { oneText } from "@/lib/web/localized";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("agenda_promos")).title });
 
@@ -23,9 +24,9 @@ export default async function PromosPage() {
         filters={[{ key: "state", label: k.state, all: t.shell.allFeminine, options: (["valid", "expired", "inactive"] as const).map((v) => ({ value: v, label: a[v] })) }]}
         columns={[{ key: "price", label: k.price, field: "price", className: "tabular-nums" }, { key: "days", label: k.days }, { key: "start", label: t.fields.startTime, field: "startTime", className: "tabular-nums" }, { key: "end", label: t.fields.endTime, field: "endTime", className: "tabular-nums" }, { key: "validity", label: t.fields.validTo, field: "validTo", className: "md:whitespace-nowrap" }, { key: "state", label: k.state }, ...(can.edit ? [{ key: "active", label: t.fields.active, field: "active" }] : [])]}
         rows={rows.map(({ id, ...p }) => {
-          const state = stateOf({ id, ...p }), text = p.description.values[lang] ?? p.description.values.es ?? "";
+          const state = stateOf({ id, ...p }), text = oneText(p.description);
           return {
-            id, title: p.name.values[lang] ?? p.name.values.es ?? "", subtitle: text || undefined, values: p, filters: { state }, find: [a[state], text], sort: { price: p.price, start: p.startTime, end: p.endTime, validity: p.validTo, state: a[state] },
+            id, title: oneText(p.name), subtitle: text || undefined, values: p, filters: { state }, find: [a[state], text], sort: { price: p.price, start: p.startTime, end: p.endTime, validity: p.validTo, state: a[state] },
             cells: { price: p.price ? formatMoney(p.price, lang) : a.free, days: p.days.length === 7 ? a.everyDay : p.days.map((d) => weekdayShort(d, lang)).join(", "), start: p.startTime, end: p.endTime, validity: p.validTo && formatDay(p.validTo, lang), state: <Badge tone={state === "valid" ? "strong" : "outline"}>{a[state]}</Badge> },
           };
         })} />

@@ -4,14 +4,13 @@ import { addOptionAction } from "@/app/hub/hub-actions";
 import { Picker } from "@/components/ui/picker";
 import { TagInput } from "@/components/ui/tag-input";
 import { fieldClass } from "@/components/ui/field";
-import type { HubLang, Localized, WebLang } from "@/lib/data/types";
+import type { HubLang, Localized } from "@/lib/data/types";
 import type { FieldDef, FormValue } from "@/lib/hub/forms";
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
-import { confirmText, editText } from "@/lib/web/edit";
+import { oneText } from "@/lib/web/localized";
 
 export interface Choice { value: string; label: string }
-export const EMPTY_TEXT: Localized = { values: {} };
 
 export function DayPicker({ value, onChange, lang, label }: { value: number[]; onChange: (days: number[]) => void; lang: HubLang; label: string }) {
   return (
@@ -29,8 +28,8 @@ const wide = ["long", "lines", "people", "localized_long", "localized", "days", 
 export const isWide = (def: FieldDef) => wide.includes(def.type);
 
 /** Un campo de cualquier formulario definido en lib/hub/forms.ts. */
-export function FieldInput({ def, value, saved, onChange, choices, addable, error, rows = 3, textLang, hubLang, t }: {
-  def: FieldDef; value: FormValue; saved?: FormValue; onChange: (v: FormValue) => void; choices?: Choice[]; /** Muestra el "+" al final de la lista. */ addable?: boolean; error?: boolean; rows?: number; textLang: WebLang; hubLang: HubLang; t: HubStrings;
+export function FieldInput({ def, value, onChange, choices, addable, error, rows = 3, hubLang, t }: {
+  def: FieldDef; value: FormValue; onChange: (v: FormValue) => void; choices?: Choice[]; /** Muestra el "+" al final de la lista. */ addable?: boolean; error?: boolean; rows?: number; hubLang: HubLang; t: HubStrings;
 }) {
   const label = t.fields[def.key as keyof HubStrings["fields"]], hint = t.hints[def.key];
   const id = `f-${def.key}`, noteId = `${id}-note`;
@@ -47,14 +46,8 @@ export function FieldInput({ def, value, saved, onChange, choices, addable, erro
 
   let control: React.ReactNode;
   if (def.type === "localized" || def.type === "localized_long") {
-    const text = (value as Localized) ?? EMPTY_TEXT;
-    const props = { ...common, lang: textLang, value: text.values[textLang] ?? "", onChange: (e: { target: { value: string } }) => onChange(editText((saved as Localized) ?? EMPTY_TEXT, text, textLang, e.target.value)) };
-    control = <>
-      {def.type === "localized" ? <input {...props} maxLength={200} /> : <textarea {...props} rows={3} maxLength={5000} />}
-      {textLang !== "es" && text.values.es && <p lang="es" className="mt-1 text-sm break-words text-muted-foreground">{t.editor.original}: {text.values.es}</p>}
-      {text.pending?.includes(textLang) && <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm"><span className="rounded-md bg-arena px-2 py-0.5 font-medium text-noche">{t.editor.needsTranslation}</span>
-        {text.values[textLang] && <button type="button" className="min-h-11 font-medium underline underline-offset-4 lg:min-h-8" onClick={() => onChange(confirmText(text, textLang))}>{t.editor.translationOk}</button>}</p>}
-    </>;
+    const props = { ...common, value: (value as Localized | undefined)?.values.es ?? oneText(value as Localized | undefined), onChange: (e: { target: { value: string } }) => onChange({ values: { es: e.target.value } }) };
+    control = def.type === "localized" ? <input {...props} maxLength={200} /> : <textarea {...props} rows={3} maxLength={5000} />;
   } else if (def.type === "select") {
     control = addable ? <Picker id={id} label={label} options={choices ?? []} value={value as string | undefined} onChange={onChange} none={t.records.none} clearable={!def.required} invalid={error} describedBy={common["aria-describedby"]} text={{ add: t.records.addOption, name: t.records.optionName, save: t.records.addShort, failed: t.records.failed }}
       onAdd={async (name) => { const r = await addOptionAction(def.from!, name); return r.ok && "value" in r ? { value: r.value, label: r.label } : null; }} /> : <select {...common} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>

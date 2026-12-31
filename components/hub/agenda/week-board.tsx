@@ -54,13 +54,13 @@ export function WeekBoard({ week, today, lang, t: all }: { week: WeekView; today
   return (
     <>
       <p role="status" className="min-h-6 text-sm font-medium">{message}</p>
-      <div className="lg:overflow-x-auto lg:pb-3" {...{ tabIndex: 0, role: "region", "aria-label": t.weekOf }}>
-        <ol className="flex flex-col gap-8 lg:grid lg:min-w-[84rem] lg:grid-cols-7 lg:gap-3">
+      <div className="relative lg:overflow-x-auto lg:pb-3" {...{ tabIndex: 0, role: "region", "aria-label": t.weekOf }}>
+        <ol className="flex flex-col gap-8 lg:grid lg:min-w-[74rem] lg:grid-cols-7 lg:gap-3">
           {week.days.map((date) => {
             const { name, number } = head(date);
             return (
               <li key={date} aria-current={date === today ? "date" : undefined} className="min-w-0">
-                <h2 className={cn("mb-3 flex items-baseline justify-between gap-2 rounded-lg px-3 py-1.5 text-lg first-letter:uppercase", date === today ? "bg-laguna text-noche" : "bg-muted")}><span className="inline-block first-letter:uppercase">{name}</span><span className="text-sm font-medium">{number}</span></h2>
+                <h2 className={cn("mb-3 flex items-baseline justify-between gap-2 rounded-lg px-3 py-1.5 text-lg lg:px-2 first-letter:uppercase", date === today ? "bg-laguna text-noche" : "bg-muted")}><span className="inline-block first-letter:uppercase">{name}</span><span className="text-sm font-medium">{number}</span></h2>
                 {(["activity", "night"] as const).map((kind) => {
                   const slots = daySlots(week.slots, date, kind);
                   const canAdd = canUse(kind, week.can.create) && slots.length < DAY_LIMIT[kind];

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export function Table({ head, label, children, className }: { head: { label: string; className?: string; /** Encabezado solo para lectores de pantalla. */ quiet?: boolean; /** Si viene, el encabezado ordena la tabla. */ onSort?: () => void; sorted?: "ascending" | "descending" }[]; label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("rounded-xl md:overflow-x-auto md:bg-card md:ring-1 md:ring-foreground/10", className)}>
+    <div className={cn("relative rounded-xl md:overflow-x-auto md:bg-card md:ring-1 md:ring-foreground/10", className)}>
       <table role="table" aria-label={label} className="w-full text-left text-sm max-md:block">
         <thead role="rowgroup" className="max-md:sr-only"><tr role="row" className="border-b">{head.map((h) => <th key={h.label} role="columnheader" scope="col" aria-sort={h.sorted} className={cn("h-10 px-3 font-medium whitespace-nowrap text-muted-foreground first:pl-4 last:pr-4", h.className)}>{h.quiet ? <span className="sr-only">{h.label}</span> : h.onSort ? <button type="button" onClick={h.onSort} className="-mx-1 inline-flex min-h-9 items-center gap-1 rounded-md px-1 hover:text-foreground">{h.label}{h.sorted === "ascending" ? <ArrowUp aria-hidden className="size-3.5" /> : h.sorted ? <ArrowDown aria-hidden className="size-3.5" /> : <ArrowUpDown aria-hidden className="size-3.5 opacity-40" />}</button> : h.label}</th>)}</tr></thead>
         <tbody role="rowgroup" className="max-md:flex max-md:flex-col max-md:gap-3">{children}</tbody>
