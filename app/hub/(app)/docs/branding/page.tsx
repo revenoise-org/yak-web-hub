@@ -22,7 +22,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
   const t = all.branding, { logos, can } = await getBranding();
   const wanted = (await searchParams).s, tab = BRAND_TABS.find((x) => x === wanted) ?? "story";
   const intro = brandIntro[tab], cover = covers[tab];
-  const download = (href: string, name: string, file: string) => <Button asChild variant="outline" size="sm"><a href={href} download={file} aria-label={`${t.download}: ${name}`}><Download aria-hidden />{t.download}</a></Button>;
+  const download = (href: string, name: string, file: string, format?: string) => <Button key={href} asChild variant="outline" size="sm"><a href={href} download={file} aria-label={`${t.download}: ${name}${format ? `, ${format}` : ""}`}><Download aria-hidden />{format ?? t.download}</a></Button>;
 
   return (
     <div>
@@ -32,7 +32,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
       </div>
       <section className="grid overflow-hidden rounded-xl bg-noche text-espuma md:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col justify-center p-6 sm:p-10"><h2 className="text-3xl leading-tight font-extrabold sm:text-4xl">{say(intro.title, lang)}</h2><p className="mt-3 max-w-prose text-pretty">{say(intro.text, lang)}</p></div>
-        {cover ? <img src={`/photos/${cover}.webp`} alt="" className="h-56 w-full object-cover md:h-72" /> : <div className="flex items-center justify-center bg-laguna p-8 max-md:hidden"><img src="/brand/isotipo-noche.png" alt="" className="h-32 w-auto" /></div>}
+        {cover ? <img src={`/photos/${cover}.webp`} alt="" className="h-56 w-full object-cover md:h-72" /> : <div className="flex items-center justify-center bg-laguna p-8 max-md:hidden"><img src="/brand/yak_isotipo_noche.svg" alt="" className="h-32 w-auto" /></div>}
       </section>
 
       <div className="mt-8 flex flex-col gap-10">
@@ -52,10 +52,11 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
           </section>
         )}
         {tab === "logo" && <>
-          <section><SectionHead title={t.official} />
+          <section><SectionHead title={t.official} note={t.formats} />
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{brandLogos.map((x) => (
-              <li key={x.file}><Card className="overflow-hidden"><div className={cn("flex h-44 items-center justify-center p-6", x.on)}><img src={`/brand/${x.file}`} alt={say(x.name, lang)} className="max-h-full max-w-full object-contain" /></div>
-                <div className="flex items-center justify-between gap-3 p-4"><div className="min-w-0"><h3 className="text-base">{say(x.name, lang)}</h3><p className="text-sm text-muted-foreground">{say(x.use, lang)}</p></div>{download(`/brand/${x.file}`, say(x.name, lang), `yak-${x.file}`)}</div></Card></li>))}</ul></section>
+              <li key={x.file}><Card className="flex h-full flex-col overflow-hidden"><div className={cn("flex h-44 items-center justify-center p-6", x.on)}><img src={`/brand/${x.file}.svg`} alt={say(x.name, lang)} className="max-h-full max-w-full object-contain" /></div>
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4"><div><h3 className="text-base">{say(x.name, lang)}</h3><p className="text-sm text-muted-foreground">{say(x.use, lang)}</p></div>
+                  <div className="flex flex-wrap gap-2">{[["SVG", ".svg"], ["PNG", ".png"], ...(x.print ? [["PDF", "_cmyk.pdf"]] : [])].map(([format, end]) => download(`/brand/${x.file}${end}`, say(x.name, lang), `${x.file}${end}`, format))}</div></div></Card></li>))}</ul></section>
           <section><SectionHead title={t.uploaded} note={t.fileHint}>{can.create && <LogoForm t={all} />}</SectionHead>
             {!logos.length ? <EmptyState icon={FolderOpen} title={t.noLogos} /> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{logos.map((l) => (
               <li key={l.id}><Card className="overflow-hidden">

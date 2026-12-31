@@ -66,7 +66,8 @@
 | `UserMenu` · `WallDrawer` · `MobileMenu` | Barra superior y cajón del Wall | `components/hub/controls.tsx` |
 | `brandbook` | Contenido del brandbook en español e inglés | `lib/hub/brandbook.ts` |
 | `Message` | Sin acceso, no existe, no disponible | `components/hub/message.tsx` |
-| `BrandLogo` | Logo oficial (`public/brand/`) | `components/brand-logo.tsx` |
+| `BrandLogo` | Logo oficial en SVG (`public/brand/`) | `components/brand-logo.tsx` |
+| `brandLogos` | Logos descargables: mismo nombre en SVG, PNG y PDF de imprenta. Salen de las curvas originales del diseñador | `lib/hub/brandbook.ts` · `public/brand/` |
 | `routeRequest` | Decide superficie, idioma y redirección de la raíz | `lib/routing.ts` |
 | `blockDefs` | Campos de cada bloque de la web | `lib/web/blocks.ts` |
 | `publicPage` | Quita lo oculto y las reseñas de ejemplo | `lib/web/content.ts` |
@@ -188,3 +189,4 @@ La clave que cifra todo es `YAK_SECRET`. En esta computadora, si no existe, se c
 - 2026-12-29 · Fase 6: Métricas, Operación, Home y Settings con datos de ejemplo, registro de cambios y monitoreo.
 - 2026-12-29 · Rediseño: estructura del Hub de Revenoise con marca Yak, brandbook integrado, editor sobre la página real, fotos y efectos en la web.
 - 2026-12-30 · Ajustes del Hub: listas con "+", minutas en su página, cuartos por fecha, promociones manuales, tableros movibles, reportes con IA, llaves cifradas y monitoreo.
+- 2026-12-31 · Logos oficiales desde el archivo original del diseñador: descargas en SVG, PNG y PDF de imprenta en Branding.
