@@ -15,7 +15,7 @@ export const promotions: ManualPromotion[] = [
   { id: "mp-1", name: "Semana de estudiantes", discount: 12, minNights: 2, validFrom: "2027-02-01", validTo: "2027-02-28", code: "ESTUDIA", active: true, internalNotes: "Pedir credencial al llegar." },
 ];
 export const links: UsefulLink[] = [
-  { id: "l-brandbook", categoryId: "lc-brand", title: "Brandbook oficial", url: "https://brandbookyak.netlify.app/", tags: ["logo", "diseño"] },
+  { id: "l-brandbook", categoryId: "lc-brand", title: "Brandbook oficial", url: "https://yak-web-hub.vercel.app/brandbook", tags: ["logo", "diseño"] },
   { id: "l-web", categoryId: "lc-web", title: "Web actual de Yak", url: "https://yakbacalar.com", tags: ["reservas"] },
   { id: "l-cloudbeds", categoryId: "lc-ops", title: "Cloudbeds", url: "https://hotels.cloudbeds.com", tags: ["reservas", "recepción"] },
   { id: "l-metricool", categoryId: "lc-ops", title: "Metricool", url: "https://app.metricool.com", tags: ["redes"] },

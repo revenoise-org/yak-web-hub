@@ -1,17 +1,19 @@
 import type { HubLang } from "@/lib/data/types";
 
 /**
- * Brandbook oficial (brandbookyak.netlify.app) con el formato del Hub. Decisión de Mario, 2026-12-29.
- * Cada texto va como [español, inglés]. Si cambia el brandbook oficial, se actualiza aquí.
+ * Brandbook oficial. Este archivo es la fuente: lo muestran Branding del Hub y la página pública `/brandbook`.
+ * Cada texto va como [español, inglés]. Los archivos (logos, sub-marcas, tipografías) viven en Drive.
  */
 export type Text = readonly [es: string, en: string];
-/** Ejemplos dibujados: components/hub/brand-demos.tsx. */
+/** Ejemplos dibujados: components/brand/demos.tsx. */
 export const BRAND_DEMOS = ["minSize", "clearSymbol", "clearLogo", "badStretch", "badRotate", "badColor", "badShadow", "badBackground", "badType", "wheel", "pairNightWhite", "pairNightLagoon", "pairNightSand", "pairNightSunset", "pairWhiteNight", "pairLagoonNight", "pairWhiteLagoon", "pairLagoonWhite", "pairSunsetWhite", "pairWhiteSunset", "typeHeading", "typeSubheading", "typeBody", "typeButton", "typeLabel", "typeTogether", "headingYes", "headingNo", "bodyYes", "bodyNo", "photoCandid", "photoInside", "photoEveryone", "photoDay", "photoNight", "photoPlace", "photoDetail", "textClear", "textBlock", "textLabel", "textGlass", "textVeil", "textBad", "flyerNo", "flyerYes", "editYes", "editNo", "frame", "radius22", "radius14", "radiusPill", "radiusCircle", "shadowYes", "shadowNo", "cutYes", "cutNo", "devicePhone", "deviceTablet", "deviceDesktop", "glassLight", "glassDark", "buttonMain", "buttonHover", "buttonFocus", "buttonSecondary", "buttonOff", "zonePost", "zoneStory", "zoneReel", "bleed", "appPost", "appStory", "appWeb", "appBand", "appTote"] as const;
 export type BrandDemo = (typeof BRAND_DEMOS)[number];
 export interface BrandCard { title: Text; note?: Text; items?: readonly Text[]; /** Así sí o así no. */ tone?: "yes" | "no"; demo?: BrandDemo }
 export interface BrandSection { title: Text; note?: Text; cards: readonly BrandCard[] }
 export const BRAND_TABS = ["story", "hospitality", "logo", "areas", "color", "type", "photo", "borders", "digital", "social", "print", "apps", "checklist"] as const;
 export type BrandTab = (typeof BRAND_TABS)[number];
+/** Lo que ven los externos. Hospitalidad es interna y no sale del Hub. */
+export const PUBLIC_BRAND_TABS = BRAND_TABS.filter((x) => x !== "hospitality");
 export const say = (text: Text, lang: HubLang) => text[lang === "es" ? 0 : 1];
 
 const c = (title: Text, items?: readonly Text[], extra: Partial<BrandCard> = {}): BrandCard => ({ title, items, ...extra });

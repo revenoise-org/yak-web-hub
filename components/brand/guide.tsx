@@ -1,0 +1,93 @@
+import { Check, Download, ExternalLink, X } from "lucide-react";
+import { BrandExample } from "@/components/brand/demos";
+import { Button } from "@/components/ui/button";
+import { CopyValue } from "@/components/ui/copy";
+import { Card, SectionHead } from "@/components/ui/surface";
+import { Cell, Row, Table } from "@/components/ui/table";
+import type { HubLang } from "@/lib/data/types";
+import type { OfficialLogo, SubBrand } from "@/lib/hub/brand-files";
+import { brandbook, brandColors, brandIntro, say, type BrandCard, type BrandTab } from "@/lib/hub/brandbook";
+import type { DocsStrings } from "@/lib/i18n/hub-docs";
+import { cn } from "@/lib/utils";
+
+const covers = { story: "lounge", hospitality: "mesa", photo: "yoga", social: "karaoke", apps: "fiesta" } as Partial<Record<string, string>>;
+const columns = (n: number, drawn: boolean) => (drawn && n === 1 ? "" : n === 2 || n === 4 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3");
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" · ");
+export interface BrandFilesView { logos: OfficialLogo[]; areas: SubBrand[]; fonts: { name: string; href: string }[] }
+
+/** Botón para bajar un archivo de la marca. */
+export function BrandDownload({ href, name, file, label, format }: { href: string; name: string; file: string; label: string; format?: string }) {
+  return <Button asChild variant="outline" size="sm"><a href={href} download={file} aria-label={`${label}: ${name}${format ? `, ${format}` : ""}`}><Download aria-hidden />{format ?? label}</a></Button>;
+}
+
+/**
+ * Una pestaña del brandbook. La usan Branding del Hub y la página pública: se cambia en un solo lugar.
+ * `roomy`: letra de 16 px para la web. `title`: nivel del título. `children`: lo que solo va en el Hub, después de los logos.
+ */
+export function BrandGuide({ tab, lang, t, files: official, notes, roomy, title: Title = "h2", children }: {
+  tab: BrandTab; lang: HubLang; t: DocsStrings["branding"]; files: BrandFilesView; notes?: { logos: string; areas: string }; roomy?: boolean; title?: "h1" | "h2"; children?: React.ReactNode;
+}) {
+  const intro = brandIntro[tab], cover = covers[tab];
+  const fontsOf = (name: string) => official.fonts.filter((f) => f.name.toLowerCase().replace(/[^a-z]/g, "").startsWith(name.toLowerCase().replace(" ", "")));
+  const download = (href: string, name: string, file: string, format?: string) => <BrandDownload key={href} href={href} name={name} file={file} label={t.download} format={format} />;
+  return (
+    <>
+      <section className="grid overflow-hidden rounded-xl bg-noche text-espuma md:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col justify-center p-6 sm:p-10"><Title className="text-3xl leading-tight font-extrabold sm:text-4xl">{say(intro.title, lang)}</Title><p className="mt-3 max-w-prose text-pretty">{say(intro.text, lang)}</p></div>
+        {cover ? <img src={`/photos/${cover}.webp`} alt="" className="h-56 w-full object-cover md:h-72" /> : <div className="flex items-center justify-center bg-laguna p-8 max-md:hidden"><img src="/brand/yak_isotipo_noche.svg" alt="" className="h-32 w-auto" /></div>}
+      </section>
+
+      <div className="mt-8 flex flex-col gap-10">
+        {tab === "color" && <>
+          <section><SectionHead title={t.share} />
+            <div className="flex h-24 overflow-hidden rounded-xl ring-1 ring-foreground/10" aria-hidden>{brandColors.map((x) => <div key={x.id} style={{ background: x.hex, width: `${x.share}%` }} />)}</div></section>
+          <section><SectionHead title={t.colors} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{brandColors.map((x) => (
+              <li key={x.id}><Card className="overflow-hidden"><div className="h-28 border-b" style={{ background: x.hex }} />
+                <div className="p-4"><div className="flex items-center justify-between"><h3 className="text-base">{t.names[x.id]}</h3><span className="text-sm text-muted-foreground tabular-nums">{x.share}%</span></div>
+                  <p className="flex items-center gap-1 text-sm"><code>{x.hex}</code><CopyValue value={x.hex} label={t.copy} done={t.copied} /></p><p className="text-sm text-muted-foreground tabular-nums">RGB {rgb(x.hex)}</p><p className="mt-1 text-sm text-muted-foreground">{say(x.use, lang)}</p></div></Card></li>))}</ul></section>
+        </>}
+        {tab === "type" && (
+          <section className="grid gap-3 lg:grid-cols-2">
+            {([["Outfit", "font-heading font-extrabold", t.headingUse], ["DM Sans", "font-sans", t.bodyUse]] as const).map(([name, font, use]) => (
+              <Card key={name} className="p-6"><h2 className="text-lg">{name}</h2><p className="text-sm text-muted-foreground">{use}</p><p className={cn("mt-5 text-5xl leading-tight", font)}>{t.sample}</p><p className={cn("mt-4 text-lg break-all", font)}>ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789</p>
+                <div className="mt-5 flex flex-wrap gap-2">{fontsOf(name).length ? fontsOf(name).map((f) => download(f.href, name, f.name, /italic/i.test(f.name) ? t.italic : t.download)) : <Button asChild variant="outline" size="sm"><a href={`https://fonts.google.com/specimen/${name.replace(" ", "+")}`} target="_blank" rel="noopener noreferrer">{t.googleFonts}<ExternalLink aria-hidden /></a></Button>}</div></Card>))}
+          </section>
+        )}
+        {tab === "areas" && (
+          <section><SectionHead title={t.tabs.areas} note={`${t.areaFormats} ${notes?.areas ?? ""}`} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{official.areas.map((x) => (
+              <li key={x.id}><Card className="h-full overflow-hidden"><img src={x.preview} alt="" className="aspect-[4/3] w-full object-cover" />
+                <div className="p-4"><h3 className="text-base">{x.name}</h3>{x.use && <p className="text-sm text-muted-foreground">{say(x.use, lang)}</p>}
+                  <ul className="mt-3 flex flex-col gap-2">{x.variants.map((v) => <li key={v.id} className="flex items-center justify-between gap-2"><span className="text-sm">{t.variants[v.id]}</span><span className="flex gap-1.5">{v.files.map((f) => download(f.href, `${x.name}, ${t.variants[v.id]}`, f.name, f.format))}</span></li>)}</ul></div></Card></li>))}</ul></section>
+        )}
+        {tab === "logo" && <section><SectionHead title={t.official} note={`${t.formats} ${notes?.logos ?? ""}`} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{official.logos.map((x) => (
+              <li key={x.file}><Card className="flex h-full flex-col overflow-hidden"><div className={cn("flex h-44 items-center justify-center p-6", x.on)}><img src={x.preview} alt={say(x.name, lang)} className="max-h-full max-w-full object-contain" /></div>
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4"><div><h3 className="text-base break-words">{say(x.name, lang)}</h3>{x.use && <p className="text-sm text-muted-foreground">{say(x.use, lang)}</p>}</div>
+                  <div className="flex flex-wrap gap-2">{x.files.map((f) => download(f.href, say(x.name, lang), f.name, f.format))}</div></div></Card></li>))}</ul></section>}
+        {children}
+        {brandbook[tab].map((s) => (
+          <section key={s.title[0]}><SectionHead title={say(s.title, lang)} note={s.note && say(s.note, lang)} />
+            {!s.cards.length ? (
+              <Table label={t.print} head={[{ label: t.name }, { label: t.print }, { label: t.use }]}>{brandColors.map((x) => <Row key={x.id}><Cell><span className="flex items-center gap-2.5 font-medium"><span aria-hidden className="size-4 rounded-full ring-1 ring-foreground/20" style={{ background: x.hex }} />{t.names[x.id]}</span></Cell><Cell label={t.print} className="tabular-nums">{x.cmyk}</Cell><Cell label={t.use}>{say("paper" in x ? x.paper : x.use, lang)}</Cell></Row>)}</Table>
+            ) : <div className="flex flex-col gap-3">{[s.cards.filter((x) => x.demo), s.cards.filter((x) => !x.demo)].map((cards, i) => cards.length > 0 && (
+              /* Los dibujos van juntos y primero, para que las tarjetas de texto no queden altas y vacías. */
+              <ul key={i} className={cn("grid gap-3", columns(cards.length, i === 0))}>{cards.map((card) => <li key={card.title[0]}><BrandInfo card={card} lang={lang} labels={{ yes: t.yes, no: t.no }} roomy={roomy} wide={i === 0 && cards.length === 1} /></li>)}</ul>))}</div>}</section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** `wide`: el dibujo a un lado y el texto al otro. */
+function BrandInfo({ card, lang, labels, wide, roomy }: { card: BrandCard; lang: "es" | "en"; labels: { yes: string; no: string }; wide?: boolean; roomy?: boolean }) {
+  const Icon = card.tone === "yes" ? Check : card.tone === "no" ? X : null;
+  return (
+    <Card className={cn("h-full overflow-hidden", wide && "grid items-center md:grid-cols-2")}>{card.demo && <BrandExample id={card.demo} lang={lang} />}<div className={cn("p-4", !roomy && "[&_:is(p,ul)]:text-sm", wide && "md:p-8")}>
+      <h3 className={cn("flex items-center gap-2", roomy ? "text-lg" : "text-base")}>{Icon && <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full", card.tone === "yes" ? "bg-laguna text-noche" : "bg-atardecer text-noche")}><Icon aria-label={card.tone && labels[card.tone]} className="size-3.5" /></span>}{say(card.title, lang)}</h3>
+      {card.note && <p className="mt-1 text-pretty text-muted-foreground">{say(card.note, lang)}</p>}
+      {card.items && <ul className="mt-2 flex list-disc flex-col gap-1 pl-4 marker:text-laguna">{card.items.map((x) => <li key={x[0]}>{say(x, lang)}</li>)}</ul>}
+    </div></Card>
+  );
+}

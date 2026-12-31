@@ -103,7 +103,7 @@ Valores iniciales, todos editables en Settings:
 | Sección | Contenido | Detalle resuelto |
 |---|---|---|
 | Home | Llegadas, salidas, ocupación, ingresos del mes, próximos eventos, accesos | Cada bloque desaparece si no hay permiso |
-| Branding | Brandbook y descarga de logos | Brandbook rehecho en 11 pestañas con el formato del Hub, más enlace al original (decisión del 2026-12-29). Si cambia el oficial, se actualiza `lib/hub/brandbook.ts` |
+| Branding | Brandbook y descarga de logos | Brandbook completo en 13 pestañas con el formato del Hub, y una página pública `/brandbook` sin Hospitalidad para externos (decisión de Adrián, 2026-12-31). La fuente es `lib/hub/brandbook.ts` |
 | Links | Enlaces útiles por categoría | |
 | Contactos | Proveedores, equipo, talento y categorías nuevas | Talento agrega nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Nunca se guarda número de tarjeta |
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |

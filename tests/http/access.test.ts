@@ -4,6 +4,7 @@ import { users } from "@/data/seed/users";
 import { levels } from "@/data/seed/levels";
 import { canOpen, hubPages } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
+import { brandbook, brandIntro, PUBLIC_BRAND_TABS } from "@/lib/hub/brandbook";
 import { PAGE_SLUGS, pagePath } from "@/lib/web/content";
 import { WEB_LANGS } from "@/lib/web/langs";
 
@@ -126,3 +127,17 @@ test("el listón sale en la web sin datos internos", async () => {
   expect(body).toContain('aria-label="Promociones"');
   expect(body).not.toContain("Pedir credencial");
 });
+test("el brandbook para externos abre sin entrar y no muestra Hospitalidad", async () => {
+  const secret = [brandIntro.hospitality.title, ...brandbook.hospitality.flatMap((s) => [s.title, ...s.cards.map((c) => c.title)])];
+  await Promise.all((["es", "en"] as const).flatMap((lang, i) => PUBLIC_BRAND_TABS.map(async (tab) => {
+    const { status, body } = await get(web, `/${lang}/brandbook${tab === "story" ? "" : `/${tab}`}`);
+    expect(status, tab).toBe(200);
+    expect(body).toContain(brandIntro[tab].title[i].replace(/'/g, "&#x27;"));
+    expect(body.includes('content="noindex')).toBe(true);
+    for (const text of secret) expect(body.includes(`>${text[i]}<`), `${tab}: ${text[i]}`).toBe(false);
+    expect(/Drive|Subir un logo|Upload a logo|\/files\/(?!yak)[\w-]{20,}/.test(body), tab).toBe(false);
+  })));
+  for (const path of ["/es/brandbook/hospitality", "/es/brandbook/nada", "/es/brandbook/logo/x", "/es/brandbook/files/nada.svg"]) expect((await get(web, path)).status, path).toBe(404);
+  expect((await get(web, "/fr/brandbook/logo")).headers.location).toContain("/en/brandbook/logo");
+  expect((await get(web, "/sitemap.xml")).body).not.toContain("brandbook");
+}, 60_000);
