@@ -1,5 +1,6 @@
-import type { Cover, HubAppearance, HubLang, Theme } from "@/lib/data/types";
+import type { Cover, HubAppearance, HubBrand, HubLang, Theme } from "@/lib/data/types";
 import { contrast } from "./contrast";
+import { FONT_USES, isFont, YAK_FONTS } from "./fonts";
 import type { GroupId } from "./pages";
 
 /** Lo que Super admin puede cambiar del Hub. Lo que no se toca se queda como lo definió la marca. */
@@ -9,7 +10,14 @@ export const FOCUS = ["top", "center", "bottom"] as const;
 export const COLORS = ["primary", "accent", "background"] as const;
 export type ColorId = (typeof COLORS)[number];
 export const THEMES: readonly Theme[] = ["light", "dark"];
-export const WELCOME_MAX = 90;
+export const WELCOME_MAX = 90, NAME_MAX = 30;
+export const HUB_NAME = "Yak Hub";
+export type BrandImage = "logo" | "logoDark" | "icon";
+export const BRAND_IMAGES: readonly BrandImage[] = ["logo", "logoDark", "icon"];
+export const BRAND_MAX_UPLOAD = 4 * 1024 * 1024;
+/** Los logos se guardan con un código; no son fotos de la biblioteca. */
+export const BRAND_FILE = /^\/media\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/;
+export const appIcon = (brand?: HubBrand) => brand?.icon?.replace("/media/", "/app-icon/").replace(".webp", ".png");
 
 /** Fotos con las que empieza el Hub. La entrada empieza sin foto. */
 const PHOTOS: Record<Exclude<CoverId, "login">, [string, string]> = {
@@ -61,7 +69,7 @@ export function appearanceStyle(look: Pick<HubAppearance, "colors">, theme: Them
   } as React.CSSProperties;
 }
 
-type Look = Omit<HubAppearance, "id" | "updatedAt">;
+type Look = Omit<HubAppearance, "id" | "modulesOff" | "updatedAt">;
 const object = (v: unknown) => (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
 /** Deja solo lo válido y distinto del original. `null`: hay un color que no se puede usar o una foto que no es de la biblioteca. */
 export function cleanAppearance(input: unknown, photos: string[]): Look | null {
@@ -81,5 +89,15 @@ export function cleanAppearance(input: unknown, photos: string[]): Look | null {
   }
   const say = (lang: HubLang) => String(object(raw.welcome)[lang] ?? "").trim().slice(0, WELCOME_MAX);
   const welcome = { es: say("es"), en: say("en") };
-  return { images, colors, ...((welcome.es || welcome.en) && { welcome }) };
+  const own = object(raw.brand), brand: HubBrand = {}, name = String(own.name ?? "").trim().slice(0, NAME_MAX);
+  if (name && name !== HUB_NAME) brand.name = name;
+  for (const k of BRAND_IMAGES) {
+    const url = own[k];
+    if (!url) continue;
+    if (typeof url !== "string" || !BRAND_FILE.test(url)) return null;
+    brand[k] = url;
+  }
+  for (const use of FONT_USES) if (isFont(own[use]) && own[use] !== YAK_FONTS[use]) brand[use] = own[use];
+  if (own.hideName === true && brand.logo) brand.hideName = true;
+  return { images, colors, ...(Object.keys(brand).length && { brand }), ...((welcome.es || welcome.en) && { welcome }) };
 }

@@ -5,7 +5,7 @@ import { PageCards } from "@/components/hub/page-cards";
 import { Badge, Card, EmptyState, SectionHead } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { requireViewer } from "@/lib/data";
-import { getAppearance } from "@/lib/data/appearance";
+import { getAppearance } from "@/lib/data/look";
 import { getHome } from "@/lib/data/home";
 import { coverPhoto, welcomeText } from "@/lib/hub/appearance";
 import { formatShortDay } from "@/lib/hub/format";

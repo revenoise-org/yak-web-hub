@@ -4,12 +4,12 @@ import { Tabs } from "@/components/hub/tabs";
 import { EmptyState } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import Link from "next/link";
+import { canOpenPage } from "@/lib/hub/pages";
 import { openPage } from "@/components/hub/open-page";
 import { StatusTag } from "@/components/hub/status";
 import { Button } from "@/components/ui/button";
 import { listRequests, REQUEST_STATUSES } from "@/lib/data/hub-web";
 import { formatDateTime } from "@/lib/hub/format";
-import { can } from "@/lib/permissions/check";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("request_status")).title });
 
@@ -25,7 +25,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
     <div>
       <div className="flex flex-wrap items-start justify-between gap-x-4">
         <Tabs label={t.requests.changeStatus} items={[{ href: "/web/requests", label: t.requests.all, active: !active }, ...REQUEST_STATUSES.map((s) => ({ href: `/web/requests?status=${s}`, label: `${t.requests.status[s]} (${requests.filter((r) => r.status === s).length})`, active: active === s }))]} />
-        {can(viewer, "requests", "create") && <Button asChild className="max-sm:mb-4 max-sm:w-full"><Link href="/web/request"><Plus aria-hidden />{t.requests.newOne}</Link></Button>}
+        {canOpenPage(viewer, "request_new") && <Button asChild className="max-sm:mb-4 max-sm:w-full"><Link href="/web/request"><Plus aria-hidden />{t.requests.newOne}</Link></Button>}
       </div>
       <p className="mb-3 text-sm text-muted-foreground">{thisMonth} {t.requests.thisMonth}, {total} {t.requests.total} ({t.requests.noLimit})</p>
       {!shown.length ? <EmptyState icon={ClipboardList} title={t.requests.empty} /> : (

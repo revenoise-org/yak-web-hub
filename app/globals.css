@@ -40,8 +40,9 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
 
-  --font-sans: var(--font-dm-sans), sans-serif;
-  --font-heading: var(--font-outfit), sans-serif;
+  /* El Hub puede usar otras letras; la web y la marca, siempre las de Yak. */
+  --font-sans: var(--hub-body, var(--font-dm-sans)), sans-serif;
+  --font-heading: var(--hub-heading, var(--font-outfit)), sans-serif;
   --radius-lg: 0.5rem;
   --radius-xl: 0.875rem;
   /* Sombra del brandbook. */
@@ -116,6 +117,7 @@
   html { @apply font-sans; color-scheme: light; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   html.dark { color-scheme: dark; }
   .light { color-scheme: light; }
+  .light, .yak-fonts { --hub-body: initial; --hub-heading: initial; @apply font-sans; }
   body { @apply bg-background text-foreground antialiased; }
   h1 { @apply font-heading font-extrabold text-balance; }
   h2, h3 { @apply font-heading font-bold text-balance; }

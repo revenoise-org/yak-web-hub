@@ -1,6 +1,7 @@
 import { Stats } from "./bars";
 import { Board } from "./board";
 import { PageHead } from "./report";
+import { canOpenPage } from "@/lib/hub/pages";
 import { ReportButton } from "@/components/hub/reports/report-button";
 import { openPage } from "@/components/hub/open-page";
 import { RangeNav } from "@/components/hub/range-nav";
@@ -21,7 +22,7 @@ export async function DashboardPage({ id, path, query }: { id: DashboardId; path
         <RangeNav path={path} param="d" current={d.current} from={d.range.from} to={d.range.to} max={d.last} items={[7, 28, 90].map((n) => ({ value: String(n), label: `${n} ${t.metrics.days}` }))} labels={{ nav: t.metrics.period, from: t.results.from, to: t.results.to, apply: t.board.custom }} />
       </PageHead>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{formatDay(d.range.from, lang)} – {formatDay(d.range.to, lang)}</p>
-        {can(viewer, "reports", "create") && <ReportButton dashboard={id} query={{ d: d.current, from: d.range.from, to: d.range.to }} ready={await hasOwnKey()} t={t} />}</div>
+        {canOpenPage(viewer, "metrics_reports") && can(viewer, "reports", "create") && <ReportButton dashboard={id} query={{ d: d.current, from: d.range.from, to: d.range.to }} ready={await hasOwnKey()} t={t} />}</div>
       <Stats items={d.kpis} />
       {d.notice && <p className="mt-4 text-muted-foreground">{d.notice}</p>}
       <div className="mt-8"><Board id={id} modules={d.modules} saved={viewer.preference.boards?.[id]} lang={lang} t={t} /></div>

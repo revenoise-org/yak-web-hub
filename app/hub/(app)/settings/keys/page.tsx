@@ -7,7 +7,7 @@ import { Light } from "@/components/hub/charts/light";
 import { ConnectionKey } from "@/components/hub/settings/keys";
 import { listKeys } from "@/lib/data/keys";
 import { formatDateTime } from "@/lib/hub/format";
-import { can as allowed } from "@/lib/permissions/check";
+import { canOpenPage } from "@/lib/hub/pages";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("settings_keys")).title });
 
@@ -19,7 +19,7 @@ export default async function KeysPage() {
     <div>
       <p className="max-w-prose text-sm text-muted-foreground">{k.intro}</p>
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">{k.later}</p>
-      <p className="mt-2 mb-6 max-w-prose text-sm text-muted-foreground">{k.claude} {allowed(viewer, "reports", "view") && <Link href="/settings/account" className="underline underline-offset-4">{all.report.goAccount}</Link>}</p>
+      <p className="mt-2 mb-6 max-w-prose text-sm text-muted-foreground">{k.claude} {canOpenPage(viewer, "settings_account") && <Link href="/settings/account" className="underline underline-offset-4">{all.report.goAccount}</Link>}</p>
       <div className="flex flex-col gap-8">{providers.map((p) => (
         <section key={p.id}><SectionHead title={all.providers[p.id]} />
           <Table label={all.providers[p.id]} head={[{ label: all.columns.key }, { label: all.columns.state, className: "md:w-72" }, { label: all.shell.actions, className: "text-right md:w-48" }]}>

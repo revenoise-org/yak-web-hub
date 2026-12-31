@@ -9,6 +9,7 @@ import type { Action, PermissionHolder, Section } from "@/lib/permissions/types"
 import { isLocalHost } from "@/lib/routing";
 import { usesBase } from "@/lib/supabase/env";
 import { audit } from "./audit";
+import { getAppearance } from "./look";
 import { accountId } from "./session";
 import { store, systemStore } from "./store";
 import type { HubLang, Preference, User } from "./types";
@@ -35,12 +36,12 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const jar = await cookies(), account = await accountId();
   const demo = (await demoAccessAllowed()) ? jar.get(SESSION_COOKIE)?.value : undefined;
   if (!account && !demo) return null;
-  const [users, levels, preferences] = await Promise.all([store.read("users"), store.read("levels"), store.read("preferences")]);
+  const [users, levels, preferences, { modulesOff: off }] = await Promise.all([store.read("users"), store.read("levels"), store.read("preferences"), getAppearance()]);
   const user = users.find((u) => (account ? u.authId === account : u.id === demo) && u.active);
   const level = user && levels.find((l) => l.id === user.levelId);
   if (!user || !level) return null;
   const preference = preferences.find((p) => p.userId === user.id) ?? { userId: user.id, lang: await getCookieLang(), theme: "light" };
-  return { user, level, overrides: user.overrides, preference };
+  return { user, level, overrides: user.overrides, preference, off };
 });
 
 export async function requireViewer(): Promise<Viewer> {
