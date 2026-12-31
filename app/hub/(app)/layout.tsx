@@ -7,7 +7,7 @@ import { listDemoUsers, requireViewer } from "@/lib/data";
 import { myNotifications } from "@/lib/data/hub-web";
 import { getWall } from "@/lib/data/wall";
 import { formatDateTime } from "@/lib/hub/format";
-import { sectionsFor } from "@/lib/hub/pages";
+import { sectionPath, sectionsFor } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
 import { can } from "@/lib/permissions/check";
 
@@ -17,7 +17,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
   const t = hubStrings[lang];
   const [demoUsers, notifications] = await Promise.all([listDemoUsers(), myNotifications()]);
 
-  const sections: NavSection[] = sectionsFor(viewer).map((s) => ({ id: s.id, label: t.groups[s.id], items: s.pages.map((p) => ({ id: p.id, href: p.path, label: t.pages[p.id] })) }));
+  const sections: NavSection[] = sectionsFor(viewer).map((s) => ({ id: s.id, href: sectionPath(s.id), label: t.groups[s.id], items: s.pages.map((p) => ({ id: p.id, href: p.path, label: t.pages[p.id] })) }));
   const favorites = viewer.preference.favorites ?? [];
   const showWall = can(viewer, "wall", "view");
 
@@ -38,7 +38,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
             items={notifications.map((n) => ({ id: n.id, text: n.text[lang], path: n.path, when: formatDateTime(n.createdAt, lang), unread: !n.readAt }))} />
           {showWall && <WallButton label={t.wall.open} />}
           <ThemeButton theme={theme} t={t} />
-          <UserMenu name={`${viewer.user.firstName} ${viewer.user.lastName}`} email={viewer.user.email} level={t.levels[viewer.level.id]} settings={sections.find((s) => s.id === "settings")?.items[0].href} lang={lang} t={t} />
+          <UserMenu name={`${viewer.user.firstName} ${viewer.user.lastName}`} email={viewer.user.email} level={t.levels[viewer.level.id]} settings={sections.find((s) => s.id === "settings")?.href} lang={lang} t={t} />
         </header>
         <main id="contenido" tabIndex={-1} className="w-full max-w-[110rem] flex-1 px-4 pt-5 pb-16 outline-none has-[[data-full]]:max-w-none has-[[data-full]]:p-0 sm:px-8 lg:pr-14">{children}</main>
       </div>

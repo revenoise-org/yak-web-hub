@@ -212,6 +212,14 @@ create table public.agenda_settings (
   show_ribbon boolean,
   ribbon_tone text
 );
+-- Fotos, colores y frase del Hub. Un solo renglón; sin él, el Hub se ve como el original.
+create table public.hub_appearance (
+  id text primary key check (id = 'hub'),
+  images jsonb not null default '{}',
+  colors jsonb not null default '{}',
+  welcome jsonb,
+  updated_at timestamptz not null
+);
 
 -- Web. Las páginas van en json (no jsonb) para respetar el orden en que se escribieron.
 create table public.web_pages (

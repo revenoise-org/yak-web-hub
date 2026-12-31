@@ -130,3 +130,23 @@ describe("métricas", () => {
     for (const r of a.rooms) for (const n of r.free) { expect(n).toBeGreaterThanOrEqual(0); expect(n).toBeLessThanOrEqual(r.units); }
   });
 });
+
+describe("apariencia", () => {
+  test("solo Super admin la ve y la cambia; los demás la reciben aplicada", async () => {
+    const look = await import("@/lib/data/appearance"), { listMedia } = await import("@/lib/data/web");
+    const url = (await listMedia()).find((x) => x.kind === "image")!.url;
+    for (const id of ["admin", "staff", "reader"]) {
+      as(id);
+      for (const f of [() => look.getAppearanceEditor(), () => look.saveAppearance({})]) await expect(f(), id).rejects.toThrow("Sin permiso");
+    }
+    as("super");
+    expect(await look.saveAppearance({ images: { home: { url: "/otra.webp" } } })).toBe(false);
+    expect((await look.getAppearance()).images).toEqual({});
+    expect(await look.saveAppearance({ images: { home: { url, focus: "top" } }, colors: { dark: { primary: "#feddaa" } } })).toBe(true);
+    as("reader");
+    expect(await look.getAppearance()).toMatchObject({ images: { home: { url, focus: "top" } }, colors: { dark: { primary: "#feddaa" } } });
+    as("super");
+    expect(await look.saveAppearance({})).toBe(true);
+    expect(await look.getAppearance()).toMatchObject({ images: {}, colors: {} });
+  });
+});

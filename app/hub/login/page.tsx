@@ -8,8 +8,11 @@ import { LinkForm } from "@/components/hub/link-form";
 import { Message } from "@/components/hub/message";
 import type { HubLang } from "@/lib/data/types";
 import { demoAccessAllowed, getCookieLang, getViewer, listDemoUsers } from "@/lib/data";
+import { getAppearance } from "@/lib/data/appearance";
 import { accountId, googleReady } from "@/lib/data/session";
+import { coverPhoto } from "@/lib/hub/appearance";
 import { hubStrings } from "@/lib/i18n/hub";
+import { cn } from "@/lib/utils";
 import { usesBase } from "@/lib/supabase/env";
 import { Button } from "@/components/ui/button";
 
@@ -40,12 +43,14 @@ async function RealLogin({ badLink }: { badLink: boolean }) {
   );
 }
 
-function Frame({ lang, title, intro, children }: { lang: HubLang; title: string; intro: string; children: React.ReactNode }) {
+async function Frame({ lang, title, intro, children }: { lang: HubLang; title: string; intro: string; children: React.ReactNode }) {
+  const photo = coverPhoto(await getAppearance(), "login");
   return (
-    <main className="min-h-dvh bg-laguna px-4 py-8 text-noche sm:py-16">
+    <main className="relative isolate min-h-dvh bg-laguna px-4 py-8 text-noche sm:py-16">
+      {photo && <><img src={photo.src} alt="" className="fixed inset-0 -z-10 size-full object-cover" style={{ objectPosition: photo.position }} /><div className="fixed inset-0 -z-10 bg-noche/45" /></>}
       <div className="mx-auto max-w-md">
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <BrandLogo mark className="h-12" />
+        <div className={cn("mb-6 flex items-center justify-between gap-4", photo && "text-espuma")}>
+          <BrandLogo mark light={!!photo} className="h-12" />
           <LangButton lang={lang} />
         </div>
         <div className="rounded-xl bg-espuma p-6">

@@ -25,8 +25,8 @@ function videoProblem(file: File): Promise<MediaError | null> {
   });
 }
 
-export function MediaPicker({ kind, value, media, onAdd, onChange, label, hint = true, t }: {
-  kind: "image" | "video"; value?: string; media: MediaFile[]; onAdd: (m: MediaFile) => void; onChange: (id?: string) => void; label: string; /** Avisa que sin foto se ve un dibujo. */ hint?: boolean; t: HubStrings["editor"];
+export function MediaPicker({ kind, value, media, onAdd, onChange, onPick, label, hint = true, preview = true, t }: {
+  kind: "image" | "video"; value?: string; media: MediaFile[]; onAdd: (m: MediaFile) => void; onChange: (id?: string) => void; label: string; /** Avisa que sin foto se ve un dibujo. */ hint?: boolean; /** Enseña la elegida junto al botón. */ preview?: boolean; /** Recibe la foto recién subida, en lugar de `onChange`. */ onPick?: (m: MediaFile) => void; t: HubStrings["editor"];
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ export function MediaPicker({ kind, value, media, onAdd, onChange, label, hint =
       if ("error" in result) return setError(t.mediaErrors[result.error]);
       onAdd(result);
       if (result.kind !== kind) return setError(t.mediaErrors.type);
-      onChange(result.id);
+      if (onPick) onPick(result); else onChange(result.id);
       setAbout("");
       setOpen(false);
     } catch { setError(t.failed); }
@@ -60,9 +60,9 @@ export function MediaPicker({ kind, value, media, onAdd, onChange, label, hint =
     <div>
       <p className="mb-1 text-sm font-medium">{label}</p>
       <div className="flex flex-wrap items-center gap-3">
-        {current?.kind === "image" && <Image src={current.url} alt={current.name} width={160} height={107} className="h-24 w-36 rounded-lg object-cover" />}
+        {preview && current?.kind === "image" && <Image src={current.url} alt={current.name} width={160} height={107} className="h-24 w-36 rounded-lg object-cover" />}
         {current?.kind === "video" && <video src={current.url} muted playsInline preload="metadata" className="h-24 w-36 rounded-lg object-cover" />}
-        {!current && hint && kind === "image" && <p className="text-sm text-muted-foreground">{t.drawing}</p>}
+        {preview && !current && hint && kind === "image" && <p className="text-sm text-muted-foreground">{t.drawing}</p>}
         <Button type="button" variant="outline" onClick={() => setOpen(true)}>{current ? t.changeMedia : kind === "image" ? t.choosePhoto : t.chooseVideo}</Button>
         {current && <Button type="button" variant="ghost" onClick={() => onChange(undefined)}>{t.removeMedia}</Button>}
       </div>

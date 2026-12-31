@@ -46,10 +46,14 @@ export const hubPages: readonly HubPage[] = [
   page("settings_users", "/settings/users", "settings", "settings"),
   page("settings_levels", "/settings/levels", "settings", "settings"),
   page("settings_lists", "/settings/lists", "lists", "settings"),
+  page("settings_appearance", "/settings/appearance", "settings", "settings", "edit"),
   page("settings_keys", "/settings/keys", "keys", "settings"),
   page("settings_monitoring", "/settings/monitoring", "monitoring", "settings"),
   page("settings_account", "/settings/account", "reports", "settings"),
 ];
+
+/** Inicio de cada sección, con sus fichas (`app/hub/(app)/[section]`). */
+export const sectionPath = (id: GroupId) => `/${id}`;
 
 export function canOpen(who: PermissionHolder, p: HubPage): boolean {
   return can(who, p.section, p.action);

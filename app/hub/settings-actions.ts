@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { saveAppearance } from "@/lib/data/appearance";
 import { removeKey, removeOwnKey, saveKey, saveOwnKey, testOwnKey } from "@/lib/data/keys";
 import { checkConnection, checkServices, saveAlerts } from "@/lib/data/monitoring";
 import { createReport, deleteReport } from "@/lib/data/reports";
@@ -12,6 +13,7 @@ async function then<T>(work: Promise<T>): Promise<T> {
   refresh();
   return result;
 }
+export const saveAppearanceAction = async (look: unknown) => then(saveAppearance(look));
 export const saveUserAction = async (id: string, change: unknown) => then(saveUser(String(id), change));
 export const inviteAction = async (email: string, level: string) => then(invite(String(email), String(level)));
 export const cancelInvitationAction = async (id: string) => then(cancelInvitation(String(id)));
