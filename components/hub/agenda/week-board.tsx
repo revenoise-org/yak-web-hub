@@ -30,7 +30,8 @@ export function WeekBoard({ week, today, lang, t: all }: { week: WeekView; today
     const content = <>
       <span className="block text-sm tabular-nums">{s.startTime} – {s.endTime}</span>
       <span className={cn("block font-semibold break-words", s.status === "cancelled" && "line-through")}>{name}</span>
-      {(s.talentName || s.details.length > 0) && <span className="block text-sm break-words">{[s.talentName, ...s.details].filter(Boolean).join(", ")}</span>}
+      {s.description[lang] && <span className="line-clamp-2 text-sm break-words text-muted-foreground">{s.description[lang]}</span>}
+      {(s.talentName || s.warmUpName || s.details.length > 0) && <span className="block text-sm break-words">{[s.talentName, s.warmUpName && `${s.warmUpName} (warm up)`, ...s.details].filter(Boolean).join(", ")}</span>}
       <span className="block text-sm text-muted-foreground">{s.guestPrice === 0 && s.externalPrice === 0 ? t.free : `${t.guests}: ${s.guestPrice ? formatMoney(s.guestPrice, lang) : t.free}. ${t.visitors}: ${s.externalPrice ? formatMoney(s.externalPrice, lang) : t.free}`}</span>
       {s.internalNotes && <span className="mt-1 block text-sm break-words text-muted-foreground">{s.internalNotes}</span>}
       <span className="mt-1.5 flex flex-wrap items-center gap-2"><StatusTag status={s.status} label={t.status[s.status]} />{s.result && <span className="text-sm">{(s.result.guestPax ?? 0) + (s.result.externalPax ?? 0)} {t.attended}</span>}</span>
@@ -40,7 +41,8 @@ export function WeekBoard({ week, today, lang, t: all }: { week: WeekView; today
         onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDrag(s); }} onDragEnd={() => setDrag(null)}
         onDragOver={(e) => { if (drag && drag.id !== s.id && drag.date === s.date && drag.kind === s.kind) e.preventDefault(); }}
         onDrop={(e) => { e.preventDefault(); if (drag) move(drag.id, i); setDrag(null); }}
-        className={cn("rounded-lg bg-secondary text-secondary-foreground", drag?.id === s.id && "opacity-50", s.status === "cancelled" && "bg-transparent outline outline-border")}>
+        style={{ borderLeftColor: `var(--color-${s.color ?? "primary"})` }}
+        className={cn("rounded-lg border-l-4 bg-secondary text-secondary-foreground", drag?.id === s.id && "opacity-50", s.status === "cancelled" && "bg-transparent outline outline-border")}>
         {editable ? <button type="button" onClick={() => { setMessage(""); setOpen({ slot: s, date: s.date, kind: s.kind }); }} className="block w-full rounded-lg p-3 text-left hover:bg-accent">{content}</button> : <div className="p-3">{content}</div>}
         {editable && count > 1 && <div className="flex justify-end">
           <Button variant="ghost" size="icon" disabled={pending || i === 0} aria-label={`${t.up}: ${name}`} onClick={() => move(s.id, i - 1)}><ArrowUp aria-hidden /></Button>

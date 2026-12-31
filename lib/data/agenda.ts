@@ -19,7 +19,7 @@ const both = (t: Localized): Record<HubLang, string> => ({ es: t.values.es ?? t.
 /** Los ingresos de la agenda los ve quien tenga ingresos "all" o solo "agenda". */
 const seesRevenue = (who: PermissionHolder) => ["all", "agenda"].includes(fieldAccess(who, "income"));
 
-export interface SlotView extends Slot { name: Record<HubLang, string>; details: string[]; color?: ActivityColor; talentId?: Id; talentName?: string; started: boolean; result?: Partial<SlotResult> }
+export interface SlotView extends Slot { name: Record<HubLang, string>; description: Record<HubLang, string>; details: string[]; color?: ActivityColor; talentId?: Id; talentName?: string; warmUpName?: string; started: boolean; result?: Partial<SlotResult> }
 
 async function describe(slots: Slot[]): Promise<SlotView[]> {
   const [activities, events, catalog, contacts, talents] = await Promise.all([systemStore.read("activities"), systemStore.read("events"), systemStore.read("catalog"), systemStore.read("contacts"), systemStore.read("talents")]);
@@ -28,10 +28,12 @@ async function describe(slots: Slot[]): Promise<SlotView[]> {
     const activity = s.kind === "activity" ? activities.find((a) => a.id === s.catalogId) : undefined;
     const event = s.kind === "night" ? events.find((e) => e.id === s.catalogId) : undefined;
     const talentId = talentOf(s.talent, (activity ?? event)?.talentId);
+    const nameOf = (id?: Id) => id && (talents.find((t) => t.contactId === id)?.stageName || contacts.find((c) => c.id === id)?.firstName);
+    const about = (activity ?? event)?.description;
     return {
-      ...s, name: activity ? both(activity.name) : { es: event?.name ?? "", en: event?.name ?? "" }, color: activity?.color, started: hasStarted(s, now),
+      ...s, description: about ? both(about) : { es: "", en: "" }, warmUpName: nameOf(event?.warmUpId), name: activity ? both(activity.name) : { es: event?.name ?? "", en: event?.name ?? "" }, color: activity?.color, started: hasStarted(s, now),
       details: event ? [event.typeId, event.genreId, event.themeId, event.dresscodeId].flatMap((id) => itemOf(id) ?? []).filter((d) => d !== event.name) : [],
-      talentId, talentName: talentId && (talents.find((t) => t.contactId === talentId)?.stageName || contacts.find((c) => c.id === talentId)?.firstName),
+      talentId, talentName: nameOf(talentId),
     };
   });
 }
@@ -204,26 +206,46 @@ export async function upcomingSlots(limit = 5) {
 export async function getResults(range: Range) {
   const viewer = await authorize("agenda_results", "view");
   const revenue = seesRevenue(viewer);
-  const [slots, results, goals, volunteers, activities, events] = await Promise.all([systemStore.read("slots"), store.read("results"), store.read("goals"), store.read("volunteers"), systemStore.read("activities"), systemStore.read("events")]);
+  const [slots, results, goals, volunteers, activities, events, catalog] = await Promise.all([systemStore.read("slots"), store.read("results"), store.read("goals"), store.read("volunteers"), systemStore.read("activities"), systemStore.read("events"), systemStore.read("catalog")]);
+  const typeOf = new Map(events.map((e) => [e.id, e.typeId]));
+  const types = catalog.filter((c) => c.kind === "event_type").map((c) => ({ id: c.id, name: { es: c.name, en: c.name } }));
+  const byId = new Map(results.map((r) => [r.slotId, r]));
+  const live = slots.filter((s) => s.status !== "cancelled");
   const toSessions = async (from: string, to: string): Promise<Session[]> => {
-    const byId = new Map(results.map((r) => [r.slotId, r]));
-    const rows = await describe(slots.filter((s) => s.date >= from && s.date <= to && s.status !== "cancelled" && byId.has(s.id)));
+    const rows = await describe(live.filter((s) => s.date >= from && s.date <= to && byId.has(s.id)));
     return rows.map((s) => {
       const r = byId.get(s.id)!;
-      return { slotId: s.id, date: s.date, startTime: s.startTime, kind: s.kind, catalogId: s.catalogId, name: s.name, color: s.color, talentId: s.talentId, talent: s.talentName, guestPax: r.guestPax, externalPax: r.externalPax, ...(revenue && { revenue: r.revenue ?? 0 }), evidenceUrl: r.evidenceUrl, notes: s.internalNotes };
+      const type = s.kind === "night" ? types.find((x) => x.id === typeOf.get(s.catalogId)) : undefined;
+      return { ...(type && { groupId: type.id, groupName: type.name }), slotId: s.id, date: s.date, startTime: s.startTime, kind: s.kind, catalogId: s.catalogId, name: s.name, color: s.color, talentId: s.talentId, talent: s.talentName, guestPax: r.guestPax, externalPax: r.externalPax, ...(revenue && { revenue: r.revenue ?? 0 }), evidenceUrl: r.evidenceUrl, notes: s.internalNotes };
     }).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
   };
   const hide = <T extends { revenue?: number }>(g: T): T => { if (revenue) return g; const { revenue: _, ...rest } = g; return rest as T; };
-  const safe = (g: WeekGoal): WeekGoal => ({ ...hide(g), byCatalogId: Object.fromEntries(Object.entries(g.byCatalogId).map(([k, v]) => [k, hide(v)])) });
+  // Un objetivo guardado para un evento cuenta para su tipo.
+  const byType = (goals: WeekGoal["byCatalogId"]) => {
+    const out: WeekGoal["byCatalogId"] = {};
+    for (const [id, goal] of Object.entries(goals)) {
+      const mine = (out[typeOf.get(id) ?? id] ??= {});
+      for (const k of ["revenue", "pax", "guestPax", "externalPax"] as const) if (goal[k] !== undefined && (revenue || k !== "revenue")) mine[k] = (mine[k] ?? 0) + goal[k];
+    }
+    return out;
+  };
+  const safe = (g: WeekGoal): WeekGoal => ({ ...hide(g), byCatalogId: byType(g.byCatalogId) });
   const safeGoals = goals.map(safe);
   const lastWeek = weekStart(range.to);
+  const planned = await describe(live.filter((s) => s.date >= range.from && s.date <= range.to));
+  const weekOf = await describe(live.filter((s) => weekDates(weekStart(range.from)).includes(s.date)));
   return {
+    /** Fichas del periodo que no se cancelaron, tengan o no resultado. */
+    planned: planned.length,
+    assigned: planned.flatMap((s) => (s.talentId ? [{ slotId: s.id, date: s.date, startTime: s.startTime, name: s.name, talentId: s.talentId, talent: s.talentName ?? "" }] : [])).sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)),
+    /** Qué se programó cada semana, para proponer sus objetivos. */
+    plannedIn: Object.fromEntries([...Map.groupBy(live, (s) => s.weekId)].map(([week, list]) => [week, [...new Set(list.map((s) => typeOf.get(s.catalogId) ?? s.catalogId))]])),
     showRevenue: revenue, canEdit: can(viewer, "agenda_results", "edit"),
     sessions: await toSessions(range.from, range.to), trend: await toSessions(addDays(lastWeek, -35), addDays(lastWeek, 6)),
     goal: goalProgress(safeGoals, range), goals: safeGoals,
     volunteers: volunteers.map((v) => ({ startsOn: v.weekId.slice(2), actual: v.actual, minimum: goals.find((g) => g.weekId === v.weekId)?.minVolunteers })).sort((a, b) => b.startsOn.localeCompare(a.startsOn)),
-    catalog: [...activities.map((a) => ({ id: a.id, name: both(a.name) })), ...events.map((e) => ({ id: e.id, name: { es: e.name, en: e.name } }))],
-    calendar: weekDates(weekStart(range.from)).map((date) => ({ date, slots: ["activity", "night"].flatMap((k) => daySlots(slots.filter((s) => s.status !== "cancelled"), date, k as Slot["kind"])).map((s) => s.id) })),
+    catalog: [...activities.map((a) => ({ id: a.id, name: both(a.name) })), ...types],
+    calendar: weekDates(weekStart(range.from)).map((date) => ({ date, slots: (["activity", "night"] as const).flatMap((k) => daySlots(weekOf, date, k)).map((s) => { const out = byId.get(s.id); return { id: s.id, name: s.name, color: s.color, ...(out && { pax: out.guestPax + out.externalPax }) }; }) })),
   };
 }
 
@@ -233,7 +255,7 @@ export async function saveGoals(startsOn: string, input: unknown, alsoWeeks = 0)
   const viewer = await authorize("agenda_results", "edit");
   if (!isMonday(startsOn) || !Number.isInteger(alsoWeeks) || alsoWeeks < 0 || alsoWeeks > 26) throw new Error("Semana no válida");
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
-  const known = new Set([...(await systemStore.read("activities")), ...(await systemStore.read("events"))].map((x) => x.id));
+  const known = new Set([...(await systemStore.read("activities")), ...(await systemStore.read("catalog")).filter((c) => c.kind === "event_type")].map((x) => x.id));
   const showsRevenue = seesRevenue(viewer);
   const rowsIn = Object.entries((raw.byCatalogId ?? {}) as Record<string, Record<string, unknown> | null>).filter(([id]) => known.has(id));
   await store.update("goals", (rows) => {
@@ -243,7 +265,7 @@ export async function saveGoals(startsOn: string, input: unknown, alsoWeeks = 0)
       const money = (v: unknown, before?: number) => (showsRevenue ? goalNumber(v, 10_000_000) : before);
       const goal: WeekGoal = {
         weekId: id, revenue: money(raw.revenue, old?.revenue), pax: goalNumber(raw.pax, 100_000), guestPax: goalNumber(raw.guestPax, 100_000), externalPax: goalNumber(raw.externalPax, 100_000), minVolunteers: goalNumber(raw.minVolunteers, 1000),
-        byCatalogId: Object.fromEntries(rowsIn.map(([k, v]) => [k, { pax: goalNumber(v?.pax, 100_000), revenue: money(v?.revenue, old?.byCatalogId[k]?.revenue) }] as const).filter(([, v]) => v.pax !== undefined || v.revenue !== undefined)),
+        byCatalogId: Object.fromEntries(rowsIn.map(([k, v]) => [k, { pax: goalNumber(v?.pax, 100_000), guestPax: goalNumber(v?.guestPax, 100_000), externalPax: goalNumber(v?.externalPax, 100_000), revenue: money(v?.revenue, old?.byCatalogId[k]?.revenue) }] as const).filter(([, v]) => Object.values(v).some((n) => n !== undefined))),
       };
       next = [...next.filter((g) => g.weekId !== id), goal];
     }

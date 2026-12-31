@@ -116,6 +116,7 @@
 | `saveRecord` · `deleteRecord` | Guardar y borrar catálogos y contactos con permisos | `lib/data/records.ts` |
 | Agenda y resultados | Leer y guardar con alcance e ingresos protegidos | `lib/data/agenda.ts` · `lib/data/catalogs.ts` |
 | `RecordManager` · `FieldInput` | Tabla o tarjetas con buscador, filtros y ventana de edición para cualquier formulario | `components/hub/records/` |
+| `SheetCell` · `saveField` | Cambiar un dato en su celda. En `RecordManager` se activa con `field` en la columna; `duplicate`, `sort` y `old` agregan Duplicar, ordenar y el grupo plegado | `components/hub/records/sheet-cell.tsx` · `lib/data/records.ts` |
 | `WeekBoard` · `SlotDialog` | Tablero de 7 días y su ficha | `components/hub/agenda/` |
 | `Bars` · `DataTable` · `Stats` · `Light` | Barras simples, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
@@ -208,3 +209,4 @@ La clave que cifra todo es `YAK_SECRET`. En esta computadora, si no existe, se c
 - 2026-12-31 · Branding suma la pestaña Sub-marcas, con sus logos e íconos, y la descarga de Outfit y DM Sans.
 - 2026-12-31 · Branding puede leer los logos de la carpeta oficial de Drive. Se enciende con sus dos datos en Settings → Llaves.
 - 2026-12-31 · Logos oficiales desde el archivo original del diseñador: descargas en SVG, PNG y PDF de imprenta en Branding.
+- 2026-12-31 · Agenda completa: tablas que se editan en la celda, duplicar, ordenar, eventos pasados plegados, pestaña de Talento con sus fechas, y resultados con lo programado y objetivos por tipo de evento. Los flyers quedan para después.

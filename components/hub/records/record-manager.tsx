@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { ExternalLink, Inbox, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronRight, CopyPlus, ExternalLink, Inbox, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { deleteRecordAction, loadBankAction, saveRecordAction } from "@/app/hub/hub-actions";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { fieldClass } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/surface";
+import { Badge, EmptyState } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
@@ -20,8 +20,9 @@ import type { HubStrings } from "@/lib/i18n/hub";
 import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import { cn } from "@/lib/utils";
 import { FieldInput, isWide, type Choice } from "./field-input";
+import { fitsCell, SheetCell } from "./sheet-cell";
 
-export interface RecordColumn { key: string; label: string; className?: string }
+export interface RecordColumn { key: string; label: string; className?: string; /** Campo del formulario que se cambia aquí mismo, sin abrir la ficha. */ field?: string }
 export interface RecordFilter { key: string; label: string; all: string; options: Choice[]; /** Campo del formulario que se llena con lo filtrado al agregar. */ field?: string }
 export interface RecordRow {
   id: string; title: string; /** Segunda línea junto al nombre. */ subtitle?: string;
@@ -30,6 +31,10 @@ export interface RecordRow {
   /** Texto que también encuentra el buscador. */
   find?: string[]; /** Valor de cada filtro. */ filters?: Record<string, string | string[]>;
   values: FormValues; swatch?: string;
+  /** Valor para ordenar por cada columna. El nombre siempre se puede ordenar. */
+  sort?: Record<string, string | number | undefined>;
+  /** Va al grupo plegado de abajo, como los eventos que ya pasaron. */
+  old?: boolean;
   /** Campos que esta persona no puede ver en este registro. */
   hide?: string[];
   /** Si tiene, el nombre abre esa dirección y la edición queda en las acciones. */
@@ -42,11 +47,12 @@ export interface RecordRow {
 interface Props {
   form: FormId; rows: RecordRow[]; columns: RecordColumn[]; filters?: RecordFilter[]; /** Vista al entrar. */ view?: ViewMode; choices?: Partial<Record<OptionKey, Choice[]>>; can: { create: boolean; edit: boolean; delete: boolean };
   /** Listas que esta persona puede ampliar desde el mismo menú. */
-  addable?: OptionKey[]; /** Página para crear, en lugar de la ventana. */ newHref?: string;
+  addable?: OptionKey[]; /** Agrega "Duplicar": copia todo menos estos campos. */ duplicate?: string[]; /** Nombre del grupo plegado. */ oldLabel?: string; /** Página para crear, en lugar de la ventana. */ newHref?: string;
   newLabel: string; defaults?: FormValues; hideForNew?: string[]; /** Registro que se abre al entrar, por ejemplo desde un aviso. */ openId?: string;
   /** Categorías que piden los datos de talento. */
   talentCategories?: string[]; bankOnOpen?: boolean; notice?: string; lang: HubLang; t: HubStrings;
 }
+const isRow = (x: RecordRow | "new" | { copy: FormValues }): x is RecordRow => x !== "new" && "id" in x;
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Buscador, filtros, tabla o tarjetas, y ventanas para agregar, cambiar o borrar. La búsqueda y los filtros viven en la dirección. */
@@ -56,8 +62,10 @@ export function RecordManager(props: Props) {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(filters.flatMap((f) => { const v = params.get(f.key); return v && f.options.some((o) => o.value === v) ? [[f.key, v]] : []; })));
   const [view, setView] = useState<ViewMode>(params.get("view") === "cards" ? "cards" : params.get("view") === "table" ? "table" : (props.view ?? "table"));
-  const [open, setOpen] = useState<RecordRow | "new" | null>(() => rows.find((r) => r.id === props.openId) ?? null);
+  const [open, setOpen] = useState<RecordRow | "new" | { copy: FormValues } | null>(() => rows.find((r) => r.id === props.openId) ?? null);
   const [removing, setRemoving] = useState<RecordRow | null>(null);
+  const [order, setOrder] = useState<{ key: string; down: boolean } | null>(null);
+  const [unfolded, setUnfolded] = useState(false);
   const [busy, start] = useTransition();
 
   const address = (key: string, value: string) => {
@@ -68,17 +76,31 @@ export function RecordManager(props: Props) {
   const choose = (key: string, value: string) => { setChosen((old) => ({ ...old, [key]: value })); address(key, value); };
   const words = plain(query.trim());
   const shown = rows.filter((r) => filters.every((f) => !chosen[f.key] || [r.filters?.[f.key]].flat().includes(chosen[f.key])) && plain([r.title, r.subtitle ?? "", ...(r.find ?? [])].join(" ")).includes(words));
+  const lookup = new Intl.Collator(props.lang, { numeric: true, sensitivity: "base" });
+  const ordered = (list: RecordRow[]) => {
+    if (!order) return list;
+    const of = (r: RecordRow) => (order.key === "name" ? r.title : r.sort?.[order.key]);
+    // Lo vacío queda siempre al final.
+    return list.toSorted((a, b) => { const x = of(a) ?? "", y = of(b) ?? ""; if (x === "" || y === "") return Number(x === "") - Number(y === ""); return (typeof x === "number" && typeof y === "number" ? x - y : lookup.compare(String(x), String(y))) * (order.down ? -1 : 1); });
+  };
+  const sorter = (key: string) => ({ onSort: () => setOrder((o) => (o?.key !== key ? { key, down: false } : o.down ? null : { key, down: true })), sorted: order?.key === key ? (order.down ? ("descending" as const) : ("ascending" as const)) : undefined });
+  const defs = forms[props.form] as FieldDef[];
+  const cellDef = (c: RecordColumn, r: RecordRow) => { const d = can.edit && !r.locked && c.field ? defs.find((x) => x.key === c.field) : undefined; return fitsCell(d) ? d : undefined; };
+  const wide = columns.some((c) => c.field);
+  const now = ordered(shown.filter((r) => !r.old)), old = ordered(shown.filter((r) => r.old));
   const preset = Object.fromEntries(filters.flatMap((f) => (f.field && chosen[f.key] ? [[f.field, chosen[f.key]]] : [])));
   const remove = (row: RecordRow) => start(async () => {
     try { const r = await deleteRecordAction(props.form, row.id); toast(r.ok ? t.records.removed : t.records[("reason" in r && r.reason) || "failed"], !r.ok); } catch { toast(t.records.failed, true); }
     setRemoving(null);
   });
 
-  const editable = can.edit || can.delete;
+  const canCopy = can.create && !!props.duplicate;
+  const editable = can.edit || can.delete || canCopy;
   const addNew = (outline?: boolean) => newHref ? <Button asChild variant={outline ? "outline" : "default"} className={outline ? undefined : "max-sm:flex-1 sm:ml-auto"}><Link href={newHref}><Plus aria-hidden />{newLabel}</Link></Button> : <Button variant={outline ? "outline" : "default"} className={outline ? undefined : "max-sm:flex-1 sm:ml-auto"} onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>;
   const actions = (r: RecordRow) => editable && !r.locked && (
     <div className="flex justify-end gap-0.5">
       {can.edit && !r.to && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t.records.edit}: ${r.title}`} title={t.records.edit} onClick={() => setOpen(r)}><Pencil aria-hidden /></Button>}
+      {canCopy && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t.records.duplicate}: ${r.title}`} title={t.records.duplicate} onClick={() => setOpen({ copy: Object.fromEntries(Object.entries(r.values).filter(([k]) => !props.duplicate!.includes(k))) })}><CopyPlus aria-hidden /></Button>}
       {can.delete && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`${t.records.remove}: ${r.title}`} title={t.records.remove} onClick={() => setRemoving(r)}><Trash2 aria-hidden /></Button>}
     </div>
   );
@@ -88,6 +110,34 @@ export function RecordManager(props: Props) {
     return r.href ? <a href={r.href} target="_blank" rel="noopener noreferrer" className={className}>{r.title}</a> : <button type="button" className={className} onClick={() => setOpen(r)}>{r.title}</button>;
   };
   const dot = (r: RecordRow) => r.swatch && <span aria-hidden className="size-3 shrink-0 rounded-full ring-1 ring-foreground/20" style={{ background: `var(--color-${r.swatch})` }} />;
+
+  const cell = (c: RecordColumn, r: RecordRow) => { const def = cellDef(c, r); return def ? <SheetCell form={props.form} id={r.id} title={r.title} def={def} value={r.values[def.key]} choices={def.from && props.choices?.[def.from]} label={c.label} t={t}>{r.cells?.[c.key]}</SheetCell> : r.cells?.[c.key]; };
+  const list = (list: RecordRow[]) => (view === "table" ? (
+        <Table label={newLabel} head={[{ label: t.columns.name, ...sorter("name"), className: wide ? "md:sticky md:left-0 md:z-10 md:bg-card" : undefined }, ...columns.map((c) => ({ ...c, ...(rows.some((r) => r.sort && c.key in r.sort) && sorter(c.key)) })), ...(editable ? [{ label: t.shell.actions, className: "text-right" }] : [])]}>
+          {list.map((r) => (
+            <Row key={r.id} className={cn(wide && "max-md:grid max-md:grid-cols-2 max-md:gap-x-3")}>
+              <Cell className={cn("md:min-w-48", wide && "max-md:col-span-2 md:sticky md:left-0 md:z-10 md:max-w-64 md:bg-card")}><div className="flex items-center gap-2.5">{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div></Cell>
+              {columns.map((c) => <Cell key={c.key} label={c.label} className={cn(c.className, wide && "max-md:min-w-0 max-md:[&>span:first-child]:block")}>{cell(c, r)}</Cell>)}
+              {editable && <Cell className={cn(canCopy ? "md:w-32" : "md:w-24", wide && "max-md:col-span-2")}>{actions(r)}</Cell>}
+            </Row>
+          ))}
+        </Table>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((r) => (
+            <li key={r.id} className="group relative flex flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:shadow-md hover:ring-primary/50">
+              <div className="flex items-start gap-3">
+                {r.href ? <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Link2 aria-hidden className="size-4" /></span> : r.swatch && <span className="flex h-6 items-center">{dot(r)}</span>}
+                <div className="min-w-0 flex-1">{name(r, true)}{r.href && <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 text-muted-foreground" />}{r.subtitle && <p className="text-sm break-words text-muted-foreground">{r.subtitle}</p>}</div>
+                <div className="relative z-10 -mt-1.5 -mr-2 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">{actions(r)}</div>
+              </div>
+              <dl className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">{columns.map((c) => { const v = r.cells?.[c.key], live = cellDef(c, r)?.type === "check"; return (live || (v !== undefined && v !== null && v !== "")) && <div key={c.key} className="flex gap-2"><dt className="shrink-0 text-muted-foreground">{c.label}:</dt><dd className="relative z-10 min-w-0 break-words">{live ? cell(c, r) : v}</dd></div>; })}</dl>
+            </li>
+          ))}
+        </ul>
+      ));
+  // Si la búsqueda solo encuentra algo en lo plegado, se abre.
+  const showOld = unfolded || (!!words && !now.length);
 
   return (
     <div>
@@ -100,31 +150,12 @@ export function RecordManager(props: Props) {
         {can.create && addNew()}
       </div>
       <p role="status" className="sr-only">{shown.length} {shown.length === 1 ? t.shell.one : t.shell.count}</p>
-      {!shown.length ? <EmptyState icon={Inbox} title={rows.length ? t.records.noMatch : t.records.empty}>{!rows.length && can.create && addNew(true)}</EmptyState> : view === "table" ? (
-        <Table label={newLabel} head={[{ label: t.columns.name }, ...columns, ...(editable ? [{ label: t.shell.actions, className: "text-right" }] : [])]}>
-          {shown.map((r) => (
-            <Row key={r.id}>
-              <Cell className="md:min-w-48"><div className="flex items-center gap-2.5">{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div></Cell>
-              {columns.map((c) => <Cell key={c.key} label={c.label} className={c.className}>{r.cells?.[c.key]}</Cell>)}
-              {editable && <Cell className="md:w-24">{actions(r)}</Cell>}
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((r) => (
-            <li key={r.id} className="group relative flex flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:shadow-md hover:ring-primary/50">
-              <div className="flex items-start gap-3">
-                {r.href ? <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Link2 aria-hidden className="size-4" /></span> : r.swatch && <span className="flex h-6 items-center">{dot(r)}</span>}
-                <div className="min-w-0 flex-1">{name(r, true)}{r.href && <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 text-muted-foreground" />}{r.subtitle && <p className="text-sm break-words text-muted-foreground">{r.subtitle}</p>}</div>
-                <div className="relative z-10 -mt-1.5 -mr-2 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">{actions(r)}</div>
-              </div>
-              <dl className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">{columns.map((c) => { const v = r.cells?.[c.key]; return v !== undefined && v !== null && v !== "" && <div key={c.key} className="flex gap-2"><dt className="shrink-0 text-muted-foreground">{c.label}:</dt><dd className="relative z-10 min-w-0 break-words">{v}</dd></div>; })}</dl>
-            </li>
-          ))}
-        </ul>
-      )}
-      {open && <RecordDialog key={open === "new" ? "new" : open.id} {...props} defaults={{ ...defaults, ...preset }} row={open === "new" ? undefined : open} onClose={(done) => { setOpen(null); if (done) toast(done); }} />}
+      {!shown.length ? <EmptyState icon={Inbox} title={rows.length ? t.records.noMatch : t.records.empty}>{!rows.length && can.create && addNew(true)}</EmptyState> : now.length > 0 && list(now)}
+      {old.length > 0 && <section className="mt-6">
+        <button type="button" aria-expanded={showOld} onClick={() => setUnfolded(!showOld)} className="mb-3 flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium hover:bg-muted"><ChevronRight aria-hidden className={cn("size-4 transition-transform", showOld && "rotate-90")} />{props.oldLabel} <Badge>{old.length}</Badge></button>
+        {showOld && list(old)}
+      </section>}
+      {open && <RecordDialog key={isRow(open) ? open.id : "new"} {...props} defaults={open !== "new" && "copy" in open ? open.copy : { ...defaults, ...preset }} row={isRow(open) ? open : undefined} onClose={(done) => { setOpen(null); if (done) toast(done); }} />}
       <Confirm open={!!removing} busy={busy} onClose={() => setRemoving(null)} onConfirm={() => removing && remove(removing)} title={`${t.records.remove}: ${removing?.title ?? ""}`} text={`${t.records.confirmRemove} ${t.records.confirmText}`} action={t.records.remove} cancel={t.records.cancel} />
     </div>
   );

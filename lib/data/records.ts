@@ -116,6 +116,25 @@ export async function saveRecord(form: string, id: Id | null, input: unknown): P
   return { ok: true, id: id ?? newId };
 }
 
+/** Lo que se puede cambiar celda por celda en su tabla. */
+const SHEETS: readonly string[] = ["activity", "event", "promo", "genre", "event_type", "theme", "dresscode"];
+/** Cambia un solo dato y deja lo demás como está, aunque otra persona lo haya cambiado hace un momento. */
+export async function saveField(form: string, id: Id, key: string, value: unknown): Promise<SaveResult> {
+  const place = isFormId(form) && SHEETS.includes(form) ? places[form] : undefined;
+  if (!place || !isFormId(form)) throw new Error("Formulario desconocido");
+  const viewer = await gate(form, place.section, "edit");
+  const def = forms[form].find((d) => d.key === key);
+  if (!def) throw new Error("Dato desconocido");
+  const { data, errors } = readForm([def], { [key]: value }, await allowed());
+  if (errors.length) return { ok: false, errors };
+  let changed: Record<string, unknown> | undefined;
+  await update(place.collection, (rows) => rows.map((r) => (r.id === id ? ((changed = { ...r, [key]: data[key] }), changed as Row) : r)));
+  if (!changed) return { ok: false, reason: "gone" };
+  await audit(viewer.user.id, "record_changed", nameOf(changed));
+  if (place.web) refreshWeb();
+  return { ok: true, id };
+}
+
 /** Nombre corto para el registro de cambios. */
 function nameOf(r: Record<string, unknown>): string {
   const n = r.name as string | { values?: Record<string, string>; es?: string } | undefined;

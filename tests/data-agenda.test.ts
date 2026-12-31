@@ -77,6 +77,51 @@ describe("resultados", () => {
   });
 });
 
+describe("tablas editables", () => {
+  let catalogs: typeof import("@/lib/data/catalogs");
+  beforeEach(async () => { catalogs = await import("@/lib/data/catalogs"); });
+  test("dos cambios seguidos en la misma fila se conservan", async () => {
+    const before = (await catalogs.getEvents()).events.find((e) => e.id === "nye")!;
+    await Promise.all([records.saveField("event", "nye", "guestPrice", 300), records.saveField("event", "nye", "startTime", "22:00")]);
+    expect((await catalogs.getEvents()).events.find((e) => e.id === "nye")).toEqual({ ...before, guestPrice: 300, startTime: "22:00" });
+  });
+  test("un dato mal escrito no se guarda", async () => {
+    expect(await records.saveField("event", "nye", "startTime", "25:00")).toEqual({ ok: false, errors: ["startTime"] });
+    expect(await records.saveField("event", "nye", "talentId", "nadie")).toEqual({ ok: false, errors: ["talentId"] });
+    expect(await records.saveField("event", "no-existe", "guestPrice", 1)).toEqual({ ok: false, reason: "gone" });
+    await expect(records.saveField("event", "nye", "id", "otro")).rejects.toThrow("Dato desconocido");
+  });
+  test("pide el mismo permiso que la ficha, y los contactos no entran por aquí", async () => {
+    await expect(records.saveField("contact", "t-marea", "phone", "1")).rejects.toThrow("Formulario desconocido");
+    as("dj");
+    expect(await records.saveField("event", "nye", "guestPrice", 10)).toMatchObject({ ok: true });
+    await expect(records.saveField("activity", "yoga", "guestPrice", 10)).rejects.toThrow("Sin permiso");
+    as("reader");
+    await expect(records.saveField("event", "nye", "guestPrice", 10)).rejects.toThrow("Sin permiso");
+  });
+  test("el talento trae sus fechas, sin teléfono, correo ni banco", async () => {
+    const { talents } = await catalogs.getEvents();
+    expect(talents!.find((t) => t.id === "t-norte")!.dates).toContain("2026-12-31");
+    for (const t of talents!) expect(Object.keys(t).filter((k) => ["phone", "email", "bank", "account", "clabe"].includes(k))).toEqual([]);
+  });
+});
+
+describe("resultados por tipo de evento", () => {
+  test("las noches y sus objetivos se juntan por tipo", async () => {
+    const r = await agenda.getResults({ from: week, to: "2026-12-27" });
+    expect(r.sessions.filter((s) => s.kind === "night").every((s) => s.groupId?.startsWith("ty-"))).toBe(true);
+    expect(r.goal.byCatalogId["ty-party"]).toEqual({ pax: 60, revenue: 6000 });
+    expect(r.goal.byCatalogId.party).toBeUndefined();
+    await agenda.saveGoals("2027-02-01", { byCatalogId: { "ty-party": { guestPax: 10, externalPax: 4 } } });
+    expect((await agenda.getResults({ from: "2027-02-01", to: "2027-02-07" })).goal.byCatalogId["ty-party"]).toEqual({ guestPax: 10, externalPax: 4 });
+  });
+  test("cuenta lo programado aunque falte su resultado", async () => {
+    const r = await agenda.getResults({ from: week, to: "2026-12-27" });
+    expect(r.planned).toBeGreaterThanOrEqual(r.sessions.length);
+    expect(r.calendar.flatMap((d) => d.slots).filter((x) => x.pax !== undefined)).toHaveLength(r.sessions.length);
+  });
+});
+
 describe("contactos", () => {
   const talent = { categoryId: "talent", firstName: "Lucía", lastName: "Nueva", stageName: "DJ Marea" };
   test("quien coordina DJs solo ve talento", async () => {

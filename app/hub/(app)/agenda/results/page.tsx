@@ -15,6 +15,7 @@ import { getResults } from "@/lib/data/agenda";
 import type { ChartType } from "@/lib/data/types";
 import { formatDay, formatMoney, formatNumber, formatShortDay, weekdayShort } from "@/lib/hub/format";
 import { can } from "@/lib/permissions/check";
+import { cn } from "@/lib/utils";
 import { addDays, isDate } from "@/lib/web/booking";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("agenda_results")).title });
@@ -48,12 +49,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
     key: g.key, label, note, parts: measure === "revenue" ? [g.revenue ?? 0] : [g.guestPax, g.externalPax], text: measure === "revenue" ? money(g.revenue ?? 0) : num(g.pax),
     tip: [...(g.revenue !== undefined ? [`${t.revenue}: ${money(g.revenue)}`] : []), `${t.guests}: ${num(g.guestPax)}`, `${t.visitors}: ${num(g.externalPax)}`, `${t.sessions}: ${g.sessions}`],
   });
-  const head = (first: string) => [first, t.sessions, t.guests, t.visitors, ...(showRevenue ? [t.revenue] : [])];
-  const line = (label: string, g: Group) => [label, num(g.sessions), num(g.guestPax), num(g.externalPax), ...(showRevenue ? [money(g.revenue ?? 0)] : [])];
   const legend = measure === "pax" ? [t.guests, t.visitors] : undefined;
-  const chart = (title: string, first: string, rows: { label: string; g: Group; note?: React.ReactNode }[]) => (
-    <section><h2 className="mb-3 text-xl">{title}</h2><Bars legend={legend} rows={rows.map((r) => bar(r.label, r.g, r.note))} /><div className="mt-6"><DataTable caption={title} head={head(first)} rows={rows.map((r) => line(r.label, r.g))} /></div></section>
-  );
   const photo = (s: Session) => s.evidenceUrl && <a href={s.evidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{t.photo}</a>;
   const withPeriod = tab === "overview" || tab === "history" || tab === "talent";
   const weekNav = (
@@ -74,9 +70,9 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
       )}
       {withPeriod && <p className="mb-6 text-muted-foreground">{formatDay(range.from, lang)} – {formatDay(range.to, lang)}</p>}
 
-      {withPeriod && !sessions.length ? <p>{t.empty}</p> : tab === "overview" ? <Overview /> : tab === "history" ? <History /> : tab === "talent" ? <Talent /> : null}
+      {withPeriod && !sessions.length && (tab === "history" || !data.planned) ? <p>{t.empty}</p> : tab === "overview" ? <Overview /> : tab === "history" ? <History /> : tab === "talent" ? <Talent /> : null}
       {tab === "goals" && <>{weekNav}{data.canEdit
-        ? <GoalsForm key={`${week}${!!data.goals.find((g) => g.weekId === weekId(week))}`} startsOn={week} goal={data.goals.find((g) => g.weekId === weekId(week))} previous={data.goals.find((g) => g.weekId === weekId(addDays(week, -7)))} catalog={data.catalog} showRevenue={showRevenue} canDelete={can(viewer, "agenda_results", "delete")} lang={lang} t={all} />
+        ? <GoalsForm key={`${week}${!!data.goals.find((g) => g.weekId === weekId(week))}`} startsOn={week} goal={data.goals.find((g) => g.weekId === weekId(week))} previous={data.goals.find((g) => g.weekId === weekId(addDays(week, -7)))} catalog={data.catalog} planned={data.plannedIn[weekId(week)] ?? []} showRevenue={showRevenue} canDelete={can(viewer, "agenda_results", "delete")} lang={lang} t={all} />
         : <GoalsRead />}</>}
       {tab === "volunteers" && <>
         <p className="mb-4 text-muted-foreground">{t.volunteersIntro}</p>
@@ -90,41 +86,50 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
     const s = summarize(sessions), days = byWeekday(sessions);
     const weekView = period === "this_week" || period === "last_week";
     const row = (label: string, g: Group, note?: string) => ({ key: g.key, label, values: measure === "revenue" ? [g.revenue ?? 0] : [g.guestPax, g.externalPax], note });
-    const goalNote = (g: Group) => { const target = goal.byCatalogId[g.key]?.[measure]; return target ? `${Math.round((100 * (measure === "revenue" ? (g.revenue ?? 0) : g.pax)) / target)}% ${t.ofGoal}` : undefined; };
+    const goalNote = (g: Group) => { const by = goal.byCatalogId[g.key], target = measure === "revenue" ? by?.revenue : (by?.pax ?? ((by?.guestPax ?? 0) + (by?.externalPax ?? 0) || undefined)); return target ? `${Math.round((100 * (measure === "revenue" ? (g.revenue ?? 0) : g.pax)) / target)}% ${t.ofGoal}` : undefined; };
     const module = (id: string, title: string, rows: ReturnType<typeof row>[], more: { type: ChartType; h?: number }): BoardModule => ({ id, title, nature: "parts", unit: measure === "revenue" ? "money" : "number", rows, series: legend, w: 6, h: 6, ...more });
-    const modules: BoardModule[] = [
+    const has = sessions.length > 0;
+    const modules: BoardModule[] = [...(has ? [
       module("activity", t.byActivity, byCatalog(sessions).map((g) => row(g.name![lang], g, goalNote(g))), { type: "bar", h: 8 }),
       module("week", t.byWeek, byWeek(data.trend).map((g) => row(formatShortDay(g.key, lang), g)), { type: "column", h: 8 }),
       module("weekday", t.byWeekday, days.map((g) => row(weekdayShort(Number(g.key), lang), g)), { type: "column" }),
+      module("top", t.topShare, byCatalog(sessions).slice(0, 6).map((g) => row(g.name![lang], g)), { type: measure === "revenue" ? "pie" : "stacked" }),
+      ] : []),
       ...(weekView ? [{ id: "calendar", title: t.calendar, w: 6, h: 6, node: <ol className="divide-y border-y">
         {data.calendar.map(({ date, slots }) => <li key={date} className="grid grid-cols-[6rem_1fr] gap-3 py-2.5"><span className="text-sm text-muted-foreground">{formatShortDay(date, lang)}</span>
-          <ul className="flex flex-wrap gap-2">{slots.flatMap((id) => sessions.find((x) => x.slotId === id) ?? []).map((x) => <li key={x.slotId} className="rounded-md bg-secondary px-2 py-1 text-sm">{x.name[lang]} <strong className="tabular-nums">{num(x.guestPax + x.externalPax)}</strong></li>)}</ul></li>)}</ol> }] : []),
+          <ul className="flex flex-wrap gap-2">{slots.map((x) => <li key={x.id} title={x.pax === undefined ? t.missing : undefined} style={{ borderLeftColor: `var(--color-${x.color ?? "primary"})` }} className={cn("rounded-md border-l-4 px-2 py-1 text-sm", x.pax === undefined ? "bg-muted text-muted-foreground" : "bg-secondary")}>{x.name[lang]} {x.pax === undefined ? <span className="sr-only">({t.missing})</span> : <strong className="tabular-nums">{num(x.pax)}</strong>}</li>)}</ul></li>)}</ol> }] : []),
     ];
     return (
       <div className="flex flex-col gap-10">
         <Stats items={[
           ...(showRevenue ? [{ label: t.revenue, value: money(s.revenue ?? 0), note: progress(s.revenue ?? 0, goal.revenue) }] : []),
           { label: t.pax, value: num(s.pax), note: progress(s.pax, goal.pax) }, { label: t.guests, value: num(s.guestPax), note: progress(s.guestPax, goal.guestPax) }, { label: t.visitors, value: num(s.externalPax), note: progress(s.externalPax, goal.externalPax) },
-          { label: t.sessions, value: num(s.sessions) }, { label: t.photos, value: `${s.photos}%` }, { label: t.top, value: s.top?.[lang] ?? "" },
+          { label: t.sessions, value: num(s.sessions), note: `${t.ofPlanned} ${num(data.planned)}` }, { label: t.photos, value: `${s.photos}%`, note: `${t.ofSessions} ${num(sessions.filter((x) => x.evidenceUrl).length)}` }, { label: t.top, value: s.top?.[lang] ?? "" },
         ]} />
         {goal.pax !== undefined || goal.revenue !== undefined ? <p className="-mt-5 text-sm text-muted-foreground">{t.proportional}</p> : null}
         {showRevenue && <nav aria-label={t.measure} className="-mb-4 flex items-center gap-1"><span className="mr-2 text-sm text-muted-foreground">{t.measure}</span>{(["revenue", "pax"] as const).map((m) => <Button key={m} asChild variant={m === measure ? "default" : "outline"}><Link href={href({ m })} aria-current={m === measure ? "true" : undefined} scroll={false}>{t[m]}</Link></Button>)}</nav>}
+        {!has && <p>{t.empty}</p>}
         <Board key={measure} id="agenda_results" modules={modules} saved={viewer.preference.boards?.agenda_results} lang={lang} t={all} />
       </div>
     );
   }
   function History() {
-    const rows = q.a ? sessions.filter((s) => s.catalogId === q.a) : sessions;
+    const rows = q.a ? sessions.filter((s) => (s.groupId ?? s.catalogId) === q.a) : sessions;
     return <>
       <form action="/agenda/results" className="mb-5 flex flex-wrap items-end gap-2">{Object.entries({ ...q, tab: "history" }).filter(([k]) => k !== "a").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <label className="text-sm">{t.activity}<select name="a" defaultValue={q.a ?? ""} className={`mt-1 ${fieldClass}`}><option value="">{t.all}</option>{byCatalog(sessions).map((g) => <option key={g.key} value={g.key}>{g.name![lang]}</option>)}</select></label><Button variant="outline">{t.filter}</Button></form>
-      <DataTable caption={t.tabs.history} head={[t.activity, t.date, t.talent, t.guests, t.visitors, ...(showRevenue ? [t.revenue] : []), t.photo, t.notes]}
-        rows={rows.map((s) => [s.name[lang], <span key="d" className="whitespace-nowrap">{formatShortDay(s.date, lang)}, {s.startTime}</span>, s.talent ?? "", num(s.guestPax), num(s.externalPax), ...(showRevenue ? [money(s.revenue ?? 0)] : []), photo(s), s.notes ?? ""])} />
+      <DataTable caption={t.tabs.history} head={[t.activity, t.date, t.week, t.talent, t.total, t.guests, t.visitors, ...(showRevenue ? [t.revenue] : []), t.photo, t.notes]}
+        rows={rows.map((s) => [s.name[lang], <span key="d" className="whitespace-nowrap">{formatShortDay(s.date, lang)}, {s.startTime}</span>, <span key="w" className="whitespace-nowrap">{formatShortDay(weekStart(s.date), lang)}</span>, s.talent ?? "", num(s.guestPax + s.externalPax), num(s.guestPax), num(s.externalPax), ...(showRevenue ? [money(s.revenue ?? 0)] : []), photo(s), s.notes ?? ""])} />
     </>;
   }
   function Talent() {
-    const rows = byTalent(sessions);
-    return rows.length ? <div className="max-w-2xl">{chart(t.tabs.talent, t.talent, rows.map((g) => ({ label: g.name![lang], g })))}</div> : <p>{t.noTalent}</p>;
+    const rows = byTalent(sessions), people = [...Map.groupBy(data.assigned, (x) => x.talentId)].sort(([, a], [, b]) => b.length - a.length || a[0].talent.localeCompare(b[0].talent));
+    if (!people.length) return <p>{t.noTalent}</p>;
+    return <div className="flex flex-col gap-10">
+      <DataTable caption={t.tabs.talent} head={[t.talent, t.assigned, t.recorded, t.guests, t.visitors, ...(showRevenue ? [t.revenue] : []), t.whatTheyDid]}
+        rows={people.map(([id, list]) => { const g = rows.find((x) => x.key === id); return [list[0].talent, num(list.length), num(g?.sessions ?? 0), num(g?.guestPax ?? 0), num(g?.externalPax ?? 0), ...(showRevenue ? [money(g?.revenue ?? 0)] : []), <ul key="l" className="min-w-56">{list.map((x) => <li key={x.slotId}><span className="text-muted-foreground">{formatShortDay(x.date, lang)}, {x.startTime}</span> {x.name[lang]}</li>)}</ul>]; })} />
+      {rows.length > 0 && <div className="max-w-2xl"><Bars legend={legend} rows={rows.map((g) => bar(g.name![lang], g))} /></div>}
+    </div>;
   }
   function GoalsRead() {
     const g = data.goals.find((x) => x.weekId === weekId(week));

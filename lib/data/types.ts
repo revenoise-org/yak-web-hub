@@ -56,7 +56,7 @@ export interface Activity { id: Id; name: Localized; description: Localized; sta
 export interface NightEvent { id: Id; date?: string; typeId: Id; name: string; genreId?: Id; talentId?: Id; warmUpId?: Id; themeId?: Id; dresscodeId?: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; description: Localized; mediaUrl?: string; webItemId?: string; internalNotes?: string }
 export interface CatalogItem { id: Id; kind: "genre" | "event_type" | "theme" | "dresscode"; name: string; description?: Localized; internalNotes?: string }
 export interface BarPromo { id: Id; name: Localized; description: Localized; price: number; startTime: string; endTime: string; days: number[]; validFrom?: string; validTo?: string; internalTerms?: string; active: boolean }
-export interface WeekGoal { weekId: Id; revenue?: number; pax?: number; guestPax?: number; externalPax?: number; minVolunteers?: number; byCatalogId: Record<Id, { revenue?: number; pax?: number }> }
+export interface WeekGoal { weekId: Id; revenue?: number; pax?: number; guestPax?: number; externalPax?: number; minVolunteers?: number; /** Por actividad o tipo de evento. */ byCatalogId: Record<Id, { revenue?: number; pax?: number; guestPax?: number; externalPax?: number }> }
 export interface VolunteerCount { weekId: Id; actual: number }
 
 // Web
