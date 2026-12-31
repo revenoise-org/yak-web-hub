@@ -12,10 +12,12 @@ const folder = (id: string, name: string) => ({ id, name, mimeType: "application
 const file = (id: string, name: string) => ({ id, name, mimeType: "image/*", modifiedTime: "2027-01-01T00:00:00Z" });
 const tree: Record<string, object[]> = {
   [ROOT]: [folder("v1", "01_Marca_2026-12"), folder("v10", "10_Marca_2027-05"), folder("v2", "02_Marca_2027-01"), folder("x", "99 Borradores")],
-  v10: [folder("svg", "SVG"), folder("png", "PNG"), folder("pdf", "PDF_imprenta"), folder("src", "Fuente")],
+  v10: [folder("svg", "SVG"), folder("png", "PNG"), folder("pdf", "PDF_imprenta"), folder("sub", "Submarcas"), folder("font", "Tipografia"), folder("src", "Fuente")],
   svg: [file("nuevo", "yak_isotipo_noche.svg"), file("viejo", "yak_isotipo_noche.svg"), file("otro", "yak_mascota_blanco.svg"), file("nota", "leeme.txt")],
   png: [file("p1", "yak_isotipo_noche.png")],
   pdf: [file("d1", "yak_isotipo_noche_cmyk.pdf")],
+  sub: [file("s1", "yak_submarca_bar_icono.svg"), file("s2", "yak_submarca_bar_logo_noche.png"), file("s3", "yak_submarca_spa_icono.png"), file("s4", "yak_submarca_spa_borrador.svg"), file("s5", "yak_submarca_vacia_logo_noche.svg")],
+  font: [file("f0", "DMSans-Italic.ttf"), file("f3", "DMSans.ttf"), file("f1", "Outfit-VariableFont_wght.ttf"), file("f2", "OFL.txt")],
   src: [file("secreto", "original.svg")],
 };
 const calls: { url: string; key: string | null }[] = [];
@@ -41,6 +43,13 @@ test("lee la versión con el número más alto y junta los formatos", async () =
   expect(official.logos[0].files.map((f) => f.format)).toEqual(["SVG", "PNG", "PDF"]);
   expect(official.logos[1]).toMatchObject({ name: ["Mascota blanco", "Mascota blanco"], on: "bg-noche" });
 });
+test("sub-marcas y tipografías salen de sus carpetas, sin mezclarse con los logos", async () => {
+  const { official } = await (await docs()).getBranding();
+  expect(official.areas.map((a) => [a.name, a.variants.map((v) => v.id)])).toEqual([["yak bar", ["logo_noche", "icono"]], ["yak spa", ["icono"]]]);
+  expect(official.fonts.map((f) => f.name)).toEqual(["DMSans.ttf", "Outfit-VariableFont_wght.ttf", "DMSans-Italic.ttf"]);
+  expect(official.logos.some((l) => l.file.includes("submarca"))).toBe(false);
+  expect(official.areasFrom).toBe("drive");
+});
 test("la llave viaja en el encabezado y nunca en la dirección", async () => {
   await (await docs()).getBranding();
   expect(calls.length).toBeGreaterThan(0);
@@ -64,6 +73,7 @@ test("si Drive falla o no está conectado, quedan los logos del Hub", async () =
   const failed = (await getBranding()).official;
   expect(failed.from).toBe("failed");
   expect(failed.logos).toHaveLength(11);
+  expect(failed.areas).toHaveLength(8);
   vi.stubEnv("YAK_DRIVE_API_KEY", "");
   calls.length = 0;
   expect((await getBranding()).official.from).toBe("hub");

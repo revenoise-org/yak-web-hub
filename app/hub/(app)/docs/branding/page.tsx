@@ -22,6 +22,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
   const t = all.branding, { logos, official, can } = await getBranding();
   const wanted = (await searchParams).s, tab = BRAND_TABS.find((x) => x === wanted) ?? "story";
   const intro = brandIntro[tab], cover = covers[tab];
+  const fontsOf = (name: string) => official.fonts.filter((f) => f.name.toLowerCase().replace(/[^a-z]/g, "").startsWith(name.toLowerCase().replace(" ", "")));
   const download = (href: string, name: string, file: string, format?: string) => <Button key={href} asChild variant="outline" size="sm"><a href={href} download={file} aria-label={`${t.download}: ${name}${format ? `, ${format}` : ""}`}><Download aria-hidden />{format ?? t.download}</a></Button>;
 
   return (
@@ -48,8 +49,16 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
         {tab === "type" && (
           <section className="grid gap-3 lg:grid-cols-2">
             {([["Outfit", "font-heading font-extrabold", t.headingUse], ["DM Sans", "font-sans", t.bodyUse]] as const).map(([name, font, use]) => (
-              <Card key={name} className="p-6"><h2 className="text-lg">{name}</h2><p className="text-sm text-muted-foreground">{use}</p><p className={cn("mt-5 text-5xl leading-tight", font)}>{t.sample}</p><p className={cn("mt-4 text-lg break-all", font)}>ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789</p></Card>))}
+              <Card key={name} className="p-6"><h2 className="text-lg">{name}</h2><p className="text-sm text-muted-foreground">{use}</p><p className={cn("mt-5 text-5xl leading-tight", font)}>{t.sample}</p><p className={cn("mt-4 text-lg break-all", font)}>ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789</p>
+                <div className="mt-5 flex flex-wrap gap-2">{fontsOf(name).length ? fontsOf(name).map((f) => download(f.href, name, f.name, /italic/i.test(f.name) ? t.italic : t.download)) : <Button asChild variant="outline" size="sm"><a href={`https://fonts.google.com/specimen/${name.replace(" ", "+")}`} target="_blank" rel="noopener noreferrer">{t.googleFonts}<ExternalLink aria-hidden /></a></Button>}</div></Card>))}
           </section>
+        )}
+        {tab === "areas" && (
+          <section><SectionHead title={t.tabs.areas} note={`${t.areaFormats} ${t.source[official.areasFrom]}`} />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{official.areas.map((x) => (
+              <li key={x.id}><Card className="h-full overflow-hidden"><img src={x.preview} alt="" className="aspect-[4/3] w-full object-cover" />
+                <div className="p-4"><h3 className="text-base">{x.name}</h3>{x.use && <p className="text-sm text-muted-foreground">{say(x.use, lang)}</p>}
+                  <ul className="mt-3 flex flex-col gap-2">{x.variants.map((v) => <li key={v.id} className="flex items-center justify-between gap-2"><span className="text-sm">{t.variants[v.id]}</span><span className="flex gap-1.5">{v.files.map((f) => download(f.href, `${x.name}, ${t.variants[v.id]}`, f.name, f.format))}</span></li>)}</ul></div></Card></li>))}</ul></section>
         )}
         {tab === "logo" && <>
           <section><SectionHead title={t.official} note={`${t.formats} ${t.source[official.from]}`} />

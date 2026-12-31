@@ -1,9 +1,10 @@
-import { brandLogos } from "./brandbook";
+import { brandLogos, subBrands } from "./brandbook";
 
+type Href = (name: string) => string;
 export interface OfficialLogo { file: string; name: readonly [string, string]; use?: readonly [string, string]; on: string; preview: string; files: { format: string; name: string; href: string }[] }
 
 /** Un logo por nombre, con sus formatos. Los que conoce Branding van primero y con su explicación. */
-export function groupLogos(names: string[], href: (name: string) => string): OfficialLogo[] {
+export function groupLogos(names: string[], href: Href): OfficialLogo[] {
   const groups = new Map<string, Record<string, string>>();
   for (const name of names) {
     const parts = /^(.+?)(?:_cmyk)?\.(svg|png|pdf)$/i.exec(name);
@@ -20,3 +21,27 @@ export function groupLogos(names: string[], href: (name: string) => string): Off
 }
 /** Los que vienen con el Hub, por si Drive no está conectado o no responde. */
 export const builtInLogos = () => groupLogos(brandLogos.flatMap((x) => [`${x.file}.svg`, `${x.file}.png`, ...(x.print ? [`${x.file}_cmyk.pdf`] : [])]), (name) => `/brand/${name}`);
+
+const VARIANTS = ["logo_noche", "logo_blanco", "icono", "linea_noche", "linea_blanco"] as const;
+export type Variant = (typeof VARIANTS)[number];
+export interface SubBrand { id: string; name: string; use?: readonly [string, string]; preview: string; variants: { id: Variant; files: { format: string; name: string; href: string }[] }[] }
+/** Una sub-marca por área, desde `yak_submarca_<área>_<versión>`. Una nueva aparece sola; sin ícono no se muestra. */
+export function groupSubBrands(names: string[], href: Href): SubBrand[] {
+  const groups = new Map<string, Map<Variant, Record<string, string>>>();
+  for (const name of names) {
+    const parts = /^yak_submarca_([^_]+)_(.+)\.(svg|png)$/i.exec(name), variant = VARIANTS.find((v) => v === parts?.[2].toLowerCase());
+    if (!parts || !variant) continue;
+    const id = parts[1].toLowerCase(), group = groups.get(id) ?? new Map<Variant, Record<string, string>>();
+    groups.set(id, group.set(variant, { ...group.get(variant), [parts[3].toUpperCase()]: name }));
+  }
+  const place = (id: string) => { const i = subBrands.findIndex((x) => x.id === id); return i < 0 ? subBrands.length : i; };
+  return [...groups].sort(([a], [b]) => place(a) - place(b) || a.localeCompare(b)).flatMap(([id, g]) => {
+    const icon = g.get("icono");
+    if (!icon) return [];
+    return [{
+      id, name: `yak ${id}`, use: subBrands.find((x) => x.id === id)?.use, preview: href(icon.SVG ?? icon.PNG),
+      variants: VARIANTS.flatMap((v) => { const f = g.get(v); return f ? [{ id: v, files: ["SVG", "PNG"].flatMap((format) => (f[format] ? [{ format, name: f[format], href: href(f[format]) }] : [])) }] : []; }),
+    }];
+  });
+}
+export const builtInSubBrands = () => groupSubBrands(subBrands.flatMap((x) => VARIANTS.map((v) => `yak_submarca_${x.id}_${v}.svg`)), (name) => `/brand/submarcas/${name}`);

@@ -7,7 +7,7 @@ import type { HubLang } from "@/lib/data/types";
 export type Text = readonly [es: string, en: string];
 export interface BrandCard { title: Text; note?: Text; items?: readonly Text[]; /** Así sí o así no. */ tone?: "yes" | "no" }
 export interface BrandSection { title: Text; note?: Text; cards: readonly BrandCard[] }
-export const BRAND_TABS = ["story", "hospitality", "logo", "color", "type", "photo", "borders", "digital", "social", "print", "checklist"] as const;
+export const BRAND_TABS = ["story", "hospitality", "logo", "areas", "color", "type", "photo", "borders", "digital", "social", "print", "checklist"] as const;
 export type BrandTab = (typeof BRAND_TABS)[number];
 export const say = (text: Text, lang: HubLang) => text[lang === "es" ? 0 : 1];
 
@@ -38,10 +38,17 @@ export const brandLogos = [
   { file: "yak_logo-completo_negro", name: ["Logo completo negro", "Full black logo"], on: "bg-espuma", print: true, use: ["Solo tickets y sellos, si la máquina no permite otro color", "Only receipts and stamps, if the machine allows no other color"] },
 ] as const satisfies readonly { file: string; name: Text; on: string; print: boolean; use: Text }[];
 
+/** Áreas de la casa. Sus archivos: `yak_submarca_<id>_…` en Drive y en `public/brand/submarcas`. */
+export const subBrands = [
+  { id: "rooms", use: ["Habitaciones", "Rooms"] }, { id: "bar", use: ["Mojitos y juegos", "Mojitos and games"] }, { id: "dock", use: ["Muelle y laguna", "Dock and lagoon"] }, { id: "kitchen", use: ["Restaurante", "Restaurant"] },
+  { id: "nights", use: ["Wednesday Night", "Wednesday Night"] }, { id: "days", use: ["Actividades diarias", "Daily activities"] }, { id: "sunset", use: ["Sunset Sessions", "Sunset Sessions"] }, { id: "tours", use: ["Tours y paseos", "Tours and outings"] },
+] as const satisfies readonly { id: string; use: Text }[];
+
 export const brandIntro: Record<BrandTab, { title: Text; text: Text }> = {
   story: { title: ["Aquí no se venden camas. Se viven historias.", "We don't sell beds here. We live stories."], text: ["Un hostal social a la orilla de la Laguna de Bacalar. Llegas solo y te vas en comunidad.", "A social hostel on the shore of the Bacalar lagoon. You arrive alone and leave as part of a community."] },
   hospitality: { title: ["Que se sientan esperados", "Make them feel expected"], text: ["Dar una cama es servicio. Hacer que alguien se sienta esperado es hospitalidad.", "Giving someone a bed is service. Making them feel expected is hospitality."] },
   logo: { title: ["El isotipo va primero", "The symbol comes first"], text: ["Los cuernos del yak, pintados con pincel. Si hay duda, usa el isotipo.", "The yak's horns, painted with a brush. When in doubt, use the symbol."] },
+  areas: { title: ["Una casa, muchas experiencias", "One house, many experiences"], text: ["Cada área lleva su nombre, su ícono y su color. Siempre la misma familia.", "Each area has its own name, icon and color. Always the same family."] },
   color: { title: ["La laguna de día y de noche", "The lagoon by day and by night"], text: ["Laguna es el color principal. Noche va en textos, botones y fondos oscuros. No usamos negro. Arena y Atardecer aparecen poco, solo para dar un toque.", "Lagoon is the main color. Night goes on text, buttons and dark backgrounds. We don't use black. Sand and Sunset appear rarely, just as a touch."] },
   type: { title: ["Simple y elegante", "Simple and elegant"], text: ["Dos fuentes limpias. El toque a mano ya lo pone el logo.", "Two clean typefaces. The logo already brings the handmade touch."] },
   photo: { title: ["La gente es el logo", "People are the logo"], text: ["Personas reales, momentos reales. El lugar es el escenario.", "Real people, real moments. The place is the stage."] },
@@ -114,7 +121,13 @@ export const brandbook: Record<BrandTab, readonly BrandSection[]> = {
       c(["Logo completo, uso ocasional", "Full logo, occasional use"], [["Letrero de la entrada", "Entrance sign"], ["Documentos y papelería", "Documents and stationery"], ["Alianzas, junto a otras marcas", "Partnerships, next to other brands"], ["Piezas para quien aún no conoce The Yak", "Pieces for people who don't know The Yak yet"]]),
       c(["Espacio y tamaño", "Space and size"], [["Deja libre alrededor una cuarta parte de su altura", "Leave a quarter of its height clear all around"], ["Isotipo: mínimo 24 px", "Symbol: at least 24 px"], ["Logo completo: mínimo 120 px en pantalla y 30 mm impreso", "Full logo: at least 120 px on screen and 30 mm in print"]]),
       c(["Lo que no hacemos", "What we don't do"], [["Estirar, deformar, rotar o voltear", "Stretch, distort, rotate or flip"], ["Usar colores fuera de la paleta", "Use colors outside the palette"], ["Poner sombras o efectos", "Add shadows or effects"], ["Usarlo sobre fondos que impidan leerlo", "Use it on backgrounds that make it hard to read"], ["Reescribir el nombre con otra letra", "Rewrite the name in another typeface"]], no),
-      c(["Sub-marcas", "Sub-brands"], undefined, { note: ["Cada área es “yak + algo”, siempre en minúsculas, con un ícono de línea en círculo y un color de la paleta.", "Each area is “yak + something”, always lowercase, with a line icon in a circle and one palette color."] }),
+    ] },
+  ],
+  areas: [
+    { title: ["Cómo se arman", "How they're built"], cards: [
+      c(["El nombre", "The name"], [["“yak + algo”, siempre en minúsculas: yak bar", "“yak + something”, always lowercase: yak bar"], ["El isotipo va a la izquierda y el nombre en Outfit 700", "The symbol goes on the left and the name in Outfit 700"]]),
+      c(["El ícono", "The icon"], [["Dibujo de línea, dentro de un círculo", "Line drawing inside a circle"], ["Un color de la paleta por área", "One palette color per area"]]),
+      c(["Cuál usar", "Which one to use"], [["Con nombre: menús, letreros y flyers del área", "With name: the area's menus, signs and flyers"], ["Ícono: portadas de historias destacadas", "Icon: story highlight covers"], ["Solo línea: junto a un texto que ya dice el nombre", "Line only: next to text that already says the name"]]),
     ] },
   ],
   color: [
