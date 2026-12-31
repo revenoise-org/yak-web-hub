@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { as, freshData } from "./setup";
+import { mocks } from "./mocks";
+
+vi.mock("next/headers", () => mocks.headers);
+vi.mock("next/cache", () => mocks.cache);
+vi.mock("next/navigation", () => mocks.navigation);
+vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (f: unknown) => f }));
+
+const ROOT = "carpeta-inventada-01", KEY = "llave-inventada-123456";
+const folder = (id: string, name: string) => ({ id, name, mimeType: "application/vnd.google-apps.folder", modifiedTime: "2027-01-01T00:00:00Z" });
+const file = (id: string, name: string) => ({ id, name, mimeType: "image/*", modifiedTime: "2027-01-01T00:00:00Z" });
+const tree: Record<string, object[]> = {
+  [ROOT]: [folder("v1", "01_Marca_2026-12"), folder("v10", "10_Marca_2027-05"), folder("v2", "02_Marca_2027-01"), folder("x", "99 Borradores")],
+  v10: [folder("svg", "SVG"), folder("png", "PNG"), folder("pdf", "PDF_imprenta"), folder("src", "Fuente")],
+  svg: [file("nuevo", "yak_isotipo_noche.svg"), file("viejo", "yak_isotipo_noche.svg"), file("otro", "yak_mascota_blanco.svg"), file("nota", "leeme.txt")],
+  png: [file("p1", "yak_isotipo_noche.png")],
+  pdf: [file("d1", "yak_isotipo_noche_cmyk.pdf")],
+  src: [file("secreto", "original.svg")],
+};
+const calls: { url: string; key: string | null }[] = [];
+let down = false;
+beforeEach(() => {
+  freshData(); calls.length = 0; down = false;
+  vi.stubEnv("YAK_DRIVE_API_KEY", KEY); vi.stubEnv("YAK_DRIVE_FOLDER_ID", `https://drive.google.com/drive/folders/${ROOT}?usp=sharing`);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+    calls.push({ url: input, key: new Headers(init?.headers).get("x-goog-api-key") });
+    if (down) return new Response("no", { status: 403 });
+    const url = new URL(input), id = /^'(.+?)' in parents/.exec(url.searchParams.get("q") ?? "")?.[1];
+    return id ? Response.json({ files: tree[id] ?? [] }) : new Response(`contenido de ${url.pathname.split("/").pop()}`);
+  });
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+const docs = () => import("@/lib/data/docs");
+
+test("lee la versión con el número más alto y junta los formatos", async () => {
+  const { official } = await (await docs()).getBranding();
+  expect(official.from).toBe("drive");
+  expect(official.logos.map((l) => l.file)).toEqual(["yak_isotipo_noche", "yak_mascota_blanco"]);
+  expect(official.logos[0].files.map((f) => f.format)).toEqual(["SVG", "PNG", "PDF"]);
+  expect(official.logos[1]).toMatchObject({ name: ["Mascota blanco", "Mascota blanco"], on: "bg-noche" });
+});
+test("la llave viaja en el encabezado y nunca en la dirección", async () => {
+  await (await docs()).getBranding();
+  expect(calls.length).toBeGreaterThan(0);
+  for (const c of calls) { expect(c.key).toBe(KEY); expect(c.url).not.toContain(KEY); }
+});
+test("descarga por nombre el más reciente, y solo lo que está en la carpeta oficial", async () => {
+  const { getOfficialFile } = await docs();
+  expect(await new Response(await getOfficialFile("yak_isotipo_noche.svg")).text()).toBe("contenido de nuevo");
+  for (const name of ["original.svg", "secreto", "../secreto", "leeme.txt"]) expect(await getOfficialFile(name)).toBeNull();
+});
+test("sin permiso de Branding no se descarga ni se consulta Drive", async () => {
+  const { store } = await import("@/lib/data/store"), { getOfficialFile } = await docs();
+  await store.update("levels", (rows) => rows.map((l) => (l.id === "volunteer" ? { ...l, sections: { ...l.sections, branding: { actions: [] } } } : l)));
+  as("volunteer");
+  expect(await getOfficialFile("yak_isotipo_noche.svg")).toBeNull();
+  expect(calls).toEqual([]);
+});
+test("si Drive falla o no está conectado, quedan los logos del Hub", async () => {
+  const { getBranding } = await docs();
+  down = true;
+  const failed = (await getBranding()).official;
+  expect(failed.from).toBe("failed");
+  expect(failed.logos).toHaveLength(11);
+  vi.stubEnv("YAK_DRIVE_API_KEY", "");
+  calls.length = 0;
+  expect((await getBranding()).official.from).toBe("hub");
+  expect(calls).toEqual([]);
+});
+test("Monitoreo distingue conectada, con error y sin conectar", async () => {
+  const m = await import("@/lib/data/monitoring");
+  const state = async () => { await m.checkConnection("google_drive"); return (await m.getMonitoring()).integrations.find((i) => i.provider === "google_drive")!.state; };
+  expect(await state()).toBe("ok");
+  down = true;
+  expect(await state()).toBe("error");
+  vi.stubEnv("YAK_DRIVE_API_KEY", "");
+  expect(await state()).toBe("sample");
+});

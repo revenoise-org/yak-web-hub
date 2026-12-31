@@ -5,6 +5,8 @@ import { readAttachmentFile, saveAttachments } from "./attachments";
 import { removeStored } from "./files";
 import { getAttachment } from "./hub-web";
 import { calendar, isSample } from "@/lib/integrations";
+import { brandFiles, openBrandFile } from "@/lib/integrations/drive";
+import { builtInLogos, groupLogos, type OfficialLogo } from "@/lib/hub/brand-files";
 import { audit } from "./audit";
 import { authorize, requireViewer } from "./index";
 import { addableLists, getChoices } from "./records";
@@ -15,7 +17,28 @@ import type { Attachment, Id } from "./types";
 /** Branding, links y minutas. Links y minutas se guardan con lib/data/records.ts. */
 export async function getBranding() {
   const viewer = await authorize("branding", "view");
-  return { logos: await store.read("brandFiles"), can: { create: can(viewer, "branding", "create"), delete: can(viewer, "branding", "delete") } };
+  const [logos, official] = await Promise.all([store.read("brandFiles"), officialLogos()]);
+  return { logos, official, can: { create: can(viewer, "branding", "create"), delete: can(viewer, "branding", "delete") } };
+}
+
+/** De Drive si está conectado; si no, o si falla, los que vienen con el Hub. */
+async function officialLogos(): Promise<{ from: "drive" | "hub" | "failed"; logos: OfficialLogo[] }> {
+  try {
+    const files = await brandFiles();
+    const logos = files && groupLogos(files.map((f) => f.name), (name) => `/files/brand/${encodeURIComponent(name)}`);
+    if (logos?.length) return { from: "drive", logos };
+    return { from: files ? "failed" : "hub", logos: builtInLogos() };
+  } catch (e) {
+    console.error("No se pudo leer la carpeta de marca", e instanceof Error ? e.name : "");
+    return { from: "failed", logos: builtInLogos() };
+  }
+}
+/** Se busca por nombre dentro de la carpeta oficial: nunca abre otro archivo de Drive. */
+export async function getOfficialFile(name: string) {
+  const viewer = await requireViewer();
+  if (!can(viewer, "branding", "view")) return null;
+  const file = (await brandFiles())?.find((f) => f.name === name);
+  return file ? openBrandFile(file.id) : null;
 }
 
 /** `false`: no es PNG, JPG, WebP o PDF, o pesa más de 8 MB. */
