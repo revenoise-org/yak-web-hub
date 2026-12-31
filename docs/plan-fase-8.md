@@ -1,6 +1,6 @@
 # Plan de la fase 8 · Base de datos y acceso real
 
-**Estado al 2026-12-31: 8A cerrada. 8B aprobada y en curso: el código de la conexión, el almacén y la entrada por invitación (adelanto de la 8C) está listo y probado en esta computadora. Falta crear las tablas en Supabase. No se ha creado nada en internet desde este plan.** Cada etapa espera el "sí" de Mario, y antes de crear una cuenta, proyecto o cobro se pide aparte.
+**Estado al 2026-12-31: 8A cerrada. 8B aprobada y en curso: el código de la conexión, el almacén y la entrada por invitación (adelanto de la 8C) está listo y probado en esta computadora. Las tablas, reglas, almacén y contenido inicial ya están en Supabase (`yak-web-hub`), idénticos a los probados aquí. Invitados como Super admin hasta el 2027-01-07: tellez@ y adrian@. Falta que entren y comprobar que un cambio del Hub se ve en la web. Vercel todavía no usa la base.** Cada etapa espera el "sí" de Mario, y antes de crear una cuenta, proyecto o cobro se pide aparte.
 
 ## Qué se logra
 

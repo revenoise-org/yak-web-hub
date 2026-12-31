@@ -1,6 +1,6 @@
 # Tablas y permisos de la base
 
-**Estado: preparado y probado en esta computadora, y revisado por Mario el 2026-12-31 (cierra la 8A). Todavía no existe en Supabase.**
+**Estado: preparado y probado en esta computadora, y revisado por Mario el 2026-12-31 (cierra la 8A). Creado en Supabase el mismo día.**
 
 Hoy el Hub revisa los permisos antes de mostrar o guardar algo. Con la base habrá un segundo candado: la propia base vuelve a revisarlos. Aunque alguien se salte las pantallas, solo recibe lo que su nivel permite.
 
