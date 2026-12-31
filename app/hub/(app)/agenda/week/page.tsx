@@ -6,7 +6,7 @@ import { WeekBoard } from "@/components/hub/agenda/week-board";
 import { openPage } from "@/components/hub/open-page";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
-import { cancunNow, weekStart } from "@/lib/agenda/week";
+import { houseNow, weekStart } from "@/lib/agenda/week";
 import { getWeek } from "@/lib/data/agenda";
 import { formatDay, formatShortDay } from "@/lib/hub/format";
 import { addDays, isDate } from "@/lib/web/booking";
@@ -16,7 +16,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function WeekPage({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
   const { denied, t: all, lang } = await openPage("agenda_week");
   if (denied) return denied;
-  const t = all.agenda, { w } = await searchParams, today = cancunNow().date;
+  const t = all.agenda, { w } = await searchParams, today = houseNow().date;
   const startsOn = weekStart(typeof w === "string" && isDate(w) ? w : today);
   const week = await getWeek(startsOn);
   const live = week.active === startsOn;

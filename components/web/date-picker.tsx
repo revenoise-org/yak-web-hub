@@ -22,11 +22,11 @@ export function DatePicker({ name, label, value, min, range, open, onOpenChange,
       <Popover.Root open={open} onOpenChange={onOpenChange}>
         <span aria-hidden className="mb-0.5 block">{label}</span>
         <Popover.Trigger type="button" aria-label={`${label}: ${value ? format(lang, value, { dateStyle: "long" }) : t.pick}`}
-          className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full bg-espuma px-3 text-left text-base font-medium text-noche transition-shadow hover:shadow-yak data-[state=open]:ring-2 data-[state=open]:ring-noche sm:px-4">
+          className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full bg-espuma px-3 text-left text-base font-medium text-noche transition-shadow hover:shadow-lift data-[state=open]:ring-2 data-[state=open]:ring-noche sm:px-4">
           <CalendarDays aria-hidden className="size-4 shrink-0 max-sm:hidden" /><span className={cn("truncate", !value && "font-normal text-noche/80")}>{value ? format(lang, value, { day: "numeric", month: "short" }) : t.pick}</span>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content sideOffset={10} collisionPadding={12} aria-label={label} className="z-50 w-[min(21rem,calc(100vw-1.5rem))] rounded-[22px] bg-espuma p-4 text-noche shadow-yak ring-1 ring-noche/10">
+          <Popover.Content sideOffset={10} collisionPadding={12} aria-label={label} className="z-50 w-[min(21rem,calc(100vw-1.5rem))] rounded-[22px] bg-espuma p-4 text-noche shadow-lift ring-1 ring-noche/10">
             {min && <Month key={`${value}${min}`} {...{ value, min, range, onChange, lang, t }} />}
           </Popover.Content>
         </Popover.Portal>

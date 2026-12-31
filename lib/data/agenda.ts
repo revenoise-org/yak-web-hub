@@ -2,7 +2,7 @@ import "server-only";
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { randomUUID } from "node:crypto";
 import { goalProgress, type Range, type Session } from "@/lib/agenda/results";
-import { cancunNow, copyWeek, daySlots, hasStarted, inScope, isMonday, moveSlot, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
+import { houseNow, copyWeek, daySlots, hasStarted, inScope, isMonday, moveSlot, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
 import { forms, readForm } from "@/lib/hub/forms";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
 import type { Action, PermissionHolder } from "@/lib/permissions/types";
@@ -23,7 +23,7 @@ export interface SlotView extends Slot { name: Record<HubLang, string>; details:
 
 async function describe(slots: Slot[]): Promise<SlotView[]> {
   const [activities, events, catalog, contacts, talents] = await Promise.all([systemStore.read("activities"), systemStore.read("events"), systemStore.read("catalog"), systemStore.read("contacts"), systemStore.read("talents")]);
-  const now = cancunNow(), itemOf = (id?: Id) => catalog.find((c) => c.id === id)?.name;
+  const now = houseNow(), itemOf = (id?: Id) => catalog.find((c) => c.id === id)?.name;
   return slots.map((s) => {
     const activity = s.kind === "activity" ? activities.find((a) => a.id === s.catalogId) : undefined;
     const event = s.kind === "night" ? events.find((e) => e.id === s.catalogId) : undefined;
@@ -57,7 +57,7 @@ export async function getWeek(startsOn: string) {
   });
   const active = weeks.find((w) => w.active)?.startsOn;
   return {
-    slots, days: weekDates(startsOn), active, activeEnded: !!active && addDays(active, 6) < cancunNow().date,
+    slots, days: weekDates(startsOn), active, activeEnded: !!active && addDays(active, 6) < houseNow().date,
     weeks: weeks.map((w) => ({ startsOn: w.startsOn, active: w.active, count: mine.filter((s) => s.weekId === w.id).length })).filter((w) => w.count || w.active).sort((a, b) => b.startsOn.localeCompare(a.startsOn)),
     catalog: [...activities.map(pick("activity", (a) => both(a.name)[lang])), ...events.map(pick("night", (e) => (e.date ? `${e.name} (${e.date})` : e.name)))].filter((c) => inScope(c.kind, edit) || inScope(c.kind, create)),
     talents: choices.talents, settings: settings[0],
@@ -108,7 +108,7 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
   });
   if (problem) return { ok: false, reason: problem };
   await audit(viewer.user.id, id ? "section_changed" : "section_created", "agenda_week");
-  if (outcome && hasStarted(values, cancunNow())) await store.update("results", (rows) => {
+  if (outcome && hasStarted(values, houseNow())) await store.update("results", (rows) => {
     const before = rows.find((r) => r.slotId === slotId);
     const { guestPax, externalPax, revenue, evidenceUrl } = outcome.data as unknown as SlotResult;
     return [...rows.filter((r) => r.slotId !== slotId), { slotId, guestPax, externalPax, ...((revenue ?? before?.revenue) !== undefined && { revenue: revenue ?? before?.revenue }), ...(evidenceUrl && { evidenceUrl }) }];
@@ -193,7 +193,7 @@ export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "i
 /** Lo que sigue, para Home. Las canceladas no cuentan. */
 export async function upcomingSlots(limit = 5) {
   const viewer = await requireViewer();
-  const scope = access(viewer, "agenda_week", "view"), now = cancunNow();
+  const scope = access(viewer, "agenda_week", "view"), now = houseNow();
   const rows = (await store.read("slots")).filter((s) => inScope(s.kind, scope) && s.status !== "cancelled" && s.date >= now.date && (s.date > now.date || s.endTime > now.time || s.endTime <= s.startTime));
   const next = rows.sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)).slice(0, limit);
   return (await describe(next)).map(({ id, name, date, startTime, kind }) => ({ id, name, date, startTime, kind }));
@@ -262,7 +262,7 @@ export async function deleteGoals(startsOn: string): Promise<void> {
 export async function setVolunteers(startsOn: string, actual?: number): Promise<void> {
   const { user } = await authorize("agenda_results", actual === undefined ? "delete" : "edit");
   if (!isMonday(startsOn)) throw new Error("Semana no válida");
-  if (actual !== undefined && (goalNumber(actual, 1000) === undefined || !Number.isInteger(actual) || startsOn > cancunNow().date)) throw new Error("Dato no válido");
+  if (actual !== undefined && (goalNumber(actual, 1000) === undefined || !Number.isInteger(actual) || startsOn > houseNow().date)) throw new Error("Dato no válido");
   await store.update("volunteers", (rows) => [...rows.filter((v) => v.weekId !== weekId(startsOn)), ...(actual === undefined ? [] : [{ weekId: weekId(startsOn), actual }])]);
   await audit(user.id, actual === undefined ? "section_deleted" : "section_changed", "agenda_results");
 }

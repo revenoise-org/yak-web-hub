@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import type { Metadata } from "next";
 import { hubFontVariables } from "@/app/hub/fonts";
 import { getAppearance } from "@/lib/data/look";
@@ -10,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { brand } = await getAppearance(), name = brand?.name ?? HUB_NAME, icon = appIcon(brand);
   return {
     title: { default: name, template: `%s · ${name}` },
-    icons: icon ? { icon, apple: icon } : { icon: "/brand/yak_icono_noche.svg", apple: "/brand/yak_icono_noche.png" },
+    icons: icon ? { icon, apple: icon } : { icon: client.logos.icon.svg, apple: client.logos.icon.png },
     robots: { index: false, follow: false },
   };
 }

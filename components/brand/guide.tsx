@@ -1,16 +1,17 @@
 import { Check, Download, ExternalLink, X } from "lucide-react";
-import { BrandExample } from "@/components/brand/demos";
+import { BrandExample } from "@/client/brand-demos";
 import { Button } from "@/components/ui/button";
 import { CopyValue } from "@/components/ui/copy";
 import { Card, SectionHead } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
 import type { HubLang } from "@/lib/data/types";
 import type { OfficialLogo, SubBrand } from "@/lib/hub/brand-files";
-import { brandbook, brandColors, brandIntro, say, type BrandCard, type BrandTab } from "@/lib/hub/brandbook";
+import { client } from "@/client";
+import { brandbook, brandColors, brandCovers, brandIntro } from "@/client/brandbook";
+import { say, type BrandCard, type BrandTab } from "@/lib/hub/brandbook";
 import type { DocsStrings } from "@/lib/i18n/hub-docs";
 import { cn } from "@/lib/utils";
 
-const covers = { story: "lounge", hospitality: "mesa", photo: "yoga", social: "karaoke", apps: "fiesta" } as Partial<Record<string, string>>;
 const columns = (n: number, drawn: boolean) => (drawn && n === 1 ? "" : n === 2 || n === 4 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3");
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" · ");
 export interface BrandFilesView { logos: OfficialLogo[]; areas: SubBrand[]; fonts: { name: string; href: string }[] }
@@ -27,14 +28,14 @@ export function BrandDownload({ href, name, file, label, format }: { href: strin
 export function BrandGuide({ tab, lang, t, files: official, notes, roomy, title: Title = "h2", children }: {
   tab: BrandTab; lang: HubLang; t: DocsStrings["branding"]; files: BrandFilesView; notes?: { logos: string; areas: string }; roomy?: boolean; title?: "h1" | "h2"; children?: React.ReactNode;
 }) {
-  const intro = brandIntro[tab], cover = covers[tab];
+  const intro = brandIntro[tab], cover = brandCovers[tab];
   const fontsOf = (name: string) => official.fonts.filter((f) => f.name.toLowerCase().replace(/[^a-z]/g, "").startsWith(name.toLowerCase().replace(" ", "")));
   const download = (href: string, name: string, file: string, format?: string) => <BrandDownload key={href} href={href} name={name} file={file} label={t.download} format={format} />;
   return (
     <>
       <section className="grid overflow-hidden rounded-xl bg-noche text-espuma md:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col justify-center p-6 sm:p-10"><Title className="text-3xl leading-tight font-extrabold sm:text-4xl">{say(intro.title, lang)}</Title><p className="mt-3 max-w-prose text-pretty">{say(intro.text, lang)}</p></div>
-        {cover ? <img src={`/photos/${cover}.webp`} alt="" className="h-56 w-full object-cover md:h-72" /> : <div className="flex items-center justify-center bg-laguna p-8 max-md:hidden"><img src="/brand/yak_isotipo_noche.svg" alt="" className="h-32 w-auto" /></div>}
+        {cover ? <img src={`/photos/${cover}.webp`} alt="" className="h-56 w-full object-cover md:h-72" /> : <div className="flex items-center justify-center bg-laguna p-8 max-md:hidden"><img src={client.logos.symbol.dark} alt="" className="h-32 w-auto" /></div>}
       </section>
 
       <div className="mt-8 flex flex-col gap-10">

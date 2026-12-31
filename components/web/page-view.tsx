@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import { Fragment } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
@@ -54,7 +55,7 @@ export function WebFrame({ lang, slug, base = "", site, ribbon, still, children 
                 <Link href={`${root}/privacy`} className={footLink}>{t.nav.privacy}</Link><Link href={`${root}/cookies`} className={footLink}>{t.nav.cookies}</Link><ConsentSettings label={t.consent.settings} /></div></div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 pt-8">
-            <BrandLogo light className="h-20" /><address className="max-w-md text-sm not-italic">{ADDRESS.street}, {ADDRESS.postalCode} {ADDRESS.city}, {ADDRESS.region}</address><p className="text-sm">© The Yak Lake House</p>
+            <BrandLogo light className="h-20" /><address className="max-w-md text-sm not-italic">{ADDRESS.street}, {ADDRESS.postalCode} {ADDRESS.city}, {ADDRESS.region}</address><p className="text-sm">© {client.name}</p>
           </div>
         </div>
       </footer>

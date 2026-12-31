@@ -1,0 +1,73 @@
+/* Colores de The Yak Lake House, del brandbook oficial. Los nombres (laguna, noche…) los usa toda la web: para otra marca cambia los valores, no los nombres. */
+@theme inline {
+  --color-espuma: #ffffff;
+  --color-laguna: #74b4b6;
+  --color-noche: #3d2c5e;
+  --color-agua: #eef6f7;
+  --color-arena: #feddaa;
+  --color-atardecer: #f07d5e;
+  --shadow-lift: 0 14px 34px -14px rgb(61 44 94 / 0.38);
+}
+
+:root,
+/* La vista previa de la web siempre es clara, aunque el Hub esté en modo oscuro. */
+.light {
+  --background: #ffffff;
+  --foreground: #3d2c5e;
+  --card: #ffffff;
+  --card-foreground: #3d2c5e;
+  --popover: #ffffff;
+  --popover-foreground: #3d2c5e;
+  --primary: #3d2c5e;
+  --primary-foreground: #ffffff;
+  --secondary: #eef6f7;
+  --secondary-foreground: #3d2c5e;
+  --muted: #eef6f7;
+  --muted-foreground: #6a5d84;
+  --accent: #d5e8e9;
+  --accent-foreground: #3d2c5e;
+  --destructive: #b3261e;
+  --border: #dce8ea;
+  --input: #8b80a0;
+  --ring: #3d2c5e;
+  --chart-1: #00949b;
+  --chart-2: #d9623f;
+  --chart-3: #6f55b0;
+  --chart-4: #a87a00;
+  --chart-5: #2f7fc4;
+  --chart-6: #c24f86;
+  --chart-7: #4f8a2b;
+  --good: #1d7a46;
+  --warn: #9a5b00;
+}
+
+/* Tonos oscuros derivados de Noche; la marca no usa negro. */
+.dark {
+  --background: #231938;
+  --foreground: #f4f1f9;
+  --card: #2d2147;
+  --card-foreground: #f4f1f9;
+  --popover: #2d2147;
+  --popover-foreground: #f4f1f9;
+  --primary: #74b4b6;
+  --primary-foreground: #231938;
+  --secondary: #382a57;
+  --secondary-foreground: #f4f1f9;
+  --muted: #382a57;
+  --muted-foreground: #c3b9d6;
+  --accent: #46366b;
+  --accent-foreground: #ffffff;
+  --destructive: #ffb4a9;
+  --border: #46366b;
+  --input: #8f80ae;
+  --ring: #74b4b6;
+  --chart-1: #1f9da3;
+  --chart-2: #d9683f;
+  --chart-3: #9079d6;
+  --chart-4: #b08a1e;
+  --chart-5: #4b8fd6;
+  --chart-6: #cf6399;
+  --chart-7: #6aa544;
+  --good: #7fd6a2;
+  --warn: #feddaa;
+}

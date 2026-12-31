@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import type { WebItem, WebLang, WebPage } from "@/lib/data/types";
 import type { SiteContent } from "@/lib/data/web";
 import { addDays } from "./booking";
@@ -18,16 +19,16 @@ export function languageAlternates(slug: string): Record<string, string> {
 
 export function pageTitle(page: WebPage, lang: WebLang) {
   const title = pickText(page.seoTitle, lang);
-  return title.includes("Yak") ? title : `${title} | The Yak Lake House`;
+  return title.includes(client.titleWord) ? title : `${title} | ${client.name}`;
 }
 
 /** Datos para buscadores. No incluye reseñas: faltan reales. */
 export function structuredData(page: WebPage, content: SiteContent, lang: WebLang): object[] {
   const { site } = content;
   const hostel = {
-    "@context": "https://schema.org", "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House", url: absolute(lang, "home"),
-    address: { "@type": "PostalAddress", streetAddress: ADDRESS.street, postalCode: ADDRESS.postalCode, addressLocality: ADDRESS.city, addressRegion: "Quintana Roo", addressCountry: "MX" },
-    checkinTime: "14:00", checkoutTime: "11:00", hasMap: site.map, sameAs: [site.instagram, site.facebook, site.tiktok].filter(Boolean),
+    "@context": "https://schema.org", "@type": client.business.type, "@id": `${SITE_URL}/#hostel`, name: client.name, url: absolute(lang, "home"),
+    address: { "@type": "PostalAddress", streetAddress: ADDRESS.street, postalCode: ADDRESS.postalCode, addressLocality: ADDRESS.city, addressRegion: ADDRESS.regionName, addressCountry: ADDRESS.country },
+    checkinTime: client.business.checkIn, checkoutTime: client.business.checkOut, hasMap: site.map, sameAs: [site.instagram, site.facebook, site.tiktok].filter(Boolean),
   };
   const out: object[] = page.slug === "home" || page.slug === "contact" ? [hostel] : [];
   for (const block of page.blocks) {
@@ -35,12 +36,12 @@ export function structuredData(page: WebPage, content: SiteContent, lang: WebLan
       const endDay = s.endTime <= s.startTime ? addDays(date, 1) : date;
       out.push({
         "@context": "https://schema.org", "@type": "Event", name: pickText(s.name, lang), description: pickText(s.description, lang) || undefined,
-        startDate: `${date}T${s.startTime}:00-05:00`, endDate: `${endDay}T${s.endTime}:00-05:00`, eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-        location: { "@type": "Place", name: "The Yak Lake House", address: hostel.address }, organizer: { "@type": "Organization", name: "The Yak Lake House", url: SITE_URL },
+        startDate: `${date}T${s.startTime}:00${client.utcOffset}`, endDate: `${endDay}T${s.endTime}:00${client.utcOffset}`, eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        location: { "@type": "Place", name: client.name, address: hostel.address }, organizer: { "@type": "Organization", name: client.name, url: SITE_URL },
       });
     }
     if (block.type === "rooms_list") for (const r of block.items ?? []) {
-      out.push({ "@context": "https://schema.org", "@type": "HotelRoom", url: absolute(lang, roomPath(r, roomsOf(content))), name: pickText(r.texts.name, lang), description: pickText(r.texts.text, lang), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } });
+      out.push({ "@context": "https://schema.org", "@type": "HotelRoom", url: absolute(lang, roomPath(r, roomsOf(content))), name: pickText(r.texts.name, lang), description: pickText(r.texts.text, lang), containedInPlace: { "@type": client.business.type, "@id": `${SITE_URL}/#hostel`, name: client.name } });
     }
     if (block.type === "faq" && block.items?.length) {
       out.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: block.items.map((i) => ({ "@type": "Question", name: pickText(i.texts.question, lang), acceptedAnswer: { "@type": "Answer", text: pickText(i.texts.answer, lang) } })) });
@@ -55,7 +56,7 @@ export function roomData(item: WebItem, content: SiteContent, lang: WebLang): ob
   const images = [item.mediaId, ...(item.mediaIds ?? [])].flatMap((id) => (id && content.media[id] ? [new URL(content.media[id].url, SITE_URL).href] : []));
   return [
     { "@context": "https://schema.org", "@type": "HotelRoom", name, description: pickText(item.texts.text, lang), url, ...(images.length && { image: images }),
-      amenityFeature: (item.features ?? []).filter(isRoomFeature).map((f) => ({ "@type": "LocationFeatureSpecification", name: t.rooms.features[f], value: true })), containedInPlace: { "@type": "Hostel", "@id": `${SITE_URL}/#hostel`, name: "The Yak Lake House" } },
+      amenityFeature: (item.features ?? []).filter(isRoomFeature).map((f) => ({ "@type": "LocationFeatureSpecification", name: t.rooms.features[f], value: true })), containedInPlace: { "@type": client.business.type, "@id": `${SITE_URL}/#hostel`, name: client.name } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [[t.nav.home, absolute(lang, "home")], [t.nav.rooms, absolute(lang, ROOMS_PAGE)], [name, url]].map(([n, item], i) => ({ "@type": "ListItem", position: i + 1, name: n, item })) },
   ];
 }

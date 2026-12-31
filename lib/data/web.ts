@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { seed } from "@/data/seed";
 import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from "@/lib/agenda/public";
-import { cancunNow } from "@/lib/agenda/week";
+import { houseNow } from "@/lib/agenda/week";
 import { publicPage, withNewBlocks } from "@/lib/web/content";
 import { publicRibbon, type PublicRibbon } from "@/lib/hub/ribbon";
 import { cloudbeds } from "@/lib/integrations";
@@ -51,7 +51,7 @@ export async function readPublicAgenda() {
   const [weeks, slots, activities, events, catalog, talents, promos, settings, promotions] = await Promise.all([
     systemStore.read("weeks"), systemStore.read("slots"), systemStore.read("activities"), systemStore.read("events"), systemStore.read("catalog"), systemStore.read("talents"), systemStore.read("promos"), systemStore.read("agendaSettings"), systemStore.read("promotions"),
   ]);
-  const today = cancunNow().date;
+  const today = houseNow().date;
   return { agenda: publicAgenda({ weeks, slots, activities, events, catalog, talents, settings: settings[0] }, today), promos: publicPromos(promos, settings[0], today), ribbon: publicRibbon(promotions, settings[0], today) };
 }
 

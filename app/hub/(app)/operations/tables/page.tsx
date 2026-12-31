@@ -7,7 +7,7 @@ import { StatusTag } from "@/components/hub/status";
 import { TableActions } from "@/components/hub/status-controls";
 import { listTables } from "@/lib/data/hub-web";
 import { formatDay } from "@/lib/hub/format";
-import { todayInCancun } from "@/lib/web/booking";
+import { houseToday } from "@/lib/web/booking";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("table_reservations")).title });
 
@@ -16,7 +16,7 @@ export default async function TablesPage() {
   if (denied) return denied;
   const t = all.tables;
   const { tables, showContact, canEdit } = await listTables();
-  const today = todayInCancun();
+  const today = houseToday();
   const k = all.columns;
   const groups = [
     { title: t.upcoming, rows: tables.filter((r) => r.date >= today) },

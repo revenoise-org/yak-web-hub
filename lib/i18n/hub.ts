@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import type { HubLang } from "@/lib/data/types";
 import { hubAgendaStrings } from "./hub-agenda";
 import { hubDocsStrings } from "./hub-docs";
@@ -33,7 +34,7 @@ const es = {
   },
   groups: { docs: "Documentación", metrics: "Métricas", agenda: "Agenda", operations: "Operación", web: "Web configuration", settings: "Settings" },
   levels: {
-    super_admin: "Super admin", admin_yak: "Admin Yak", staff: "Staff", activities_manager: "Activities Manager",
+    super_admin: "Super admin", admin_yak: client.adminLevel.es, staff: "Staff", activities_manager: "Activities Manager",
     dj_manager: "DJ Manager", volunteer: "Voluntario", read_only: "Solo lectura",
   },
   pages: {
@@ -75,7 +76,7 @@ const en: HubStrings = {
   },
   groups: { docs: "Documentation", metrics: "Metrics", agenda: "Agenda", operations: "Operations", web: "Web configuration", settings: "Settings" },
   levels: {
-    super_admin: "Super admin", admin_yak: "Yak Admin", staff: "Staff", activities_manager: "Activities Manager",
+    super_admin: "Super admin", admin_yak: client.adminLevel.en, staff: "Staff", activities_manager: "Activities Manager",
     dj_manager: "DJ Manager", volunteer: "Volunteer", read_only: "Read only",
   },
   pages: {

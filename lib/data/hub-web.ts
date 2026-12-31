@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { hubStrings } from "@/lib/i18n/hub";
@@ -14,7 +15,7 @@ import type { Attachment, ChangeRequest, HubLang, Id, Notification, RequestStatu
 export const REQUEST_STATUSES = ["new", "in_review", "in_progress", "done", "rejected"] as const satisfies readonly RequestStatus[];
 export const TABLE_STATUSES = ["pending", "confirmed", "cancelled"] as const satisfies readonly TableReservation["status"][];
 
-const monthOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cancun", year: "numeric", month: "2-digit" }).format(new Date(iso));
+const monthOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: client.timeZone, year: "numeric", month: "2-digit" }).format(new Date(iso));
 
 function onlyMine(viewer: Viewer, rows: ChangeRequest[]) {
   return access(viewer, "requests", "view") === "all" ? rows : rows.filter((r) => r.authorId === viewer.user.id);

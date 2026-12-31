@@ -14,11 +14,11 @@ export function EditCanvas({ lang, page, content, names }: { lang: WebLang; page
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin || e.source !== window.parent || e.data?.type !== "yak-page") return;
+      if (e.origin !== window.location.origin || e.source !== window.parent || e.data?.type !== "edit-page") return;
       setLive(e.data as ToCanvas);
     };
     window.addEventListener("message", onMessage);
-    tell({ type: "yak-ready" });
+    tell({ type: "edit-ready" });
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
@@ -41,13 +41,13 @@ export function EditCanvas({ lang, page, content, names }: { lang: WebLang; page
     e.stopPropagation();
     const at = e.target as Element, block = at.closest("[data-block]")?.getAttribute("data-block");
     const mark: Mark | null = parseMark(at.closest("[data-edit]")?.getAttribute("data-edit")) ?? (block ? { block } : null);
-    if (mark) tell({ type: "yak-select", mark });
+    if (mark) tell({ type: "edit-select", mark });
   };
   // Las fichas ocultas no salen en la web; se ven en el panel.
   const shown = { ...live.page, blocks: live.page.blocks.map((b) => ({ ...b, items: b.items?.filter((i) => i.visible) })) };
   const media = live.media.length ? Object.fromEntries(live.media.map((m) => [m.id, m])) : content.media;
   return (
-    <div ref={root} lang={live.lang} className="yak-canvas" onClickCapture={pick} onSubmitCapture={(e) => e.preventDefault()}>
+    <div ref={root} lang={live.lang} className="edit-canvas" onClickCapture={pick} onSubmitCapture={(e) => e.preventDefault()}>
       <WebPageView lang={live.lang} page={shown} content={{ ...content, media }} preview edit={names} />
     </div>
   );

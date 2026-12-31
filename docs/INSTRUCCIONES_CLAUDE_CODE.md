@@ -58,7 +58,7 @@ Stack: Next.js (App Router), React, Tailwind, shadcn, Supabase, Vercel.
 
 ## 2. Marca
 
-- Fuente oficial: textos y reglas en `lib/hub/brandbook.ts` (se ven en Branding del Hub y en `/brandbook`); logos, sub-marcas y tipografías en la carpeta `YAK_Identidad` de Drive. El original de Netlify queda como referencia hasta apagarlo.
+- Fuente oficial: textos y reglas en `client/brandbook.ts` (se ven en Branding del Hub y en `/brandbook`); logos, sub-marcas y tipografías en la carpeta `YAK_Identidad` de Drive. El original de Netlify queda como referencia hasta apagarlo.
 - Títulos: Outfit. Texto: DM Sans.
 - Colores: Laguna (principal), Noche (texto y fondos oscuros; no usar negro), Espuma (neutro), Agua (fondo claro), Arena y Atardecer (acentos).
 - Saca los HEX del código del brandbook. Si no están, pídemelos; no los inventes.

@@ -1,6 +1,7 @@
+import { client } from "@/client";
 import type { HubBrand } from "@/lib/data/types";
 
-/** Letras para elegir: las dos de Yak y diez comunes. Los archivos se cargan en `app/hub/fonts.ts`. */
+/** Letras para elegir: las dos de la marca y diez comunes. Los archivos se cargan en `app/hub/fonts.ts`. */
 export const FONTS = [
   { id: "outfit", name: "Outfit", css: "--font-outfit-full" }, { id: "dm-sans", name: "DM Sans", css: "--font-dm-sans" },
   { id: "inter", name: "Inter", css: "--font-inter" }, { id: "roboto", name: "Roboto", css: "--font-roboto" },
@@ -12,10 +13,10 @@ export const FONTS = [
 export type FontId = (typeof FONTS)[number]["id"];
 export const FONT_USES = ["heading", "body"] as const;
 export type FontUse = (typeof FONT_USES)[number];
-export const YAK_FONTS: Record<FontUse, FontId> = { heading: "outfit", body: "dm-sans" };
+export const BRAND_FONTS: Record<FontUse, FontId> = client.fonts;
 
 export const isFont = (id: unknown): id is FontId => FONTS.some((f) => f.id === id);
-export const fontOf = (brand: HubBrand | undefined, use: FontUse): FontId => { const id = brand?.[use]; return isFont(id) ? id : YAK_FONTS[use]; };
+export const fontOf = (brand: HubBrand | undefined, use: FontUse): FontId => { const id = brand?.[use]; return isFont(id) ? id : BRAND_FONTS[use]; };
 export const fontCss = (id: FontId) => `var(${FONTS.find((f) => f.id === id)!.css})`;
 /** Variables de `app/globals.css`, para `style`. */
 export const fontStyle = (brand?: HubBrand) => ({ "--hub-heading": fontCss(fontOf(brand, "heading")), "--hub-body": fontCss(fontOf(brand, "body")) }) as React.CSSProperties;

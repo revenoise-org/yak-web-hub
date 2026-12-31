@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import { ImageResponse } from "next/og";
 import { getPublicContent } from "@/lib/data/web";
 import { isWebLang, WEB_LANGS } from "@/lib/web/langs";
@@ -13,10 +14,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ lang: stri
   const { page } = await getPublicContent("home");
   const title = pickText(page?.blocks.find((b) => b.type === "hero")?.texts.title, lang);
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "#74b4b6", color: "#3d2c5e" }}>
-      <div style={{ fontSize: 34, fontWeight: 700 }}>THE YAK LAKE HOUSE</div>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: client.share.background, color: client.share.text }}>
+      <div style={{ fontSize: 34, fontWeight: 700 }}>{client.name.toUpperCase()}</div>
       <div style={{ fontSize: 104, lineHeight: 1, fontWeight: 700 }}>{title}</div>
-      <div style={{ fontSize: 34 }}>Bacalar, México</div>
+      <div style={{ fontSize: 34 }}>{client.place}</div>
     </div>,
     { width: 1200, height: 630 },
   );

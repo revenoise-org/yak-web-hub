@@ -1,10 +1,11 @@
+import { client } from "@/client";
 import type { HubLang } from "@/lib/data/types";
 
 const es = {
   shell: {
     sections: "Secciones", overview: "Vista general", changeSection: "Cambiar de sección", favorites: "Favoritos", addFavorite: "Agregar a favoritos", removeFavorite: "Quitar de favoritos", account: "Tu cuenta", language: "Idioma", closeWall: "Cerrar Wall",
     shortcuts: "Accesos", shortcutsCount: "páginas", all: "Todos", allFeminine: "Todas", actions: "Acciones", table: "Ver en tabla", cards: "Ver en tarjetas", copy: "Copiar", copied: "Copiado", count: "registros", one: "registro",
-    formNote: "Los campos con * son obligatorios.", welcome: "La casa junto a la laguna, por dentro", clear: "Quitar filtros", openLink: "Abrir",
+    formNote: "Los campos con * son obligatorios.", welcome: client.welcome.es, clear: "Quitar filtros", openLink: "Abrir",
   },
   canvas: {
     frame: "Tu página. Haz clic en un texto o una foto para cambiarlo.", desktop: "Computadora", mobile: "Celular", device: "Cómo se ve", sections: "Secciones de la página", hint: "Haz clic en cualquier texto o foto de la página, o elige una sección.", back: "Todas las secciones", editPage: "Editar esa página", more: "Buscadores y versiones",
@@ -21,10 +22,10 @@ const es = {
   look: {
     intro: "Cambia cómo se ve el Hub para todo el equipo. La web pública no cambia.", brand: "Identidad", brandNote: "El nombre, el logo y el ícono con los que se presenta el Hub.", name: "Nombre del Hub", hideName: "Mostrar solo el logo, sin el nombre", logo: "Logo", logoNote: "Para fondos claros. PNG o SVG sin fondo.", logoDark: "Logo para fondo oscuro", logoDarkNote: "Para modo oscuro y sobre fotos. Sin él, se usa el otro logo.",
     icon: "Ícono de la pestaña (favicon)", iconNote: "Cuadrado, de 192 px o más. Tras guardar, el navegador puede tardar en mostrarlo.", upload: "Subir archivo", uploading: "Subiendo…", brandErrors: { type: "Ese archivo no se puede usar. Sube un PNG, SVG, JPG o WebP.", size: "El archivo pesa más de 4 MB.", small: "La imagen es muy chica. Sube una de 64 px o más." },
-    fonts: "Tipografías", fontsNote: "Outfit y DM Sans son las de Yak. Branding y la web siguen usando las de la marca.", fontUses: { heading: "Títulos", body: "Textos" }, fontTitle: "Así se ven los títulos", fontText: "Y así se leen los textos del Hub: menús, tablas y descripciones. 0123456789",
+    fonts: "Tipografías", fontsNote: "Las dos primeras son las de la marca. Branding y la web siguen usando las de la marca.", fontUses: { heading: "Títulos", body: "Textos" }, fontTitle: "Así se ven los títulos", fontText: "Y así se leen los textos del Hub: menús, tablas y descripciones. 0123456789",
     photos: "Fotos de portada", photosNote: "Las fotos que subas quedan en la biblioteca de la web y cualquiera con su dirección puede verlas.",
     home: "Inicio (Hola, nombre)", login: "Pantalla de entrada", noPhoto: "Sin foto", original: "Volver al original", focus: "Qué parte se ve", focusNames: { top: "Arriba", center: "Centro", bottom: "Abajo" },
-    welcome: "Frase de bienvenida", welcomeNote: "Sale debajo de tu nombre en el inicio. Vacía, usa la original.", welcomeInitial: { es: "La casa junto a la laguna, por dentro", en: "The lake house, from the inside" }, langs: { es: "En español", en: "En inglés" },
+    welcome: "Frase de bienvenida", welcomeNote: "Sale debajo de tu nombre en el inicio. Vacía, usa la original.", welcomeInitial: client.welcome, langs: { es: "En español", en: "En inglés" },
     colors: "Colores", colorsNote: "Las opciones salen de la paleta de la marca. El color de las letras se ajusta solo.", themes: { light: "Modo claro", dark: "Modo oscuro" }, colorNames: { primary: "Botones", accent: "Menú elegido e íconos", background: "Fondo" },
     other: "Otro", sampleMenu: "Menú", sampleButton: "Botón", sampleText: "Texto de ejemplo", problems: { read: "Con este color no se leen bien las letras. Elige otro.", hidden: "Este color se confunde con el fondo. Elige otro." },
     allOriginal: "Todo como el original", unsaved: "Tienes cambios sin guardar.", save: "Guardar", saving: "Guardando…",
@@ -48,7 +49,7 @@ const en: ShellStrings = {
   shell: {
     sections: "Sections", overview: "Overview", changeSection: "Change section", favorites: "Favorites", addFavorite: "Add to favorites", removeFavorite: "Remove from favorites", account: "Your account", language: "Language", closeWall: "Close Wall",
     shortcuts: "Shortcuts", shortcutsCount: "pages", all: "All", allFeminine: "All", actions: "Actions", table: "Table view", cards: "Card view", copy: "Copy", copied: "Copied", count: "records", one: "record",
-    formNote: "Fields marked * are required.", welcome: "The lake house, from the inside", clear: "Clear filters", openLink: "Open",
+    formNote: "Fields marked * are required.", welcome: client.welcome.en, clear: "Clear filters", openLink: "Open",
   },
   canvas: {
     frame: "Your page. Click any text or photo to change it.", desktop: "Computer", mobile: "Phone", device: "How it looks", sections: "Page sections", hint: "Click any text or photo on the page, or choose a section.", back: "All sections", editPage: "Edit that page", more: "Search engines and versions",
@@ -65,10 +66,10 @@ const en: ShellStrings = {
   look: {
     intro: "Change how the Hub looks for the whole team. The public website doesn't change.", brand: "Identity", brandNote: "The name, logo and icon the Hub goes by.", name: "Hub name", hideName: "Show only the logo, without the name", logo: "Logo", logoNote: "For light backgrounds. PNG or SVG with no background.", logoDark: "Logo for dark backgrounds", logoDarkNote: "For dark mode and over photos. Without it, the other logo is used.",
     icon: "Tab icon (favicon)", iconNote: "Square, 192 px or larger. After saving, the browser may take a while to show it.", upload: "Upload file", uploading: "Uploading…", brandErrors: { type: "That file can't be used. Upload a PNG, SVG, JPG or WebP.", size: "The file is over 4 MB.", small: "The image is too small. Upload one of 64 px or more." },
-    fonts: "Fonts", fontsNote: "Outfit and DM Sans are Yak's. Branding and the website keep using the brand fonts.", fontUses: { heading: "Headings", body: "Text" }, fontTitle: "This is how headings look", fontText: "And this is how the Hub's text reads: menus, tables and descriptions. 0123456789",
+    fonts: "Fonts", fontsNote: "The first two are the brand's. Branding and the website keep using the brand fonts.", fontUses: { heading: "Headings", body: "Text" }, fontTitle: "This is how headings look", fontText: "And this is how the Hub's text reads: menus, tables and descriptions. 0123456789",
     photos: "Cover photos", photosNote: "Photos you upload go to the website library, and anyone with their address can see them.",
     home: "Home (Hello, name)", login: "Sign-in screen", noPhoto: "No photo", original: "Back to the original", focus: "Visible part", focusNames: { top: "Top", center: "Center", bottom: "Bottom" },
-    welcome: "Welcome line", welcomeNote: "Shown under your name on Home. Leave it empty to use the original.", welcomeInitial: { es: "La casa junto a la laguna, por dentro", en: "The lake house, from the inside" }, langs: { es: "In Spanish", en: "In English" },
+    welcome: "Welcome line", welcomeNote: "Shown under your name on Home. Leave it empty to use the original.", welcomeInitial: client.welcome, langs: { es: "In Spanish", en: "In English" },
     colors: "Colors", colorsNote: "The options come from the brand palette. Text color adjusts by itself.", themes: { light: "Light mode", dark: "Dark mode" }, colorNames: { primary: "Buttons", accent: "Selected menu and icons", background: "Background" },
     other: "Other", sampleMenu: "Menu", sampleButton: "Button", sampleText: "Sample text", problems: { read: "Text is hard to read on this color. Choose another.", hidden: "This color blends into the background. Choose another." },
     allOriginal: "Everything back to the original", unsaved: "You have unsaved changes.", save: "Save", saving: "Saving…",

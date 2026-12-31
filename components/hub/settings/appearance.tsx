@@ -1,5 +1,6 @@
 "use client";
 
+import { client } from "@/client";
 import { useState, useTransition } from "react";
 import { RotateCcw } from "lucide-react";
 import { saveAppearanceAction } from "@/app/hub/settings-actions";
@@ -11,7 +12,7 @@ import { Card, SectionHead } from "@/components/ui/surface";
 import { toast } from "@/components/ui/toast";
 import type { HubAppearance, HubBrand, HubLang, MediaFile, Theme } from "@/lib/data/types";
 import { appearanceStyle, COLORS, colorProblem, coverPhoto, COVERS, FOCUS, HUB_NAME, NAME_MAX, ORIGINAL, SUGGESTED, THEMES, WELCOME_MAX, type ColorId, type CoverId } from "@/lib/hub/appearance";
-import { fontCss, fontOf, FONTS, fontStyle, FONT_USES, YAK_FONTS } from "@/lib/hub/fonts";
+import { fontCss, fontOf, FONTS, fontStyle, FONT_USES, BRAND_FONTS } from "@/lib/hub/fonts";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { cn } from "@/lib/utils";
 
@@ -52,9 +53,9 @@ export function AppearanceForm({ look, media: library, t: all }: { look: Look; m
             {value.brand?.logo && <label className="flex min-h-11 items-center gap-3 text-sm lg:min-h-9"><input type="checkbox" checked={!!value.brand.hideName} onChange={(e) => setBrand({ hideName: e.target.checked })} className="size-5 accent-primary" />{t.hideName}</label>}
           </div>
           <div className="grid gap-5 md:grid-cols-3">
-            <BrandImageField kind="logo" label={t.logo} note={t.logoNote} value={value.brand?.logo} initial="/brand/yak_isotipo_noche.svg" onChange={(logo) => setBrand({ logo })} t={t} />
-            <BrandImageField kind="logoDark" dark label={t.logoDark} note={t.logoDarkNote} value={value.brand?.logoDark} initial={value.brand?.logo ?? "/brand/yak_isotipo_blanco.svg"} onChange={(logoDark) => setBrand({ logoDark })} t={t} />
-            <BrandImageField kind="icon" label={t.icon} note={t.iconNote} value={value.brand?.icon} initial="/brand/yak_icono_noche.svg" onChange={(icon) => setBrand({ icon })} t={t} />
+            <BrandImageField kind="logo" label={t.logo} note={t.logoNote} value={value.brand?.logo} initial={client.logos.symbol.dark} onChange={(logo) => setBrand({ logo })} t={t} />
+            <BrandImageField kind="logoDark" dark label={t.logoDark} note={t.logoDarkNote} value={value.brand?.logoDark} initial={value.brand?.logo ?? client.logos.symbol.light} onChange={(logoDark) => setBrand({ logoDark })} t={t} />
+            <BrandImageField kind="icon" label={t.icon} note={t.iconNote} value={value.brand?.icon} initial={client.logos.icon.svg} onChange={(icon) => setBrand({ icon })} t={t} />
           </div>
         </Card></section>
 
@@ -64,7 +65,7 @@ export function AppearanceForm({ look, media: library, t: all }: { look: Look; m
           {FONT_USES.map((use) => (
             <fieldset key={use}><legend className="text-sm font-medium">{t.fontUses[use]}</legend>
               <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{FONTS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={fontOf(value.brand, use) === f.id} onClick={() => setBrand({ [use]: f.id === YAK_FONTS[use] ? undefined : f.id })} style={{ fontFamily: fontCss(f.id) }}
+                <button key={f.id} type="button" aria-pressed={fontOf(value.brand, use) === f.id} onClick={() => setBrand({ [use]: f.id === BRAND_FONTS[use] ? undefined : f.id })} style={{ fontFamily: fontCss(f.id) }}
                   className={cn("min-h-11 rounded-lg px-3 py-2 text-left text-base ring-1 ring-border hover:bg-muted aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:ring-2 aria-pressed:ring-ring", use === "heading" && "font-bold")}>{f.name}</button>
               ))}</div></fieldset>
           ))}

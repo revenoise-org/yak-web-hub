@@ -1,8 +1,9 @@
+import { client } from "@/client";
 import type { Id, Slot, SlotTalent } from "@/lib/data/types";
 import type { Access } from "@/lib/permissions/types";
 import { addDays, isDate } from "@/lib/web/booking";
 
-/** Reglas de la semana. Fechas "YYYY-MM-DD" y horas "HH:mm" en hora de Cancún. */
+/** Reglas de la semana. Fechas "YYYY-MM-DD" y horas "HH:mm" en la hora de la casa. */
 export const DAY_LIMIT: Record<Slot["kind"], number> = { activity: 5, night: 3 };
 export const SLOT_STATUSES = ["approved", "scheduled", "pending", "cancelled"] as const satisfies readonly Slot["status"][];
 
@@ -13,8 +14,8 @@ export const weekDates = (startsOn: string) => Array.from({ length: 7 }, (_, i) 
 export const isMonday = (date: string) => isDate(date) && weekdayOf(date) === 1;
 export const weekId = (startsOn: string): Id => `w-${startsOn}`;
 
-export function cancunNow(now = new Date()) {
-  const [date, time] = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Cancun", dateStyle: "short", timeStyle: "short" }).format(now).split(" ");
+export function houseNow(now = new Date()) {
+  const [date, time] = new Intl.DateTimeFormat("sv-SE", { timeZone: client.timeZone, dateStyle: "short", timeStyle: "short" }).format(now).split(" ");
   return { date, time };
 }
 export const hasStarted = (s: Pick<Slot, "date" | "startTime">, now: { date: string; time: string }) => `${s.date} ${s.startTime}` <= `${now.date} ${now.time}`;

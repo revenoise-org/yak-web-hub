@@ -4,7 +4,8 @@ import { users } from "@/data/seed/users";
 import { levels } from "@/data/seed/levels";
 import { canOpen, hubPages, sectionPath, sectionsFor } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
-import { brandbook, brandIntro, PUBLIC_BRAND_TABS } from "@/lib/hub/brandbook";
+import { brandbook, brandIntro } from "@/client/brandbook";
+import { PUBLIC_BRAND_TABS } from "@/lib/hub/brandbook";
 import { PAGE_SLUGS, pagePath } from "@/lib/web/content";
 import { WEB_LANGS } from "@/lib/web/langs";
 

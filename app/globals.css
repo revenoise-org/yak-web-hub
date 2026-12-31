@@ -1,17 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Colores de la marca. */
+@import "../client/theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Marca Yak: valores del brandbook oficial. */
-  --color-espuma: #ffffff;
-  --color-laguna: #74b4b6;
-  --color-noche: #3d2c5e;
-  --color-agua: #eef6f7;
-  --color-arena: #feddaa;
-  --color-atardecer: #f07d5e;
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -40,76 +34,11 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
 
-  /* El Hub puede usar otras letras; la web y la marca, siempre las de Yak. */
+  /* El Hub puede usar otras letras; la web y la marca, siempre las de la marca. */
   --font-sans: var(--hub-body, var(--font-dm-sans)), sans-serif;
   --font-heading: var(--hub-heading, var(--font-outfit)), sans-serif;
   --radius-lg: 0.5rem;
   --radius-xl: 0.875rem;
-  /* Sombra del brandbook. */
-  --shadow-yak: 0 14px 34px -14px rgb(61 44 94 / 0.38);
-}
-
-:root,
-/* La vista previa de la web siempre es clara, aunque el Hub esté en modo oscuro. */
-.light {
-  --background: #ffffff;
-  --foreground: #3d2c5e;
-  --card: #ffffff;
-  --card-foreground: #3d2c5e;
-  --popover: #ffffff;
-  --popover-foreground: #3d2c5e;
-  --primary: #3d2c5e;
-  --primary-foreground: #ffffff;
-  --secondary: #eef6f7;
-  --secondary-foreground: #3d2c5e;
-  --muted: #eef6f7;
-  --muted-foreground: #6a5d84;
-  --accent: #d5e8e9;
-  --accent-foreground: #3d2c5e;
-  --destructive: #b3261e;
-  --border: #dce8ea;
-  --input: #8b80a0;
-  --ring: #3d2c5e;
-  --chart-1: #00949b;
-  --chart-2: #d9623f;
-  --chart-3: #6f55b0;
-  --chart-4: #a87a00;
-  --chart-5: #2f7fc4;
-  --chart-6: #c24f86;
-  --chart-7: #4f8a2b;
-  --good: #1d7a46;
-  --warn: #9a5b00;
-}
-
-/* Tonos oscuros derivados de Noche; la marca no usa negro. */
-.dark {
-  --background: #231938;
-  --foreground: #f4f1f9;
-  --card: #2d2147;
-  --card-foreground: #f4f1f9;
-  --popover: #2d2147;
-  --popover-foreground: #f4f1f9;
-  --primary: #74b4b6;
-  --primary-foreground: #231938;
-  --secondary: #382a57;
-  --secondary-foreground: #f4f1f9;
-  --muted: #382a57;
-  --muted-foreground: #c3b9d6;
-  --accent: #46366b;
-  --accent-foreground: #ffffff;
-  --destructive: #ffb4a9;
-  --border: #46366b;
-  --input: #8f80ae;
-  --ring: #74b4b6;
-  --chart-1: #1f9da3;
-  --chart-2: #d9683f;
-  --chart-3: #9079d6;
-  --chart-4: #b08a1e;
-  --chart-5: #4b8fd6;
-  --chart-6: #cf6399;
-  --chart-7: #6aa544;
-  --good: #7fd6a2;
-  --warn: #feddaa;
 }
 
 @layer base {
@@ -117,7 +46,7 @@
   html { @apply font-sans; color-scheme: light; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   html.dark { color-scheme: dark; }
   .light { color-scheme: light; }
-  .light, .yak-fonts { --hub-body: initial; --hub-heading: initial; @apply font-sans; }
+  .light, .brand-fonts { --hub-body: initial; --hub-heading: initial; @apply font-sans; }
   body { @apply bg-background text-foreground antialiased; }
   h1 { @apply font-heading font-extrabold text-balance; }
   h2, h3 { @apply font-heading font-bold text-balance; }
@@ -163,13 +92,13 @@
 }
 
 /* Editor visual: qué se puede tocar y qué está elegido. */
-.yak-canvas * { cursor: pointer; }
-.yak-canvas [data-edit]:hover { outline: 2px dashed #f07d5e; outline-offset: 4px; }
-.yak-canvas [data-block] { position: relative; }
-.yak-canvas [data-block]:hover::after { content: ""; position: absolute; inset: 0; z-index: 5; box-shadow: inset 0 0 0 2px #74b4b6; pointer-events: none; }
-.yak-canvas [data-edit][data-on] { outline: 3px solid #f07d5e; outline-offset: 4px; }
-.yak-canvas [data-block][data-on]::after { content: ""; position: absolute; inset: 0; z-index: 5; box-shadow: inset 0 0 0 4px #f07d5e; pointer-events: none; }
-.yak-canvas :is(div, img, svg, video, picture)[data-edit]:is(:hover, [data-on]) { outline-offset: -4px; }
-.yak-canvas [data-block]:empty { padding: 2rem; background: #eef6f7; text-align: center; }
-.yak-canvas [data-block]:empty::before { content: attr(data-name); }
-.yak-canvas .fx-hero { min-height: 36rem; }
+.edit-canvas * { cursor: pointer; }
+.edit-canvas [data-edit]:hover { outline: 2px dashed var(--color-atardecer); outline-offset: 4px; }
+.edit-canvas [data-block] { position: relative; }
+.edit-canvas [data-block]:hover::after { content: ""; position: absolute; inset: 0; z-index: 5; box-shadow: inset 0 0 0 2px var(--color-laguna); pointer-events: none; }
+.edit-canvas [data-edit][data-on] { outline: 3px solid var(--color-atardecer); outline-offset: 4px; }
+.edit-canvas [data-block][data-on]::after { content: ""; position: absolute; inset: 0; z-index: 5; box-shadow: inset 0 0 0 4px var(--color-atardecer); pointer-events: none; }
+.edit-canvas :is(div, img, svg, video, picture)[data-edit]:is(:hover, [data-on]) { outline-offset: -4px; }
+.edit-canvas [data-block]:empty { padding: 2rem; background: var(--color-agua); text-align: center; }
+.edit-canvas [data-block]:empty::before { content: attr(data-name); }
+.edit-canvas .fx-hero { min-height: 36rem; }

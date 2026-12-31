@@ -1,7 +1,13 @@
 /** Mapa de Bacalar dibujado con datos de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL), tomados el 2026-12-30. El crédito debe verse junto al mapa. Un cuadro de 1200 x 1200; cada unidad son 10 metros. */
 export const MAP_SIZE = 1200;
-/** Ubicado por la dirección: Boulevard Costero, entre las calles 24 y 26. Yak debe confirmar el punto exacto. */
-export const YAK = { x: 609.5, y: 523.6 };
+/** Dónde está la casa. Ubicado por la dirección: Boulevard Costero, entre las calles 24 y 26. Falta confirmar el punto exacto. */
+export const HOME = { x: 609.5, y: 523.6 };
+/** Lo que siempre cabe en pantalla. El resto del mapa se desborda hacia los lados. */
+export const VIEW = { x: 328, y: 360, w: 410, h: 560 };
+/** Al ver restaurantes y bares se acerca al centro. */
+export const CLOSE = { x: 588, y: 525, zoom: 3 };
+/** De qué lado va el nombre, para que no se encimen. */
+export const LEFT = ["fort", "black", "ado", "pirates"];
 export const SIGHTS = [
   { id: "fort", x: 594.4, y: 545.1 },
   { id: "pirates", x: 726.2, y: 621.5 },

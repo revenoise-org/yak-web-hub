@@ -22,7 +22,7 @@ export function RoomPageView({ lang, item, content, preview = false }: { lang: W
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-4 pb-20 outline-none sm:px-8">
         <Link href={`${ctx.root}/${ROOMS_PAGE}`} className="inline-flex min-h-11 items-center gap-2 font-medium underline-offset-4 hover:underline"><ArrowLeft aria-hidden className="size-5" />{t.rooms.back}</Link>
         <ul aria-label={`${t.rooms.photos} ${room.name}`} className="mt-2 grid gap-3 sm:grid-cols-2">
-          {photos.map((p, i) => <li key={p?.id ?? i} className={cn(photos.length % 2 === 1 && i === 0 && "sm:col-span-2")}><Picture file={p} scene={room.scene} alt={`${room.name} ${i + 1}`} priority={i === 0} sizes={photos.length === 1 ? "(min-width:1152px) 68rem, 100vw" : "(min-width:640px) 50vw, 100vw"} className="h-72 rounded-[22px] shadow-yak sm:h-[26rem]" /></li>)}
+          {photos.map((p, i) => <li key={p?.id ?? i} className={cn(photos.length % 2 === 1 && i === 0 && "sm:col-span-2")}><Picture file={p} scene={room.scene} alt={`${room.name} ${i + 1}`} priority={i === 0} sizes={photos.length === 1 ? "(min-width:1152px) 68rem, 100vw" : "(min-width:640px) 50vw, 100vw"} className="h-72 rounded-[22px] shadow-lift sm:h-[26rem]" /></li>)}
         </ul>
         <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
           <div>

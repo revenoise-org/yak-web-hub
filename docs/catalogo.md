@@ -31,12 +31,13 @@
 | `app/hub/` | Hub. `(app)/` son las pantallas con sesión; `login/`, la entrada simulada; `preview/`, la vista previa de la web; `files/`, los adjuntos privados. |
 | `app/media/` | Fotos y videos públicos de la web. |
 | `proxy.ts` · `lib/routing.ts` | La dirección decide si se muestra la web o el Hub. |
+| `client/` | **Todo lo propio del cliente**: nombre, colores, textos iniciales de la web, mapa, brandbook y enlaces. Para otro cliente: `docs/nuevo-cliente.md`. |
 | `components/ui/` · `components/hub/` · `components/web/` | Básicos, piezas del Hub y bloques de la web. |
 | `lib/data/` | Única puerta a los datos. |
 | `lib/permissions/` | Reglas de permisos. |
 | `lib/web/` | Reglas de la web: idiomas, bloques, reserva, buscadores. |
 | `lib/i18n/web/` | Textos fijos de la web, un archivo por idioma. |
-| `data/seed/` | Datos de ejemplo. `web/` es el contenido inicial de la web: un archivo por idioma y `pages.ts` con la estructura. |
+| `data/seed/` | Datos de ejemplo. |
 | `data/local/` | Lo que se guarda al usar la app, con `media/` y `attachments/`. Fuera de Git. Borrarla regresa todo al contenido inicial. |
 
 ## Piezas
@@ -64,13 +65,13 @@
 | `Table` · `Card` · `Badge` · `EmptyState` · `SectionHead` · `ViewToggle` · `CopyValue` | Tabla (fichas en celular), tarjeta, etiqueta, vacío, encabezado, cambio de vista y copiar | `components/ui/` |
 | `Sidebar` · `PageTitle` · `StarButton` · `PageIcon` | Menú por sección, título, favoritos e íconos | `components/hub/nav.tsx` |
 | `UserMenu` · `WallDrawer` · `MobileMenu` | Barra superior y cajón del Wall | `components/hub/controls.tsx` |
-| `brandbook` | Contenido completo del brandbook en español e inglés | `lib/hub/brandbook.ts` |
-| `BrandExample` | Ejemplos dibujados del brandbook (usos del logo, color, letra, foto, zonas seguras, aplicaciones). Uno nuevo: agrégalo a `BRAND_DEMOS` y ponlo en su tarjeta con `demo` | `components/brand/demos.tsx` |
+| `brandbook` | Contenido completo del brandbook en español e inglés | `client/brandbook.ts` · forma en `lib/hub/brandbook.ts` |
+| `BrandExample` | Ejemplos dibujados del brandbook (usos del logo, color, letra, foto, zonas seguras, aplicaciones). Uno nuevo: agrégalo a `BRAND_DEMOS` y ponlo en su tarjeta con `demo` | `client/brand-demos.tsx` |
 | `BrandGuide` | Una pestaña del brandbook. La usan Branding del Hub y la página pública `/es/brandbook` · `/en/brandbook` (enlace corto `/brandbook`), sin Hospitalidad (`PUBLIC_BRAND_TABS`) ni archivos del equipo | `components/brand/guide.tsx` · `app/web/[lang]/brandbook/` |
 | `webOrigin` | La web que corresponde a cada dirección del Hub, para enlazarla | `lib/routing.ts` |
 | `Message` | Sin acceso, no existe, no disponible | `components/hub/message.tsx` |
 | `BrandLogo` | Logo oficial en SVG (`public/brand/`) | `components/brand-logo.tsx` |
-| `brandLogos` | Logos descargables: mismo nombre en SVG, PNG y PDF de imprenta. Salen de las curvas originales del diseñador | `lib/hub/brandbook.ts` · `public/brand/` |
+| `brandLogos` | Logos descargables: mismo nombre en SVG, PNG y PDF de imprenta. Salen de las curvas originales del diseñador | `client/brandbook.ts` · `public/brand/` |
 | `brandFiles` · `groupLogos` · `groupSubBrands` | Logos, sub-marcas y tipografías de Branding leídos de la carpeta oficial de Drive: usa la carpeta `NN_Marca…` con el número más alto y sus carpetas `SVG`, `PNG`, `PDF_imprenta`, `Submarcas` y `Tipografia`. Si no está conectada o falla, salen los de `public/brand/`. La web pública no cambia sola | `lib/integrations/drive.ts` · `lib/hub/brand-files.ts` · `app/hub/files/brand/` |
 | `routeRequest` | Decide superficie, idioma y redirección de la raíz | `lib/routing.ts` |
 | `blockDefs` | Campos de cada bloque de la web | `lib/web/blocks.ts` |
@@ -87,10 +88,10 @@
 | `roomPath` · `findRoom` · `roomData` | Dirección de cada habitación y sus datos para buscadores | `lib/web/rooms.ts` · `lib/web/seo.ts` |
 | `SubBrand` · `amenityIcons` · `featureIcons` | Stickers de submarcas (van encima, sin ocupar renglón) e íconos de servicios | `components/web/icons.tsx` |
 | `AMENITIES` · `ROOM_FEATURES` | Qué hay en la casa y en cada cuarto; los servicios llegan por `cloudbeds.amenities()` | `lib/web/house.ts` |
-| `BacalarMap` · `map-data` | Mapa propio con datos de OpenStreetMap; su crédito debe verse siempre | `components/web/bacalar-map.tsx` · `lib/web/map-data.ts` |
+| `HouseMap` | Mapa propio con datos de OpenStreetMap; su crédito debe verse siempre | `components/web/house-map.tsx` · `client/map.ts` |
 | `MEDIA_RULES` · `mediaTopic` | Límites de fotos y videos, y nombres numerados para buscadores | `lib/web/media-rules.ts` |
-| `shadow-yak` | Sombra del brandbook | `app/globals.css` |
-| Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `data/seed/media.ts` |
+| `shadow-lift` | Sombra del brandbook | `app/globals.css` |
+| Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `client/content/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
 | `BookingBar` · `RoomBooking` · `ContinueBooking` | Barra de reserva, sus fechas y marcador del motor de Cloudbeds | `components/web/` |
 | `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
@@ -137,7 +138,7 @@
 | `LineChart` · `PageHead` · `SampleTag` | Línea por día y etiqueta "Datos de ejemplo" | `components/hub/charts/` |
 | `Cover` · `PageCards` · `[section]` | Portada con foto y fichas de pantallas; los usan Home y el inicio de cada sección | `components/hub/cover.tsx` · `components/hub/page-cards.tsx` · `app/hub/(app)/[section]/` |
 | Apariencia | Identidad (nombre, logo y favicon), fotos, frase y colores del Hub, solo Super admin. Revisa que las letras se lean | `lib/hub/appearance.ts` · `lib/data/appearance.ts` · `components/hub/settings/appearance.tsx` |
-| Letras del Hub | Las de Yak y diez comunes, para títulos y textos. `.yak-fonts` conserva las de la marca | `lib/hub/fonts.ts` · `app/hub/fonts.ts` |
+| Letras del Hub | Las de Yak y diez comunes, para títulos y textos. `.brand-fonts` conserva las de la marca | `lib/hub/fonts.ts` · `app/hub/fonts.ts` |
 | Módulos | Secciones y pantallas que se apagan en Settings → Módulos. `isOff` y `canOpenPage` lo revisan; una pantalla nueva se agrega a `MODULES` | `lib/hub/modules.ts` · `components/hub/settings/modules.tsx` |
 | `HubMark` | Logo del Hub: el propio o el de Yak | `components/hub/hub-mark.tsx` |
 | `contrast` | Contraste entre dos colores (WCAG) | `lib/hub/contrast.ts` |

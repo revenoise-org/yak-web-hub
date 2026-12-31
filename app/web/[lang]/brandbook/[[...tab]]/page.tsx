@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,7 +8,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { Tabs } from "@/components/hub/tabs";
 import { getPublicBrand } from "@/lib/data/docs";
 import type { HubLang } from "@/lib/data/types";
-import { brandIntro, PUBLIC_BRAND_TABS, say, type BrandTab } from "@/lib/hub/brandbook";
+import { brandIntro } from "@/client/brandbook";
+import { PUBLIC_BRAND_TABS, say, type BrandTab } from "@/lib/hub/brandbook";
 import { brandbookStrings } from "@/lib/i18n/brandbook";
 import { hubDocsStrings } from "@/lib/i18n/hub-docs";
 import { WEB_TEST_URL } from "@/lib/routing";
@@ -34,7 +36,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const title = tab === "story" ? own.site : `${t.tabs[tab]} · ${own.site}`, description = tab === "story" ? own.description : say(brandIntro[tab].text, lang);
   return {
     metadataBase: new URL(INDEXABLE ? SITE_URL : WEB_TEST_URL), title, description,
-    openGraph: { title, description, url: path(lang, tab), siteName: "The Yak Lake House", type: "website", images: [{ url: `/${lang}/og`, width: 1200, height: 630, alt: "The Yak Lake House" }] },
+    openGraph: { title, description, url: path(lang, tab), siteName: client.name, type: "website", images: [{ url: `/${lang}/og`, width: 1200, height: 630, alt: client.name }] },
     // Se comparte con enlace: no sale en buscadores.
     robots: { index: false, follow: false },
   };

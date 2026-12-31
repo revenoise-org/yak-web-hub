@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/surface";
 import { PublicSwitch } from "@/components/hub/agenda/week-tools";
 import { openPage } from "@/components/hub/open-page";
 import { RecordManager } from "@/components/hub/records/record-manager";
-import { cancunNow } from "@/lib/agenda/week";
+import { houseNow } from "@/lib/agenda/week";
 import { getPromos } from "@/lib/data/catalogs";
 import { formatDay, formatMoney, weekdayShort } from "@/lib/hub/format";
 
@@ -13,7 +13,7 @@ export default async function PromosPage() {
   const { denied, t, lang } = await openPage("agenda_promos");
   if (denied) return denied;
   const { rows, can, showPromos } = await getPromos();
-  const a = t.agenda, today = cancunNow().date;
+  const a = t.agenda, today = houseNow().date;
   const k = t.columns;
   const stateOf = (p: (typeof rows)[number]) => (p.active && p.validTo && p.validTo < today ? "expired" : p.active ? "valid" : "inactive");
   return (

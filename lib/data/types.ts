@@ -1,7 +1,7 @@
 /**
  * Modelo de datos completo. Cada tipo será una tabla en Supabase (fase 8).
  * Lo sensible va en su propia tabla (BankDetails, SlotResult) para que el permiso se aplique por tabla.
- * Fechas: "YYYY-MM-DD" y horas "HH:mm", siempre en America/Cancun. Importes en MXN.
+ * Fechas: "YYYY-MM-DD" y horas "HH:mm", siempre en la hora de la casa (`client.timeZone`). Importes en MXN.
  */
 import type { ChartModule } from "@/lib/hub/charts";
 import type { ListTone, SimpleList } from "@/lib/hub/lists";
@@ -70,7 +70,7 @@ export type BlockType =
   | "groups" | "contact" | "engine" | "legal" | "site" | "agenda" | "amenities";
 export interface WebItem {
   id: Id; visible: boolean;
-  /** Dato tomado del sitio anterior que Yak debe confirmar. */
+  /** Dato tomado del sitio anterior que falta confirmar. */
   toConfirm?: boolean;
   /** Reseña de ejemplo: nunca se publica. */
   example?: boolean;

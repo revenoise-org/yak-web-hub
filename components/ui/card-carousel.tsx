@@ -20,7 +20,7 @@ export function CardCarousel({ slides, label, previous, next, depth, slideClass,
   // Para dar la vuelta sin huecos en pantallas anchas hacen falta tarjetas de sobra.
   const times = slides.length > 1 ? Math.max(1, Math.ceil(18 / slides.length)) : 1;
   const all = Array.from({ length: times }, (_, n) => slides.map((s) => ({ ...s, key: `${s.id}-${n}` }))).flat();
-  const arrow = "absolute top-1/2 z-20 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-espuma text-noche opacity-75 shadow-yak ring-1 ring-noche/10 transition duration-300 group-hover/row:opacity-100 hover:scale-110 hover:bg-arena focus-visible:opacity-100 sm:size-14 sm:group-hover/row:scale-110 sm:hover:!scale-125 [@media(hover:none)]:opacity-100";
+  const arrow = "absolute top-1/2 z-20 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-espuma text-noche opacity-75 shadow-lift ring-1 ring-noche/10 transition duration-300 group-hover/row:opacity-100 hover:scale-110 hover:bg-arena focus-visible:opacity-100 sm:size-14 sm:group-hover/row:scale-110 sm:hover:!scale-125 [@media(hover:none)]:opacity-100";
   return (
     <div id={id} role="group" aria-label={label} className={cn("card-carousel group/row", depth && "card-depth")}>
       {slides.some((s) => s.backdrop) && <div aria-hidden className="card-backdrop">{slides.map((s, i) => <div key={s.id} data-on={i === at || undefined}>{s.backdrop}</div>)}</div>}

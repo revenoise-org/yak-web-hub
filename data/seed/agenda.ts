@@ -2,7 +2,7 @@ import type {
   Activity, AgendaSettings, BankDetails, BarPromo, CatalogItem, Contact, ContactCategory, Localized, NightEvent, Slot, SlotResult, TalentProfile, VolunteerCount, Week, WeekGoal,
 } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
-import { seedPages, seedText } from "./web/pages";
+import { seedPages, seedText } from "@/client/content/pages";
 
 /** Todo es inventado: personas, teléfonos, cuentas, horarios y cifras. */
 const at = { createdAt: "2026-12-01T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z" };

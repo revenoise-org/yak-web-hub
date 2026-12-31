@@ -87,8 +87,8 @@ export function WallDrawer({ t, children }: { t: HubStrings; children: React.Rea
   const tab = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const show = () => setOpen(true);
-    window.addEventListener("yak-wall", show);
-    return () => window.removeEventListener("yak-wall", show);
+    window.addEventListener("open-wall", show);
+    return () => window.removeEventListener("open-wall", show);
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -112,5 +112,5 @@ export function WallDrawer({ t, children }: { t: HubStrings; children: React.Rea
   );
 }
 export function WallButton({ label }: { label: string }) {
-  return <Button variant="ghost" size="icon" className="lg:hidden" aria-label={label} title={label} onClick={() => window.dispatchEvent(new Event("yak-wall"))}><Newspaper aria-hidden /></Button>;
+  return <Button variant="ghost" size="icon" className="lg:hidden" aria-label={label} title={label} onClick={() => window.dispatchEvent(new Event("open-wall"))}><Newspaper aria-hidden /></Button>;
 }

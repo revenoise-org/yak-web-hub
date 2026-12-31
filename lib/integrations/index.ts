@@ -1,6 +1,6 @@
 import "server-only";
 import type { Provider } from "@/lib/data/types";
-import { todayInCancun } from "@/lib/web/booking";
+import { houseToday } from "@/lib/web/booking";
 import type { Amenity } from "@/lib/web/house";
 import { brandFiles } from "./drive";
 import * as sample from "./sample";
@@ -22,7 +22,7 @@ export const cloudbeds = {
 };
 
 /** Reuniones de la persona. Google Calendar se conecta en la fase 8. */
-export const calendar = { events: async (_userId: string) => sample.calendarEvents(todayInCancun()) };
+export const calendar = { events: async (_userId: string) => sample.calendarEvents(houseToday()) };
 
 /** Nombres en .env.local. `secret`: solo se muestran sus últimos 4 caracteres. */
 export const providers: { id: Provider; vars: { name: string; secret: boolean }[] }[] = [

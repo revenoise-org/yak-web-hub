@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { media as seedMedia } from "@/data/seed/media";
+import { media as seedMedia } from "@/client/content/media";
 import { levels } from "@/data/seed/levels";
 import { users } from "@/data/seed/users";
-import { seedPages } from "@/data/seed/web/pages";
+import { seedPages } from "@/client/content/pages";
 import type { Localized, MediaFile, WebPage, WebRecord } from "@/lib/data/types";
 import { detectFile } from "@/lib/files";
 import { usersWho } from "@/lib/hub/recipients";

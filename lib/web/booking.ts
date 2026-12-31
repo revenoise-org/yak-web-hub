@@ -1,3 +1,5 @@
+import { client } from "@/client";
+
 export interface BookingRange { checkIn: string; checkOut: string }
 
 export const isDate = (v: string | null | undefined): v is string => {
@@ -20,9 +22,9 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Hoy en Bacalar, sin importar dónde esté la persona o el servidor. */
-export function todayInCancun(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cancun", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+/** Hoy en la casa, sin importar dónde esté la persona o el servidor. */
+export function houseToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: client.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
 /** Mismo día de otro mes; si ese mes es más corto, su último día. */

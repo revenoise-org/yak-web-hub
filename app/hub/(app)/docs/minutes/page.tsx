@@ -7,7 +7,7 @@ import { Tabs } from "@/components/hub/tabs";
 import { Button } from "@/components/ui/button";
 import { SectionHead } from "@/components/ui/surface";
 import { Cell, Row, Table } from "@/components/ui/table";
-import { cancunNow } from "@/lib/agenda/week";
+import { houseNow } from "@/lib/agenda/week";
 import { listMinutes } from "@/lib/data/docs";
 import { formatDay } from "@/lib/hub/format";
 
@@ -16,7 +16,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function MinutesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { denied, t: all, lang } = await openPage("minutes");
   if (denied) return denied;
-  const t = all.minutes, past = (await searchParams).tab === "past", today = cancunNow().date;
+  const t = all.minutes, past = (await searchParams).tab === "past", today = houseNow().date;
   const { minutes, people, events, can } = await listMinutes();
   const k = all.columns;
   const shown = minutes.filter((m) => m.date < today === past);
