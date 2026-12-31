@@ -13,7 +13,7 @@ Los niveles y las excepciones se siguen cambiando en Settings, y la base los obe
 | Qué se guarda | Quién lo ve | Quién lo cambia |
 |---|---|---|
 | Personas, niveles, invitaciones | Super admin. Cada quien ve su propia ficha y su nivel | Solo Super admin |
-| Apariencia del Hub | Todos la ven aplicada | Solo Super admin |
+| Apariencia, identidad y módulos del Hub | Todos la ven aplicada | Solo Super admin |
 | Preferencias (idioma, tema, favoritos, tableros) | Cada quien las suyas | Cada quien las suyas |
 | Contactos y talento | Según su nivel. Quien tiene "solo talento" no ve a los demás | Igual |
 | **Teléfono de contactos** | Quien tenga el permiso de teléfono (todos o solo talento) | Igual, si además puede cambiar contactos |

@@ -1,10 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { saveAppearance } from "@/lib/data/appearance";
+import { saveAppearance, saveBrandImage, saveModules } from "@/lib/data/appearance";
 import { removeKey, removeOwnKey, saveKey, saveOwnKey, testOwnKey } from "@/lib/data/keys";
 import { checkConnection, checkServices, saveAlerts } from "@/lib/data/monitoring";
 import { createReport, deleteReport } from "@/lib/data/reports";
+import { filesFrom } from "@/lib/data/uploads";
+import { BRAND_IMAGES } from "@/lib/hub/appearance";
 import { cancelInvitation, invite, listLevels, resetLevel, restoreSamples, saveLevel, saveUser } from "@/lib/data/settings";
 
 /** El permiso se revisa en lib/data, dentro de cada función. */
@@ -13,6 +15,11 @@ async function then<T>(work: Promise<T>): Promise<T> {
   refresh();
   return result;
 }
+export async function uploadBrandImageAction(form: FormData, kind: string) {
+  const [file] = await filesFrom(form, "file"), use = BRAND_IMAGES.find((k) => k === kind);
+  return file && use ? saveBrandImage(file, use) : { error: "type" as const };
+}
+export const saveModulesAction = async (off: unknown) => then(saveModules(off));
 export const saveAppearanceAction = async (look: unknown) => then(saveAppearance(look));
 export const saveUserAction = async (id: string, change: unknown) => then(saveUser(String(id), change));
 export const inviteAction = async (email: string, level: string) => then(invite(String(email), String(level)));

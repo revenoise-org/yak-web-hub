@@ -212,12 +212,14 @@ create table public.agenda_settings (
   show_ribbon boolean,
   ribbon_tone text
 );
--- Fotos, colores y frase del Hub. Un solo renglón; sin él, el Hub se ve como el original.
+-- Identidad, fotos, colores, frase y módulos apagados del Hub. Un solo renglón; sin él, el Hub se ve como el original.
 create table public.hub_appearance (
   id text primary key check (id = 'hub'),
   images jsonb not null default '{}',
   colors jsonb not null default '{}',
   welcome jsonb,
+  brand jsonb,
+  modules_off text[],
   updated_at timestamptz not null
 );
 

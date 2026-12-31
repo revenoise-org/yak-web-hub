@@ -4,12 +4,14 @@ import { useEffect, useOptimistic, useState, useSyncExternalStore, useTransition
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, BadgePercent, BarChart3, BedDouble, CalendarCheck, CalendarDays, Check, ChevronsUpDown, CircleGauge, ClipboardList, Contact, FileText, FolderOpen, Globe, Home, KeyRound, LayoutGrid,
+  Activity, BadgePercent, BarChart3, BedDouble, Blocks, CalendarCheck, CalendarDays, Check, ChevronsUpDown, CircleGauge, ClipboardList, Contact, FileText, FolderOpen, Globe, Home, KeyRound, LayoutGrid,
   Link2, ListChecks, type LucideIcon, Megaphone, MoonStar, Palette, PencilRuler, Send, Settings, Share2, ShieldCheck, Sparkles, Star, Sun, SwatchBook, Trophy, UserCog, Users, Utensils, Wine,
 } from "lucide-react";
 import { toggleFavorite } from "@/app/hub/actions";
-import { BrandLogo } from "@/components/brand-logo";
+import { HubMark } from "@/components/hub/hub-mark";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
+import type { HubBrand } from "@/lib/data/types";
+import { HUB_NAME } from "@/lib/hub/appearance";
 import type { GroupId, HubPageId } from "@/lib/hub/pages";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { publicPath } from "@/lib/routing";
@@ -21,7 +23,7 @@ const pageIcons: Record<HubPageId, LucideIcon> = {
   ops_promotions: BadgePercent, ops_rooms: BedDouble, ops_availability: CalendarCheck, table_reservations: Utensils,
   metrics_web: BarChart3, metrics_ads: Megaphone, metrics_organic: Share2, metrics_operation: CircleGauge, metrics_reports: Sparkles,
   request_new: Send, request_status: ClipboardList, web_editor: PencilRuler,
-  settings_users: Users, settings_levels: ShieldCheck, settings_lists: ListChecks, settings_account: UserCog, settings_appearance: SwatchBook, settings_keys: KeyRound, settings_monitoring: Activity,
+  settings_users: Users, settings_levels: ShieldCheck, settings_lists: ListChecks, settings_account: UserCog, settings_appearance: SwatchBook, settings_modules: Blocks, settings_keys: KeyRound, settings_monitoring: Activity,
 };
 const sectionIcons: Record<GroupId, LucideIcon> = { docs: FolderOpen, metrics: BarChart3, agenda: CalendarDays, operations: BedDouble, web: Globe, settings: Settings };
 
@@ -71,8 +73,9 @@ export function StarButton({ id, name, on, t, className }: { id: string; name: s
 }
 
 /** Logo, selector de sección y solo las páginas de esa sección. */
-export function Sidebar({ sections, favorites, t, onNavigate }: { sections: NavSection[]; favorites: string[]; t: HubStrings; onNavigate?: () => void }) {
+export function Sidebar({ brand, sections, favorites, t, onNavigate }: { brand?: HubBrand; sections: NavSection[]; favorites: string[]; t: HubStrings; onNavigate?: () => void }) {
   const { active, current, path, pick } = useSection(sections);
+  const name = brand?.name ?? HUB_NAME;
   const starred = sections.flatMap((s) => s.items).filter((i) => favorites.includes(i.id));
   if (!active) return null;
   const Icon = sectionIcons[active.id];
@@ -86,7 +89,7 @@ export function Sidebar({ sections, favorites, t, onNavigate }: { sections: NavS
   const heading = "mb-1 px-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase";
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/" onClick={onNavigate} aria-label="Yak Hub, Home" className="flex min-h-11 items-center gap-2.5 px-2"><BrandLogo mark className="h-8 dark:hidden" /><BrandLogo mark light className="hidden h-8 dark:block" /><span className="font-heading text-lg font-extrabold">Yak Hub</span></Link>
+      <Link href="/" onClick={onNavigate} aria-label={`${name}, Home`} className="flex min-h-11 items-center gap-2.5 px-2"><HubMark brand={brand} className="h-8" />{!brand?.hideName && <span className="min-w-0 truncate font-heading text-lg font-extrabold">{name}</span>}</Link>
       {sections.length > 1 && (
         <Menu>
           <MenuTrigger aria-label={`${t.shell.changeSection}: ${active.label}`} className="flex h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left ring-1 ring-border transition-colors hover:bg-muted data-[state=open]:bg-muted lg:h-9">

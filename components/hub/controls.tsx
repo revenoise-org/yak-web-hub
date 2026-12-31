@@ -8,7 +8,7 @@ import { setLang, setTheme, signOut, switchUser } from "@/app/hub/actions";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuLine, MenuTrigger } from "@/components/ui/menu";
 import { SidePanel } from "@/components/ui/side-panel";
-import type { HubLang, Theme } from "@/lib/data/types";
+import type { HubBrand, HubLang, Theme } from "@/lib/data/types";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { cn } from "@/lib/utils";
 import { Sidebar, type NavSection } from "./nav";
@@ -47,12 +47,12 @@ export function DemoUserSelect({ current, options, label }: { current: string; o
   );
 }
 
-export function MobileMenu({ sections, favorites, t }: { sections: NavSection[]; favorites: string[]; t: HubStrings }) {
+export function MobileMenu({ brand, sections, favorites, t }: { brand?: HubBrand; sections: NavSection[]; favorites: string[]; t: HubStrings }) {
   const [open, setOpen] = useState(false);
   return (
     <SidePanel side="left" title={t.menu} closeLabel={t.close} open={open} onOpenChange={setOpen}
       trigger={<Button variant="ghost" size="icon" className="lg:hidden" aria-label={t.openMenu}><MenuIcon aria-hidden /></Button>}>
-      <Sidebar sections={sections} favorites={favorites} t={t} onNavigate={() => setOpen(false)} />
+      <Sidebar brand={brand} sections={sections} favorites={favorites} t={t} onNavigate={() => setOpen(false)} />
     </SidePanel>
   );
 }

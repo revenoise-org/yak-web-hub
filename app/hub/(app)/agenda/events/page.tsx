@@ -3,13 +3,13 @@ import { formatMoney } from "@/lib/hub/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/surface";
 import Link from "next/link";
+import { canOpenPage } from "@/lib/hub/pages";
 import { openPage } from "@/components/hub/open-page";
 import { RecordManager } from "@/components/hub/records/record-manager";
 import { Tabs } from "@/components/hub/tabs";
 import { cancunNow } from "@/lib/agenda/week";
 import { getEvents } from "@/lib/data/catalogs";
 import { formatDay } from "@/lib/hub/format";
-import { can as may } from "@/lib/permissions/check";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("agenda_events")).title });
 const TABS = ["event", "event_type", "genre", "theme", "dresscode"] as const;
@@ -27,7 +27,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     <div>
       <div className="flex flex-wrap items-start justify-between gap-x-4">
         <Tabs label={t.pages.agenda_events} items={TABS.map((x) => ({ href: x === "event" ? "/agenda/events" : `/agenda/events?tab=${x}`, label: t.agenda.tabs[x], active: x === tab }))} />
-        {may(viewer, "contacts", "view") && <Button asChild variant="ghost" className="max-sm:mb-3"><Link href="/docs/contacts?c=talent">{t.agenda.talentLink}</Link></Button>}
+        {canOpenPage(viewer, "contacts") && <Button asChild variant="ghost" className="max-sm:mb-3"><Link href="/docs/contacts?c=talent">{t.agenda.talentLink}</Link></Button>}
       </div>
       {tab === "event" ? (
         <RecordManager key={tab} form="event" lang={lang} t={t} can={can} addable={addable} choices={choices} newLabel={t.agenda.newRecord.event} defaults={{ guestPrice: 0, externalPrice: 0 }}

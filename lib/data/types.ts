@@ -42,10 +42,12 @@ export type ActivityColor = "laguna" | "arena" | "atardecer" | "agua" | "noche";
 /** Lo que ve el público de la agenda. Es un solo registro. */
 /** Foto de una portada del Hub y qué parte se conserva al recortarla. */
 export interface Cover { url: string; focus: "top" | "center" | "bottom" }
+/** Identidad del Hub, para usarlo con otra marca. */
+export interface HubBrand { name?: string; logo?: string; logoDark?: string; icon?: string; /** El logo ya trae el nombre. */ hideName?: boolean; /** Letras de `lib/hub/fonts.ts`. */ heading?: string; body?: string }
 /** Un solo registro. Lo que no aparece se queda como el original. */
 export interface HubAppearance {
   id: "hub"; images: Partial<Record<"home" | "login" | "docs" | "metrics" | "agenda" | "operations" | "web" | "settings", Cover>>;
-  colors: Partial<Record<Theme, Partial<Record<"primary" | "accent" | "background", string>>>>; /** Frase bajo el saludo. */ welcome?: Partial<Record<HubLang, string>>; updatedAt: string;
+  colors: Partial<Record<Theme, Partial<Record<"primary" | "accent" | "background", string>>>>; /** Frase bajo el saludo. */ welcome?: Partial<Record<HubLang, string>>; brand?: HubBrand; /** Secciones y pantallas apagadas. */ modulesOff?: string[]; updatedAt: string;
 }
 export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche" }
 /** Sin `revenue`: lo capturó quien no ve ingresos. */

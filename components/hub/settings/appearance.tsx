@@ -3,22 +3,24 @@
 import { useState, useTransition } from "react";
 import { RotateCcw } from "lucide-react";
 import { saveAppearanceAction } from "@/app/hub/settings-actions";
+import { BrandImageField } from "@/components/hub/settings/brand-image";
 import { MediaPicker } from "@/components/hub/editor/media-picker";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { Card, SectionHead } from "@/components/ui/surface";
 import { toast } from "@/components/ui/toast";
-import type { HubAppearance, HubLang, MediaFile, Theme } from "@/lib/data/types";
-import { appearanceStyle, COLORS, colorProblem, coverPhoto, COVERS, FOCUS, ORIGINAL, SUGGESTED, THEMES, WELCOME_MAX, type ColorId, type CoverId } from "@/lib/hub/appearance";
+import type { HubAppearance, HubBrand, HubLang, MediaFile, Theme } from "@/lib/data/types";
+import { appearanceStyle, COLORS, colorProblem, coverPhoto, COVERS, FOCUS, HUB_NAME, NAME_MAX, ORIGINAL, SUGGESTED, THEMES, WELCOME_MAX, type ColorId, type CoverId } from "@/lib/hub/appearance";
+import { fontCss, fontOf, FONTS, fontStyle, FONT_USES, YAK_FONTS } from "@/lib/hub/fonts";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { cn } from "@/lib/utils";
 
-type Look = Pick<HubAppearance, "images" | "colors" | "welcome">;
+type Look = Pick<HubAppearance, "images" | "colors" | "welcome" | "brand">;
 
 /** Fotos, frase y colores del Hub. Nada cambia para los demás hasta guardar. */
 export function AppearanceForm({ look, media: library, t: all }: { look: Look; media: MediaFile[]; t: HubStrings }) {
   const t = all.look;
-  const [saved, setSaved] = useState<Look>({ images: look.images, colors: look.colors, welcome: look.welcome });
+  const [saved, setSaved] = useState<Look>({ images: look.images, colors: look.colors, welcome: look.welcome, brand: look.brand });
   const [value, setValue] = useState(saved);
   const [media, setMedia] = useState(library);
   const [pending, start] = useTransition();
@@ -32,6 +34,7 @@ export function AppearanceForm({ look, media: library, t: all }: { look: Look; m
     return { ...v, colors: { ...v.colors, [theme]: color === ORIGINAL[theme][id] ? rest : { ...rest, [id]: color } } };
   });
   const setWelcome = (lang: HubLang, text: string) => setValue((v) => ({ ...v, welcome: { ...v.welcome, [lang]: text } }));
+  const setBrand = (change: HubBrand) => setValue((v) => ({ ...v, brand: { ...v.brand, ...change } }));
   const save = () => start(async () => {
     try {
       if (await saveAppearanceAction(value)) { setSaved(value); toast(all.records.saved); } else toast(all.records.failed, true);
@@ -41,6 +44,31 @@ export function AppearanceForm({ look, media: library, t: all }: { look: Look; m
   return (
     <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-col gap-10">
       <p className="max-w-prose text-sm text-muted-foreground">{t.intro}</p>
+
+      <section><SectionHead title={t.brand} note={t.brandNote} />
+        <Card className="flex flex-col gap-5 p-4">
+          <div className="grid items-end gap-4 md:grid-cols-2">
+            <label className="text-sm font-medium">{t.name}<input value={value.brand?.name ?? ""} maxLength={NAME_MAX} placeholder={HUB_NAME} onChange={(e) => setBrand({ name: e.target.value })} className={`mt-1 ${fieldClass}`} /></label>
+            {value.brand?.logo && <label className="flex min-h-11 items-center gap-3 text-sm lg:min-h-9"><input type="checkbox" checked={!!value.brand.hideName} onChange={(e) => setBrand({ hideName: e.target.checked })} className="size-5 accent-primary" />{t.hideName}</label>}
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            <BrandImageField kind="logo" label={t.logo} note={t.logoNote} value={value.brand?.logo} initial="/brand/yak_isotipo_noche.svg" onChange={(logo) => setBrand({ logo })} t={t} />
+            <BrandImageField kind="logoDark" dark label={t.logoDark} note={t.logoDarkNote} value={value.brand?.logoDark} initial={value.brand?.logo ?? "/brand/yak_isotipo_blanco.svg"} onChange={(logoDark) => setBrand({ logoDark })} t={t} />
+            <BrandImageField kind="icon" label={t.icon} note={t.iconNote} value={value.brand?.icon} initial="/brand/yak_icono_noche.svg" onChange={(icon) => setBrand({ icon })} t={t} />
+          </div>
+        </Card></section>
+
+      <section><SectionHead title={t.fonts} note={t.fontsNote} />
+        <Card className="flex flex-col gap-5 p-4">
+          <div aria-hidden className="rounded-lg bg-muted p-4 font-sans" style={fontStyle(value.brand)}><p className="font-heading text-2xl font-extrabold">{t.fontTitle}</p><p className="mt-1 max-w-prose text-sm">{t.fontText}</p></div>
+          {FONT_USES.map((use) => (
+            <fieldset key={use}><legend className="text-sm font-medium">{t.fontUses[use]}</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{FONTS.map((f) => (
+                <button key={f.id} type="button" aria-pressed={fontOf(value.brand, use) === f.id} onClick={() => setBrand({ [use]: f.id === YAK_FONTS[use] ? undefined : f.id })} style={{ fontFamily: fontCss(f.id) }}
+                  className={cn("min-h-11 rounded-lg px-3 py-2 text-left text-base ring-1 ring-border hover:bg-muted aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:ring-2 aria-pressed:ring-ring", use === "heading" && "font-bold")}>{f.name}</button>
+              ))}</div></fieldset>
+          ))}
+        </Card></section>
 
       <section><SectionHead title={t.photos} note={t.photosNote} />
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{COVERS.map((id) => {

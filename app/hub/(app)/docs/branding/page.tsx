@@ -27,7 +27,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
         <Tabs label={all.pages.branding} items={BRAND_TABS.map((x) => ({ href: x === "story" ? "/docs/branding" : `/docs/branding?s=${x}`, label: t.tabs[x], active: x === tab }))} />
         <div className="flex items-center max-sm:mb-3"><Button asChild variant="ghost"><a href={shared} target="_blank" rel="noopener">{t.open}<ExternalLink aria-hidden /></a></Button><CopyValue value={shared} label={t.copy} done={t.copied} /></div>
       </div>
-      <BrandGuide tab={tab} lang={lang} t={t} files={official} notes={{ logos: t.source[official.from], areas: t.source[official.areasFrom] }}>
+      <div className="yak-fonts"><BrandGuide tab={tab} lang={lang} t={t} files={official} notes={{ logos: t.source[official.from], areas: t.source[official.areasFrom] }}>
         {tab === "logo" && (
           <section><SectionHead title={t.uploaded} note={t.fileHint}>{can.create && <LogoForm t={all} />}</SectionHead>
             {!logos.length ? <EmptyState icon={FolderOpen} title={t.noLogos} /> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{logos.map((l) => (
@@ -36,7 +36,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
                 <div className="flex h-36 items-center justify-center bg-laguna p-4">{l.file.type.startsWith("image/") ? <img src={`/files/${l.id}`} alt={l.name} className="max-h-full max-w-full object-contain" /> : <span className="font-heading text-2xl font-bold text-noche">PDF</span>}</div>
                 <div className="flex flex-wrap items-center justify-between gap-2 p-4"><h3 className="min-w-0 text-base break-words">{l.name}</h3><div className="flex gap-1">{<BrandDownload href={`/files/${l.id}`} name={l.name} file={l.file.name} label={t.download} />}{can.delete && <RemoveLogo id={l.id} name={l.name} t={all} />}</div></div></Card></li>))}</ul>}</section>
         )}
-      </BrandGuide>
+      </BrandGuide></div>
     </div>
   );
 }

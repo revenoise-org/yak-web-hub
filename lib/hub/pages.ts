@@ -1,3 +1,4 @@
+import { isOff } from "./modules";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
@@ -47,6 +48,7 @@ export const hubPages: readonly HubPage[] = [
   page("settings_levels", "/settings/levels", "settings", "settings"),
   page("settings_lists", "/settings/lists", "lists", "settings"),
   page("settings_appearance", "/settings/appearance", "settings", "settings", "edit"),
+  page("settings_modules", "/settings/modules", "settings", "settings", "edit"),
   page("settings_keys", "/settings/keys", "keys", "settings"),
   page("settings_monitoring", "/settings/monitoring", "monitoring", "settings"),
   page("settings_account", "/settings/account", "reports", "settings"),
@@ -56,8 +58,11 @@ export const hubPages: readonly HubPage[] = [
 export const sectionPath = (id: GroupId) => `/${id}`;
 
 export function canOpen(who: PermissionHolder, p: HubPage): boolean {
-  return can(who, p.section, p.action);
+  return !isOff(who.off, p.id, p.group) && can(who, p.section, p.action);
 }
+
+/** Para enlaces de una pantalla a otra. */
+export const canOpenPage = (who: PermissionHolder, id: HubPageId) => canOpen(who, hubPages.find((p) => p.id === id)!);
 
 export function visiblePages(who: PermissionHolder): HubPage[] {
   return hubPages.filter((p) => canOpen(who, p));

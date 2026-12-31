@@ -40,4 +40,6 @@ export interface Overrides {
 export interface PermissionHolder {
   level: Level;
   overrides?: Overrides;
+  /** Módulos apagados en todo el Hub. Quitan pantallas, no permisos. */
+  off?: string[];
 }

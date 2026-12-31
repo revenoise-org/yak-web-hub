@@ -29,6 +29,8 @@ describe.concurrent.each(users)("$email entra por enlace directo", (user) => {
     const results = await Promise.all(pages.map((p) => get(hub, p.path, user.id)));
     results.forEach((r, i) => {
       expect(r.status).toBe(200);
+      // Una pantalla que falla también responde 200: el error viaja dentro.
+      expect(r.body, `falla ${pages[i].path}`).not.toMatch(/data-dgst="\d+"|:E\{\\"digest\\":\\"\d+\\"/);
       expect(r.body.includes(`<h1 class="text-3xl">${t.noAccess.title}</h1>`), pages[i].path).toBe(!canOpen(who, pages[i]));
     });
   });
@@ -51,6 +53,12 @@ describe.concurrent.each(users)("$email entra por enlace directo", (user) => {
   });
 });
 
+test("la pestaña del Hub tiene nombre e ícono", async () => {
+  const { body } = await get(hub, "/login");
+  const icon = /<link rel="icon" href="([^"]+)"/.exec(body)?.[1];
+  expect((await get(hub, icon!)).status).toBe(200);
+  expect((await get(hub, "/app-icon/otro.png")).status).toBe(404);
+});
 test("sin entrar, el Hub manda a la pantalla de entrada", async () => {
   for (const path of ["/", "/docs/contacts"]) {
     const r = await get(hub, path);

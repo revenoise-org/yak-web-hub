@@ -133,11 +133,11 @@ describe("métricas", () => {
 
 describe("apariencia", () => {
   test("solo Super admin la ve y la cambia; los demás la reciben aplicada", async () => {
-    const look = await import("@/lib/data/appearance"), { listMedia } = await import("@/lib/data/web");
+    const look = { ...(await import("@/lib/data/appearance")), ...(await import("@/lib/data/look")) }, { listMedia } = await import("@/lib/data/web");
     const url = (await listMedia()).find((x) => x.kind === "image")!.url;
     for (const id of ["admin", "staff", "reader"]) {
       as(id);
-      for (const f of [() => look.getAppearanceEditor(), () => look.saveAppearance({})]) await expect(f(), id).rejects.toThrow("Sin permiso");
+      for (const f of [() => look.getAppearanceEditor(), () => look.saveAppearance({}), () => look.saveModules([]), () => look.saveBrandImage(new File(["x"], "x.png"), "logo")]) await expect(f(), id).rejects.toThrow("Sin permiso");
     }
     as("super");
     expect(await look.saveAppearance({ images: { home: { url: "/otra.webp" } } })).toBe(false);
@@ -148,5 +148,35 @@ describe("apariencia", () => {
     as("super");
     expect(await look.saveAppearance({})).toBe(true);
     expect(await look.getAppearance()).toMatchObject({ images: {}, colors: {} });
+  });
+});
+
+describe("identidad y módulos", () => {
+  const load = async () => ({ ...(await import("@/lib/data/appearance")), ...(await import("@/lib/data/look")) });
+  test("logo e ícono: acepta SVG y lo vuelve imagen; el favicon solo entrega el que está en uso", async () => {
+    const look = await load(), svg = (n: number) => new File([`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><script>alert(1)</script><rect width="${n}" height="${n}" fill="red"/></svg>`], "logo.svg");
+    expect(await look.saveBrandImage(new File(["hola"], "logo.png"), "icon")).toEqual({ error: "type" });
+    expect(await look.saveBrandImage(new File([new Uint8Array(5e6)], "logo.png"), "icon")).toEqual({ error: "size" });
+    const saved = await look.saveBrandImage(svg(100), "icon") as { url: string };
+    const file = saved.url.replace("/media/", "").replace(".webp", ".png");
+    expect(await look.readAppIcon(file)).toBeNull();
+    expect(await look.saveAppearance({ brand: { name: " Casa Demo ", icon: saved.url } })).toBe(true);
+    expect((await look.getAppearance()).brand).toEqual({ name: "Casa Demo", icon: saved.url });
+    const png = (await look.readAppIcon(file))!;
+    expect(png.toString("latin1", 1, 4)).toBe("PNG");
+    expect(await look.saveAppearance({ brand: { icon: "https://example.com/x.webp" } })).toBe(false);
+  });
+  test("apagar un módulo cierra sus pantallas para todos y no se pierde al cambiar la apariencia", async () => {
+    const look = await load(), { getViewer } = await import("@/lib/data"), { canOpenPage, sectionsFor } = await import("@/lib/hub/pages");
+    await look.saveModules(["metrics", "links", "wall", "settings", "settings_users", "rara"]);
+    expect((await look.getAppearance()).modulesOff?.toSorted()).toEqual(["links", "metrics", "wall"]);
+    await look.saveAppearance({ brand: { name: "Demo" } });
+    const v = (await getViewer())!;
+    expect(sectionsFor(v).map((s) => s.id)).not.toContain("metrics");
+    for (const id of ["metrics_web", "links", "settings_account"] as const) expect(canOpenPage(v, id), id).toBe(false);
+    for (const id of ["contacts", "settings_users", "settings_modules"] as const) expect(canOpenPage(v, id), id).toBe(true);
+    await look.saveModules([]);
+    expect(await look.getAppearance()).toMatchObject({ brand: { name: "Demo" } });
+    expect(canOpenPage((await getViewer())!, "metrics_web")).toBe(true);
   });
 });

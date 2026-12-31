@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { appearanceStyle, cleanAppearance, COLORS, colorProblem, coverPhoto, COVERS, ORIGINAL, SUGGESTED, THEMES } from "@/lib/hub/appearance";
+import { FONTS, fontStyle } from "@/lib/hub/fonts";
+import { MODULE_GROUPS, MODULES } from "@/lib/hub/modules";
 import { hubPages, sectionPath, sectionsFor, visiblePages } from "@/lib/hub/pages";
 import { buildHome } from "@/lib/hub/home";
 import { hubStrings } from "@/lib/i18n/hub";
@@ -62,6 +64,14 @@ describe("apariencia", () => {
     expect(appearanceStyle(look, "light")).toEqual({ "--primary": "#feddaa", "--primary-foreground": "#3d2c5e" });
     expect(appearanceStyle(look, "dark")).toEqual({});
   });
+  test("cada letra para elegir se carga en el Hub; una desconocida o la de Yak no se guarda", () => {
+    const loaded = readFileSync("app/hub/fonts.ts", "utf8") + readFileSync("app/fonts.ts", "utf8");
+    expect(FONTS).toHaveLength(12);
+    for (const f of FONTS) expect(loaded, f.name).toContain(`"${f.css}"`);
+    expect(cleanAppearance({ brand: { heading: "poppins", body: "dm-sans" } }, photos)!.brand).toEqual({ heading: "poppins" });
+    expect(cleanAppearance({ brand: { heading: "outfit", body: "x; color: red" } }, photos)!.brand).toBeUndefined();
+    expect(fontStyle({ heading: "x" })).toEqual({ "--hub-heading": "var(--font-outfit-full)", "--hub-body": "var(--font-dm-sans)" });
+  });
   test("solo fotos de la biblioteca; sin elegir, cada portada tiene la suya", () => {
     expect(cleanAppearance({ images: { home: { url: "https://example.com/x.webp" } } }, photos)).toBeNull();
     const look = cleanAppearance({ images: { home: { url: photos[0], focus: "rara" } }, welcome: { es: " Hola ", en: "" } }, photos)!;
@@ -82,6 +92,13 @@ describe("Home solo entrega lo permitido", () => {
   });
   test("ver ingresos de la agenda no da acceso a los del hostal", () => {
     expect("income" in buildHome(as("activities_manager"), sample)).toBe(false);
+  });
+  test("lo de un módulo apagado no sale en Home", () => {
+    expect(buildHome({ ...as("super_admin"), off: ["operations", "agenda"] }, sample)).toEqual({});
+  });
+  test("cada pantalla fuera de Settings se puede apagar", () => {
+    for (const g of MODULE_GROUPS) expect(hubPages.filter((p) => p.group === g).map((p) => p.id), g).toEqual([...MODULES[g]]);
+    expect(new Set(hubPages.flatMap((p) => p.group ?? []))).toEqual(new Set([...MODULE_GROUPS, "settings"]));
   });
   test("Voluntario solo recibe eventos", () => {
     expect(Object.keys(buildHome(as("volunteer"), sample))).toEqual(["events"]);

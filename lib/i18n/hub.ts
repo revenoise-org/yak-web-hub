@@ -42,7 +42,7 @@ const es = {
     agenda_week: "Semana", agenda_activities: "Actividades", agenda_events: "Eventos y catálogos", agenda_promos: "Promos del bar", agenda_results: "Resultados",
     ops_promotions: "Promociones", ops_rooms: "Cuartos", ops_availability: "Disponibilidad", table_reservations: "Reservaciones de mesa",
     request_new: "Pedir un cambio", request_status: "Estado de solicitudes", web_editor: "Editor de la web",
-    settings_users: "Usuarios", settings_levels: "Niveles y permisos", settings_lists: "Listas", settings_account: "Mi cuenta", settings_appearance: "Apariencia", settings_keys: "Llaves", settings_monitoring: "Monitoreo",
+    settings_users: "Usuarios", settings_levels: "Niveles y permisos", settings_lists: "Listas", settings_account: "Mi cuenta", settings_appearance: "Apariencia", settings_modules: "Módulos", settings_keys: "Llaves", settings_monitoring: "Monitoreo",
   },
 };
 
@@ -84,7 +84,7 @@ const en: HubStrings = {
     agenda_week: "Week", agenda_activities: "Activities", agenda_events: "Events and catalogs", agenda_promos: "Bar promos", agenda_results: "Results",
     ops_promotions: "Promotions", ops_rooms: "Rooms", ops_availability: "Availability", table_reservations: "Table reservations",
     request_new: "Request a change", request_status: "Request status", web_editor: "Web editor",
-    settings_users: "Users", settings_levels: "Levels and permissions", settings_lists: "Lists", settings_account: "My account", settings_appearance: "Appearance", settings_keys: "Keys", settings_monitoring: "Monitoring",
+    settings_users: "Users", settings_levels: "Levels and permissions", settings_lists: "Lists", settings_account: "My account", settings_appearance: "Appearance", settings_modules: "Modules", settings_keys: "Keys", settings_monitoring: "Monitoring",
   },
 };
 

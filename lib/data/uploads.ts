@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { usesBase } from "@/lib/supabase/env";
 import { systemClient } from "@/lib/supabase/server";
+import { BRAND_MAX_UPLOAD } from "@/lib/hub/appearance";
 import { MEDIA_RULES } from "@/lib/web/media-rules";
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "./attachments";
 import { authorize, requireViewer } from "./index";
@@ -13,6 +14,7 @@ import { authorize, requireViewer } from "./index";
 export const UPLOADS = {
   web_editor: { action: "edit", max: MEDIA_RULES.image.maxUpload, count: 1 },
   requests: { action: "create", max: MAX_ATTACHMENT_BYTES, count: MAX_ATTACHMENTS },
+  settings: { action: "edit", max: BRAND_MAX_UPLOAD, count: 1 },
   branding: { action: "create", max: MAX_ATTACHMENT_BYTES, count: 1 },
 } as const;
 export type UploadFor = keyof typeof UPLOADS;

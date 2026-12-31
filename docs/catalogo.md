@@ -136,7 +136,10 @@
 | `MinuteEditor` · `RoomsView` | Minuta en su propia página y tarjetas de cuartos con disponibilidad | `components/hub/` |
 | `LineChart` · `PageHead` · `SampleTag` | Línea por día y etiqueta "Datos de ejemplo" | `components/hub/charts/` |
 | `Cover` · `PageCards` · `[section]` | Portada con foto y fichas de pantallas; los usan Home y el inicio de cada sección | `components/hub/cover.tsx` · `components/hub/page-cards.tsx` · `app/hub/(app)/[section]/` |
-| Apariencia | Fotos, frase y colores del Hub, solo Super admin. Revisa que las letras se lean | `lib/hub/appearance.ts` · `lib/data/appearance.ts` · `components/hub/settings/appearance.tsx` |
+| Apariencia | Identidad (nombre, logo y favicon), fotos, frase y colores del Hub, solo Super admin. Revisa que las letras se lean | `lib/hub/appearance.ts` · `lib/data/appearance.ts` · `components/hub/settings/appearance.tsx` |
+| Letras del Hub | Las de Yak y diez comunes, para títulos y textos. `.yak-fonts` conserva las de la marca | `lib/hub/fonts.ts` · `app/hub/fonts.ts` |
+| Módulos | Secciones y pantallas que se apagan en Settings → Módulos. `isOff` y `canOpenPage` lo revisan; una pantalla nueva se agrega a `MODULES` | `lib/hub/modules.ts` · `components/hub/settings/modules.tsx` |
+| `HubMark` | Logo del Hub: el propio o el de Yak | `components/hub/hub-mark.tsx` |
 | `contrast` | Contraste entre dos colores (WCAG) | `lib/hub/contrast.ts` |
 | Settings | Usuarios, invitaciones simuladas y niveles | `lib/data/settings.ts` · `components/hub/settings/` |
 | `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
@@ -197,6 +200,7 @@ La clave que cifra todo es `YAK_SECRET`. En esta computadora, si no existe, se c
 - 2026-12-29 · Fase 6: Métricas, Operación, Home y Settings con datos de ejemplo, registro de cambios y monitoreo.
 - 2026-12-29 · Rediseño: estructura del Hub de Revenoise con marca Yak, brandbook integrado, editor sobre la página real, fotos y efectos en la web.
 - 2026-12-30 · Ajustes del Hub: listas con "+", minutas en su página, cuartos por fecha, promociones manuales, tableros movibles, reportes con IA, llaves cifradas y monitoreo.
+- 2026-12-31 · El Hub puede usar otra marca: nombre, logo, favicon y letras en Settings → Apariencia, y secciones que se apagan en Settings → Módulos.
 - 2026-12-31 · Cada sección del Hub tiene su inicio con fichas, y Settings → Apariencia cambia fotos, frase y colores (tabla `hub_appearance`).
 - 2026-12-31 · Brandbook para externos en `/brandbook`: español e inglés, sin entrar y sin Hospitalidad. No sale en buscadores.
 - 2026-12-31 · Branding lleva el brandbook completo, con ejemplos visuales y la pestaña Aplicaciones. Rooms y tours pasan a Agua, que sí está en la paleta.
