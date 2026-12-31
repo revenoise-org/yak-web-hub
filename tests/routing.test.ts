@@ -9,6 +9,9 @@ describe("separación por dominio", () => {
     ["hub.localhost:3000", "hub"],
     ["HUB.yakbacalar.com", "hub"],
     ["hubris.example.com", "web"],
+    ["yak-hub.vercel.app", "hub"],
+    ["yak-web-hub.vercel.app", "web"],
+    ["otro-yak-hub.vercel.app", "web"],
     [null, "web"],
   ])("%s muestra %s", (host, surface) => expect(surfaceForHost(host)).toBe(surface));
 

@@ -5,8 +5,12 @@ export type Surface = "web" | "hub";
 
 const hostname = (host: string | null | undefined) => (host ?? "").toLowerCase().replace(/:\d+$/, "");
 
+/** Dirección del Hub en internet mientras no hay dominio propio (8F). */
+const HUB_TEST_HOST = "yak-hub.vercel.app";
+
 export function surfaceForHost(host: string | null | undefined): Surface {
-  return hostname(host).startsWith("hub.") ? "hub" : "web";
+  const name = hostname(host);
+  return name.startsWith("hub.") || name === HUB_TEST_HOST ? "hub" : "web";
 }
 
 /** Cada superficie vive en su carpeta de `app/`. Así una no se puede abrir desde el dominio de la otra. */
