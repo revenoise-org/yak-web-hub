@@ -112,6 +112,16 @@ describe("lo demás que es sensible", () => {
   });
 });
 
+describe("apariencia del Hub", () => {
+  test("solo Super admin la guarda", async () => {
+    const add = "insert into public.hub_appearance (id, updated_at) values ('hub', now()) returning id";
+    for (const id of ["admin", "staff", "reader"]) await expect(ask(person(id), add), id).rejects.toThrow(/row-level security/);
+    expect(await ask(person("super"), add)).toHaveLength(1);
+    for (const id of ["admin", "reader"]) expect(await ask(person(id), "update public.hub_appearance set colors = '{\"light\":{}}' returning id"), id).toEqual([]);
+    expect(await ask(person("super"), "update public.hub_appearance set colors = '{}' returning id")).toHaveLength(1);
+  });
+});
+
 describe("guardar por renglón", () => {
   const change = (row: object, version = 1) => connection(pg, person("super")).save([{ table: "useful_links", op: "update", key: { id: "l-web" }, version, row: row as DbRow }]);
   test("un cambio sobre algo que ya cambió no entra", async () => {

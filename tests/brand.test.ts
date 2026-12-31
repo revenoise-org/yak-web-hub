@@ -2,7 +2,8 @@ import { existsSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
 import { builtInSubBrands } from "@/lib/hub/brand-files";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BrandExample, contrast } from "@/components/brand/demos";
+import { BrandExample } from "@/components/brand/demos";
+import { contrast } from "@/lib/hub/contrast";
 import { BRAND_DEMOS, brandbook, brandLogos } from "@/lib/hub/brandbook";
 
 const files = brandLogos.flatMap((x) => [".svg", ".png", ...(x.print ? ["_cmyk.pdf"] : [])].map((end) => x.file + end));

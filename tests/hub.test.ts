@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { hubPages, sectionsFor, visiblePages } from "@/lib/hub/pages";
+import { appearanceStyle, cleanAppearance, COLORS, colorProblem, coverPhoto, COVERS, ORIGINAL, SUGGESTED, THEMES } from "@/lib/hub/appearance";
+import { hubPages, sectionPath, sectionsFor, visiblePages } from "@/lib/hub/pages";
 import { buildHome } from "@/lib/hub/home";
 import { hubStrings } from "@/lib/i18n/hub";
 import { levels } from "@/data/seed/levels";
@@ -15,6 +16,15 @@ describe("menú", () => {
     expect(new Set(hubPages.map((p) => p.path)).size).toBe(hubPages.length);
     for (const p of hubPages) expect(existsSync(`app/hub/(app)${p.path === "/" ? "" : p.path}/page.tsx`), p.path).toBe(true);
   });
+  test("el inicio de cada sección no choca con una pantalla y tiene su texto en los dos idiomas", () => {
+    for (const { id } of sectionsFor(as("super_admin"))) {
+      expect(hubPages.map((p) => p.path)).not.toContain(sectionPath(id));
+      for (const lang of ["es", "en"] as const) expect(hubStrings[lang].groupAbout[id]).toBeTruthy();
+    }
+  });
+  test("Apariencia es solo de Super admin", () => {
+    for (const l of levels) expect(visiblePages(as(l.id)).some((p) => p.id === "settings_appearance"), l.id).toBe(l.id === "super_admin");
+  });
   test("Voluntario ve la agenda pero no contactos, métricas ni Settings", () => {
     const paths = visiblePages(as("volunteer")).map((p) => p.section);
     expect(paths).toContain("agenda_week");
@@ -25,6 +35,38 @@ describe("menú", () => {
     const ids = visiblePages(v).map((p) => p.id);
     expect(ids).toContain("request_status");
     expect(ids).not.toContain("request_new");
+  });
+});
+
+describe("apariencia", () => {
+  const photos = ["/media/casa-1.webp"], none = { images: {}, colors: {} };
+  test("los colores originales y los sugeridos se leen bien, y coinciden con los estilos", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    for (const theme of THEMES) {
+      const block = css.slice(css.indexOf(theme === "light" ? ":root," : "\n.dark {"));
+      for (const id of COLORS) {
+        expect(block.match(new RegExp(`--${id}: (#[0-9a-f]{6})`))![1], `${theme} ${id}`).toBe(ORIGINAL[theme][id]);
+        for (const c of [ORIGINAL[theme][id], ...SUGGESTED[theme][id]]) expect(colorProblem(theme, id, c), `${theme} ${id} ${c}`).toBeNull();
+      }
+    }
+  });
+  test("no deja colores que no se leen ni textos raros en los estilos", () => {
+    expect(colorProblem("light", "background", "#3d2c5e")).toBe("read");
+    expect(colorProblem("light", "primary", "#ffffff")).toBe("hidden");
+    for (const primary of ["red", "#fff", "#ffffff", "url(x)", 5]) expect(cleanAppearance({ colors: { light: { primary } } }, photos), String(primary)).toBeNull();
+    expect(cleanAppearance({ colors: { light: { primary: ORIGINAL.light.primary, otra: "#000000" } }, images: { otra: {} } }, photos)).toEqual(none);
+  });
+  test("las letras se ajustan al color y lo que no cambió no lleva estilo", () => {
+    expect(appearanceStyle(none, "light")).toEqual({});
+    const look = cleanAppearance({ colors: { light: { primary: "#feddaa" } } }, photos)!;
+    expect(appearanceStyle(look, "light")).toEqual({ "--primary": "#feddaa", "--primary-foreground": "#3d2c5e" });
+    expect(appearanceStyle(look, "dark")).toEqual({});
+  });
+  test("solo fotos de la biblioteca; sin elegir, cada portada tiene la suya", () => {
+    expect(cleanAppearance({ images: { home: { url: "https://example.com/x.webp" } } }, photos)).toBeNull();
+    const look = cleanAppearance({ images: { home: { url: photos[0], focus: "rara" } }, welcome: { es: " Hola ", en: "" } }, photos)!;
+    expect(look).toEqual({ images: { home: { url: photos[0], focus: "center" } }, colors: {}, welcome: { es: "Hola", en: "" } });
+    for (const id of COVERS) { const photo = coverPhoto(none, id); if (id === "login") expect(photo).toBeNull(); else expect(existsSync(`public${photo!.src}`), id).toBe(true); }
   });
 });
 

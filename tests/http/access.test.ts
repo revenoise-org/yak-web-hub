@@ -2,7 +2,7 @@ import http from "node:http";
 import { describe, expect, test } from "vitest";
 import { users } from "@/data/seed/users";
 import { levels } from "@/data/seed/levels";
-import { canOpen, hubPages } from "@/lib/hub/pages";
+import { canOpen, hubPages, sectionPath, sectionsFor } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
 import { brandbook, brandIntro, PUBLIC_BRAND_TABS } from "@/lib/hub/brandbook";
 import { PAGE_SLUGS, pagePath } from "@/lib/web/content";
@@ -30,6 +30,18 @@ describe.concurrent.each(users)("$email entra por enlace directo", (user) => {
     results.forEach((r, i) => {
       expect(r.status).toBe(200);
       expect(r.body.includes(`<h1 class="text-3xl">${t.noAccess.title}</h1>`), pages[i].path).toBe(!canOpen(who, pages[i]));
+    });
+  });
+  test("el inicio de cada sección enseña solo sus pantallas permitidas", async ({ expect }) => {
+    const mine = sectionsFor(who), groups = Object.keys(t.groups) as (keyof typeof t.groups)[];
+    const results = await Promise.all(groups.map((g) => get(hub, sectionPath(g), user.id)));
+    results.forEach((r, i) => {
+      const pages = mine.find((s) => s.id === groups[i])?.pages;
+      expect(r.status).toBe(200);
+      expect(r.body.includes(`<h1 class="text-3xl">${t.noAccess.title}</h1>`), groups[i]).toBe(!pages);
+      // Solo las fichas: el menú también enlaza las pantallas permitidas.
+      const cards = [...r.body.matchAll(/<h3[^>]*><a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+      expect(cards, groups[i]).toEqual(pages?.map((p) => p.path) ?? []);
     });
   });
   test("los ingresos solo viajan a quien puede verlos", async ({ expect }) => {
