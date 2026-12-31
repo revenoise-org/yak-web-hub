@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RoomPageView } from "@/components/web/room-page";
@@ -37,12 +38,12 @@ async function load({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang, page, content, room, path } = await load(props);
-  const title = room ? `${pickText(room.texts.name, lang)} | The Yak Lake House` : pageTitle(page, lang), description = pickText(room ? room.texts.text : page.seoDescription, lang);
+  const title = room ? `${pickText(room.texts.name, lang)} | ${client.name}` : pageTitle(page, lang), description = pickText(room ? room.texts.text : page.seoDescription, lang);
   const photo = room?.mediaId ? content.media[room.mediaId] : undefined;
   return {
     title, description,
     alternates: { canonical: absolute(lang, path), languages: languageAlternates(path) },
-    openGraph: { title, description, url: absolute(lang, path), siteName: "The Yak Lake House", locale: LOCALES[lang].replace("-", "_"), type: "website", images: [photo ? { url: photo.url, width: photo.width, height: photo.height, alt: title } : { url: `/${lang}/og`, width: 1200, height: 630, alt: "The Yak Lake House" }] },
+    openGraph: { title, description, url: absolute(lang, path), siteName: client.name, locale: LOCALES[lang].replace("-", "_"), type: "website", images: [photo ? { url: photo.url, width: photo.width, height: photo.height, alt: title } : { url: `/${lang}/og`, width: 1200, height: 630, alt: client.name }] },
     twitter: { card: "summary_large_image" },
     robots: INDEXABLE ? undefined : { index: false, follow: false },
   };

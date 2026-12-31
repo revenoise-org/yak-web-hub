@@ -10,7 +10,7 @@ import { Tabs } from "@/components/hub/tabs";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { byCatalog, byTalent, byWeek, byWeekday, light, periodRange, PERIODS, summarize, type Group, type Session } from "@/lib/agenda/results";
-import { cancunNow, weekId, weekStart } from "@/lib/agenda/week";
+import { houseNow, weekId, weekStart } from "@/lib/agenda/week";
 import { getResults } from "@/lib/data/agenda";
 import type { ChartType } from "@/lib/data/types";
 import { formatDay, formatMoney, formatNumber, formatShortDay, weekdayShort } from "@/lib/hub/format";
@@ -24,7 +24,7 @@ type Params = Partial<Record<"tab" | "period" | "from" | "to" | "m" | "a" | "w",
 export default async function ResultsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const { denied, t: all, lang, viewer } = await openPage("agenda_results");
   if (denied) return denied;
-  const t = all.results, raw = await searchParams, today = cancunNow().date;
+  const t = all.results, raw = await searchParams, today = houseNow().date;
   const q = Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === "string")) as Params;
   // El rango libre es solo para Super admin.
   const free = viewer.user.levelId === "super_admin";

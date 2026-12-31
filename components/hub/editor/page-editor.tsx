@@ -60,8 +60,8 @@ export function PageEditor({ initial, initialMedia, t, c, hubLang, webUrl, name 
   useEffect(() => {
     const onMessage = (e: MessageEvent<FromCanvas>) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
-      if (e.data?.type === "yak-ready") setReady(true);
-      if (e.data?.type === "yak-select") { setScroll(false); setSelected({ ...e.data.mark }); }
+      if (e.data?.type === "edit-ready") setReady(true);
+      if (e.data?.type === "edit-select") { setScroll(false); setSelected({ ...e.data.mark }); }
     };
     window.addEventListener("message", onMessage);
     if (window.innerWidth < 640) setMobile(true);
@@ -72,7 +72,7 @@ export function PageEditor({ initial, initialMedia, t, c, hubLang, webUrl, name 
   // Cada cambio se ve al momento, sin guardar.
   useEffect(() => {
     if (!frame.current) return;
-    frame.current.contentWindow?.postMessage({ type: "yak-page", page, media, lang, selected, scroll } satisfies ToCanvas, window.location.origin);
+    frame.current.contentWindow?.postMessage({ type: "edit-page", page, media, lang, selected, scroll } satisfies ToCanvas, window.location.origin);
   }, [page, media, lang, selected, scroll, ready]);
   // Abre la ficha elegida y pone el cursor en su campo.
   useEffect(() => {

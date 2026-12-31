@@ -12,7 +12,7 @@ const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin", "latin-ext
 const raleway = Raleway({ variable: "--font-raleway", subsets: ["latin", "latin-ext"], preload: false });
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin", "latin-ext"], preload: false });
 const merriweather = Merriweather({ variable: "--font-merriweather", subsets: ["latin", "latin-ext"], preload: false });
-/** La de Yak solo trae los gruesos de título; para usarla en textos hacen falta los demás. */
+/** La de la web solo trae los gruesos de título; para usarla en textos hacen falta los demás. */
 const outfit = Outfit({ variable: "--font-outfit-full", subsets: ["latin", "latin-ext"], preload: false });
 
 export const hubFontVariables = [fontVariables, ...[inter, roboto, openSans, lato, montserrat, poppins, nunito, raleway, playfair, merriweather, outfit].map((f) => f.variable)].join(" ");

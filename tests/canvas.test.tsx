@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { WebPageView } from "@/components/web/page-view";
-import { media } from "@/data/seed/media";
-import { seedPages } from "@/data/seed/web/pages";
+import { media } from "@/client/content/media";
+import { seedPages } from "@/client/content/pages";
 import type { SiteContent } from "@/lib/data/web";
 import { AMENITIES } from "@/lib/web/house";
 import { blockDefs } from "@/lib/web/blocks";

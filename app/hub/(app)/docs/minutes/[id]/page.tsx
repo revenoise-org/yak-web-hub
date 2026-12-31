@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { openPage } from "@/components/hub/open-page";
 import { MinuteEditor } from "@/components/hub/minutes/minute-editor";
-import { cancunNow } from "@/lib/agenda/week";
+import { houseNow } from "@/lib/agenda/week";
 import { getMinute, listMinutes } from "@/lib/data/docs";
 import { formatDay } from "@/lib/hub/format";
 
@@ -19,7 +19,7 @@ export default async function MinutePage({ params, searchParams }: { params: Pro
   if (!data || (isNew && !data.can.create)) notFound();
   const { minute, events, people, me, can } = data;
   const wanted = (await searchParams).event, event = isNew ? events.find((e) => e.id === wanted) : undefined;
-  const { id: _, topics, agreements, ...rest } = minute ?? { id: "", topics: [], agreements: [], title: event?.title ?? "", date: event?.date ?? cancunNow().date, startTime: event?.startTime ?? "10:00", attendeeIds: [me], notes: "", calendarEventId: event?.id };
+  const { id: _, topics, agreements, ...rest } = minute ?? { id: "", topics: [], agreements: [], title: event?.title ?? "", date: event?.date ?? houseNow().date, startTime: event?.startTime ?? "10:00", attendeeIds: [me], notes: "", calendarEventId: event?.id };
   const known = events.some((e) => e.id === rest.calendarEventId);
   return (
     <div className="max-w-4xl">

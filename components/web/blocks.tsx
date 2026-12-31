@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 import { CardCarousel } from "@/components/ui/card-carousel";
 import { isRoomFeature } from "@/lib/web/house";
 import { roomPath, roomsOf } from "@/lib/web/rooms";
-import { MAIN_ROADS, STREETS, WATER } from "@/lib/web/map-data";
+import { MAIN_ROADS, STREETS, WATER } from "@/client/map";
 import { webButton } from "./button";
-import { BacalarMap } from "./bacalar-map";
+import { HouseMap } from "./house-map";
 import { ContinueBooking } from "./continue-booking";
 import { amenityIcons, SubBrand } from "./icons";
 import { Picture } from "./media";
@@ -110,7 +110,7 @@ function ActivitiesPreview({ block, ctx }: Props) {
       <div className={cn(wrap, "fx-rise")}><Heading block={block} ctx={ctx} href={`${root}/activities`} /></div>
       <div className="mt-6"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(17rem,72vw)]"
         slides={itemsOf(content.lists.activities).map((item, i) => ({ id: item.id, content: (
-          <article className={cn("h-full rounded-[22px] bg-espuma p-2.5 pb-5 shadow-yak", tilt(i))}>
+          <article className={cn("h-full rounded-[22px] bg-espuma p-2.5 pb-5 shadow-lift", tilt(i))}>
             <Picture file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="17rem" className="aspect-[4/5] rounded-[14px]" />
             <div className="px-2"><h3 className="mt-4 text-2xl leading-tight">{say(item, "name", lang)}</h3>
               <p className="mt-1"><Schedule item={item} ctx={ctx} /></p>
@@ -137,7 +137,7 @@ function ToursPreview({ block, ctx }: Props) {
   const t = webStrings[lang].rooms;
   const photo = (item: WebItem) => (item.mediaId ? content.media[item.mediaId] : undefined);
   const slides = itemsOf(content.lists.experiences).map((item) => ({ id: item.id, backdrop: <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="fx-still size-full" />, content: (
-    <article className="flex h-full flex-col rounded-[22px] bg-espuma p-2.5 pb-5 text-noche shadow-yak">
+    <article className="flex h-full flex-col rounded-[22px] bg-espuma p-2.5 pb-5 text-noche shadow-lift">
       <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="aspect-square rounded-[14px]" />
       <div className="flex flex-1 flex-col items-start px-2"><h3 className="mt-4 text-2xl">{say(item, "name", lang)}</h3>
         <p className="mt-1 mb-3 flex-1 text-pretty">{say(item, "text", lang)}</p>
@@ -188,7 +188,7 @@ function Amenities({ block, ctx }: Props) {
         <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
       </div>
       <div className="mt-6"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.amenities.map((a, i) => { const Icon = amenityIcons[a]; return { id: a, content: (
-        <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-yak", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{names[a]}</span></div>) }; })} /></div>
+        <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-lift", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{names[a]}</span></div>) }; })} /></div>
     </section>
   );
 }
@@ -216,7 +216,7 @@ function Location({ block, ctx }: Props) {
   return (
     <section className="relative overflow-clip bg-agua py-10 lg:flex lg:min-h-[44rem] lg:items-center">
       <div className={cn(wrap, "pointer-events-none relative z-10")}>
-        <div className="pointer-events-auto -rotate-1 rounded-[22px] bg-espuma p-6 shadow-yak sm:p-8 lg:max-w-[23rem]">
+        <div className="pointer-events-auto -rotate-1 rounded-[22px] bg-espuma p-6 shadow-lift sm:p-8 lg:max-w-[23rem]">
           <h2 className="text-3xl leading-[1.05] sm:text-4xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
           <address className="mt-4 text-lg not-italic">{ADDRESS.street}, {ADDRESS.postalCode} {ADDRESS.city}, {ADDRESS.region}</address>
           <p className="mt-3 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
@@ -224,10 +224,10 @@ function Location({ block, ctx }: Props) {
         </div>
       </div>
       <div className="relative mt-8 -mb-10 h-[34rem] overflow-hidden lg:absolute lg:inset-0 lg:m-0 lg:h-auto">
-        <BacalarMap t={t.map} alt={t.mapAlt}>
+        <HouseMap t={t.map} alt={t.mapAlt}>
           <path d={WATER} fillRule="evenodd" className="fill-laguna" />
           <path d={STREETS} fill="none" className="stroke-espuma" strokeWidth="2.2" strokeLinecap="round" /><path d={MAIN_ROADS} fill="none" className="stroke-espuma" strokeWidth="4.5" strokeLinecap="round" />
-        </BacalarMap>
+        </HouseMap>
       </div>
     </section>
   );
@@ -242,7 +242,7 @@ function Reviews({ block, ctx }: Props) {
         <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
         <ul className="mt-10 grid gap-10 md:grid-cols-2">
           {block.items?.map((item) => { const { id, plain } = item; return (
-            <li key={id} className="rounded-[22px] bg-espuma p-6 shadow-yak"><figure>
+            <li key={id} className="rounded-[22px] bg-espuma p-6 shadow-lift"><figure>
               <blockquote className="text-xl text-pretty" {...mark(ctx, block, "quote", item)}>“{plain.quote}”</blockquote>
               <figcaption className="mt-3"><strong>{plain.author}</strong>. {t.source}: {plain.url ? <a href={plain.url} {...external} className="underline">{plain.source}</a> : plain.source}</figcaption>
             </figure></li>
@@ -282,7 +282,7 @@ function ActivitiesList({ block, ctx }: Props) {
       <ul className={cn(wrap, "grid gap-x-10 gap-y-12 md:grid-cols-2")}>
         {block.items?.map((item) => (
           <li key={item.id} className="fx-rise">
-            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="(min-width:768px) 50vw, 100vw" className="aspect-[16/9] rounded-[22px] shadow-yak" />
+            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="(min-width:768px) 50vw, 100vw" className="aspect-[16/9] rounded-[22px] shadow-lift" />
             <h2 className="mt-4 text-3xl" {...mark(ctx, block, "name", item)}>{say(item, "name", lang)}</h2>
             <p className="mt-1 text-lg text-pretty" {...mark(ctx, block, "text", item)}>{say(item, "text", lang)}</p>
             <p className="mt-2"><Schedule item={item} ctx={ctx} />{item.price !== undefined && <span className="ml-3 rounded-md bg-arena px-2 py-0.5 font-bold">{item.price === 0 ? t.free : money(item.price, lang)}</span>}</p>
@@ -308,7 +308,7 @@ function ToursList({ block, ctx }: Props) {
       <ul className={cn(wrap, "grid gap-x-10 gap-y-14 md:grid-cols-2")}>
         {block.items?.map((item) => (
           <li key={item.id} className="fx-rise flex flex-col items-start">
-            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="(min-width:768px) 50vw, 100vw" className="aspect-[16/9] w-full rounded-[22px] shadow-yak" />
+            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="(min-width:768px) 50vw, 100vw" className="aspect-[16/9] w-full rounded-[22px] shadow-lift" />
             <h2 className="mt-4 text-3xl" {...mark(ctx, block, "name", item)}>{say(item, "name", lang)}</h2><p className="mt-1 mb-3 text-lg text-pretty" {...mark(ctx, block, "text", item)}>{say(item, "text", lang)}</p>
             <TourPrice item={item} lang={lang} />
             <TourButton item={item} ctx={ctx} block={block} className={webButton("line", "mt-4")} />
@@ -326,7 +326,7 @@ function Gallery({ block, ctx }: Props) {
       <ul className={cn(wrap, "grid gap-4 sm:grid-cols-2 lg:grid-cols-3")}>
         {block.items?.map((item, i) => (
           <li key={item.id} className={i % 5 === 0 ? "sm:col-span-2" : undefined}><figure>
-            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} priority={i === 0} sizes="(min-width:1024px) 66vw, 100vw" className="h-72 rounded-[22px] shadow-yak lg:h-96" />
+            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} priority={i === 0} sizes="(min-width:1024px) 66vw, 100vw" className="h-72 rounded-[22px] shadow-lift lg:h-96" />
             <figcaption className="mt-2" {...mark(ctx, block, "caption", item)}>{say(item, "caption", lang)}</figcaption>
           </figure></li>
         ))}
@@ -406,7 +406,7 @@ function MenuBlock({ block, ctx }: Props) {
   return (
     <section className={section}>
       <div className={cn(wrap, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
-        <div className="relative"><SubBrand name="kitchen" className="right-3 text-[0.6rem] sm:-right-5 sm:text-sm" /><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-yak" /></div>
+        <div className="relative"><SubBrand name="kitchen" className="right-3 text-[0.6rem] sm:-right-5 sm:text-sm" /><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-lift" /></div>
         <div>
           <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
           {!!block.items?.length && <ul className="mt-6 divide-y divide-noche/20">{block.items.map((item) => (
@@ -436,7 +436,7 @@ function Groups({ block, ctx }: Props) {
   return (
     <section className={section}>
       <div className={cn(wrap, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
-        <Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} priority sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-yak" />
+        <Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} priority sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-lift" />
         <div><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
           {block.links.button && <a href={block.links.button} {...external} className={webButton("dark", "mt-6")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></a>}</div>
       </div>

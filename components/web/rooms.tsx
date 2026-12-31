@@ -20,7 +20,7 @@ export function Features({ list, t, names }: { list: RoomFeature[]; t: WebString
 
 export function RoomTile({ room, t, level: Name = "h3", still, className }: { room: RoomCard; t: WebStrings["rooms"]; level?: "h2" | "h3"; /** En el editor solo el botón es enlace. */ still?: boolean; className?: string }) {
   return (
-    <article className={cn("relative flex min-h-[34rem] flex-col justify-end overflow-hidden rounded-[22px] shadow-yak", className)}>
+    <article className={cn("relative flex min-h-[34rem] flex-col justify-end overflow-hidden rounded-[22px] shadow-lift", className)}>
       <Picture {...room.marks.image} file={room.photos[0]} scene={room.scene} alt={room.name} sizes="(min-width:768px) 28rem, 100vw" className="!absolute inset-0" />
       <p className="absolute top-4 left-4 rounded-full bg-espuma px-4 py-1.5 font-heading text-sm font-bold uppercase">{t.kinds[room.kind]}</p>
       <div className="relative m-3 rounded-[18px] border border-white/45 bg-white/80 p-5 backdrop-blur-lg">
@@ -40,7 +40,7 @@ export function RoomsBrowser({ rooms, t, all, level }: { rooms: RoomCard[]; t: W
   const [kind, setKind] = useState(kinds[0]);
   return (
     <div>
-      {kinds.length > 1 && <div role="group" aria-label={t.filter} className="mx-auto flex w-fit max-w-full rounded-full bg-espuma p-1.5 shadow-yak">
+      {kinds.length > 1 && <div role="group" aria-label={t.filter} className="mx-auto flex w-fit max-w-full rounded-full bg-espuma p-1.5 shadow-lift">
         {kinds.map((k) => { const Icon = k === "private" ? BedDouble : BedSingle; return (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className="flex min-h-11 items-center gap-2 rounded-full px-4 font-heading text-sm font-bold uppercase transition-colors aria-pressed:bg-noche aria-pressed:text-espuma sm:px-6 sm:tracking-[0.1em]">
             <Icon aria-hidden className="size-5 max-sm:hidden" />{t[k]} ({rooms.filter((r) => r.kind === k).length})</button>); })}

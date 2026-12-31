@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { ReportContent } from "@/lib/data/types";
@@ -30,7 +31,7 @@ const schema = (charts: string[]) => object({
   limits: text,
 });
 
-const SYSTEM = `Escribes reportes de datos para el equipo de The Yak Lake House, un hostal con bar, restaurante, actividades y tours frente a la laguna de Bacalar, México. Los leen gerentes con poco tiempo que deben decidir algo.
+const SYSTEM = `Escribes reportes de datos para ${client.reportsFor}. Los leen gerentes con poco tiempo que deben decidir algo.
 
 Sigue las lecciones de "storytelling with data":
 - Contexto: piensa en quién lee, qué necesita decidir y qué debe hacer después.

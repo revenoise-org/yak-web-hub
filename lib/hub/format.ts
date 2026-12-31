@@ -1,9 +1,10 @@
+import { client } from "@/client";
 import type { HubLang } from "@/lib/data/types";
 
 const locale = (lang: HubLang) => (lang === "es" ? "es-MX" : "en-US");
-/** Momento exacto, en hora de Cancún. */
+/** Momento exacto, en la hora de la casa. */
 export const formatDateTime = (iso: string, lang: HubLang) =>
-  new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "America/Cancun" }).format(new Date(iso));
+  new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: client.timeZone }).format(new Date(iso));
 /** Día sin hora ("YYYY-MM-DD"). */
 export const formatDay = (date: string, lang: HubLang) =>
   new Intl.DateTimeFormat(locale(lang), { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));

@@ -1,3 +1,4 @@
+import { client } from "@/client";
 import { SITE_URL } from "@/lib/web/config";
 import { detectLang, isBot, isWebLang } from "@/lib/web/langs";
 
@@ -7,8 +8,8 @@ export type Surface = "web" | "hub";
 const hostname = (host: string | null | undefined) => (host ?? "").toLowerCase().replace(/:\d+$/, "");
 
 /** Dirección del Hub en internet mientras no hay dominio propio (8F). */
-const HUB_TEST_HOST = "yak-hub.vercel.app";
-export const WEB_TEST_URL = "https://yak-web-hub.vercel.app";
+const HUB_TEST_HOST = client.test.hubHost;
+export const WEB_TEST_URL = client.test.web;
 
 export function surfaceForHost(host: string | null | undefined): Surface {
   const name = hostname(host);

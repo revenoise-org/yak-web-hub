@@ -1,6 +1,8 @@
+import { client } from "@/client";
+import { hubPhotos, LETTERS, ORIGINAL, SUGGESTED, SURFACE } from "@/client/theme";
 import type { Cover, HubAppearance, HubBrand, HubLang, Theme } from "@/lib/data/types";
 import { contrast } from "./contrast";
-import { FONT_USES, isFont, YAK_FONTS } from "./fonts";
+import { FONT_USES, isFont, BRAND_FONTS } from "./fonts";
 import type { GroupId } from "./pages";
 
 /** Lo que Super admin puede cambiar del Hub. Lo que no se toca se queda como lo definió la marca. */
@@ -11,7 +13,7 @@ export const COLORS = ["primary", "accent", "background"] as const;
 export type ColorId = (typeof COLORS)[number];
 export const THEMES: readonly Theme[] = ["light", "dark"];
 export const WELCOME_MAX = 90, NAME_MAX = 30;
-export const HUB_NAME = "Yak Hub";
+export const HUB_NAME = client.hub;
 export type BrandImage = "logo" | "logoDark" | "icon";
 export const BRAND_IMAGES: readonly BrandImage[] = ["logo", "logoDark", "icon"];
 export const BRAND_MAX_UPLOAD = 4 * 1024 * 1024;
@@ -19,36 +21,18 @@ export const BRAND_MAX_UPLOAD = 4 * 1024 * 1024;
 export const BRAND_FILE = /^\/media\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/;
 export const appIcon = (brand?: HubBrand) => brand?.icon?.replace("/media/", "/app-icon/").replace(".webp", ".png");
 
-/** Fotos con las que empieza el Hub. La entrada empieza sin foto. */
-const PHOTOS: Record<Exclude<CoverId, "login">, [string, string]> = {
-  home: ["fiesta", "50% 35%"], docs: ["casa", "50% 75%"], metrics: ["bar", "50% 25%"], agenda: ["baile", "50% 40%"],
-  operations: ["cuarto-privado", "50% 50%"], web: ["lounge", "50% 20%"], settings: ["neon", "50% 48%"],
-};
 const POSITION = { top: "50% 10%", center: "50% 50%", bottom: "50% 90%" };
 export interface Photo { src: string; position: string }
 
 export function coverPhoto(look: Pick<HubAppearance, "images">, id: CoverId): Photo | null {
   const own = look.images[id];
   if (own) return { src: own.url, position: POSITION[own.focus] };
-  return id === "login" ? null : { src: `/photos/${PHOTOS[id][0]}.webp`, position: PHOTOS[id][1] };
+  return id === "login" ? null : { src: `/photos/${hubPhotos[id][0]}.webp`, position: hubPhotos[id][1] };
 }
 export const welcomeText = (look: Pick<HubAppearance, "welcome">, lang: HubLang, initial: string) => look.welcome?.[lang] || initial;
 
-/** Los mismos valores de app/globals.css. */
-export const ORIGINAL: Record<Theme, Record<ColorId, string>> = {
-  light: { primary: "#3d2c5e", accent: "#d5e8e9", background: "#ffffff" },
-  dark: { primary: "#74b4b6", accent: "#46366b", background: "#231938" },
-};
-const SURFACE: Record<Theme, { card: string; text: string[] }> = {
-  light: { card: "#ffffff", text: ["#3d2c5e", "#6a5d84"] }, dark: { card: "#2d2147", text: ["#f4f1f9", "#c3b9d6"] },
-};
-/** Propuestas de la paleta; también se puede escribir otro color. */
-export const SUGGESTED: Record<Theme, Record<ColorId, string[]>> = {
-  light: { primary: ["#3d2c5e", "#74b4b6", "#f07d5e", "#feddaa"], accent: ["#d5e8e9", "#feddaa", "#74b4b6", "#f07d5e"], background: ["#ffffff", "#eef6f7"] },
-  dark: { primary: ["#74b4b6", "#f07d5e", "#feddaa", "#ffffff"], accent: ["#46366b", "#74b4b6", "#f07d5e", "#feddaa"], background: ["#231938", "#2d2147", "#3d2c5e"] },
-};
+export { ORIGINAL, SUGGESTED };
 const isColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/.test(v);
-const LETTERS = ["#ffffff", "#3d2c5e", "#231938"];
 const lettersOn = (color: string) => LETTERS.find((c) => contrast(c, color) >= 4.5);
 
 /** `read`: las letras no se leerían. `hidden`: se confundiría con el fondo. */
@@ -97,7 +81,7 @@ export function cleanAppearance(input: unknown, photos: string[]): Look | null {
     if (typeof url !== "string" || !BRAND_FILE.test(url)) return null;
     brand[k] = url;
   }
-  for (const use of FONT_USES) if (isFont(own[use]) && own[use] !== YAK_FONTS[use]) brand[use] = own[use];
+  for (const use of FONT_USES) if (isFont(own[use]) && own[use] !== BRAND_FONTS[use]) brand[use] = own[use];
   if (own.hideName === true && brand.logo) brand.hideName = true;
   return { images, colors, ...(Object.keys(brand).length && { brand }), ...((welcome.es || welcome.en) && { welcome }) };
 }

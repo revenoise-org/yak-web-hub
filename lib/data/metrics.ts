@@ -1,7 +1,7 @@
 import "server-only";
 import { ribbonSettings } from "@/lib/hub/ribbon";
 import { homeSample } from "@/data/seed/home";
-import { cancunNow } from "@/lib/agenda/week";
+import { houseNow } from "@/lib/agenda/week";
 import { cloudbeds, ga4, isSample, metricool } from "@/lib/integrations";
 import type { StayReport } from "@/lib/integrations/types";
 import { can, fieldAccess } from "@/lib/permissions/check";
@@ -15,7 +15,7 @@ export const SPANS = [7, 28, 90] as const;
 export interface SpanQuery { d?: string; from?: string; to?: string }
 export const MAX_DAYS = 366;
 export function spans(q: SpanQuery = {}) {
-  const last = addDays(cancunNow().date, -1);
+  const last = addDays(houseNow().date, -1);
   const custom = q.d === "custom" && isDate(q.from ?? "") && isDate(q.to ?? "") && q.from! <= q.to! && q.from! <= last;
   const to = custom && q.to! < last ? q.to! : last;
   const from = custom ? (q.from! < addDays(to, 1 - MAX_DAYS) ? addDays(to, 1 - MAX_DAYS) : q.from!) : addDays(to, 1 - (SPANS.find((d) => String(d) === q.d) ?? 28));
@@ -50,7 +50,7 @@ export async function operationMetrics(span?: SpanQuery) {
     const { revenue: _, adr: __, revpar: ___, ...rest } = report;
     return { ...rest, days: rest.days.map(({ revenue: _r, ...d }) => d), byRoom: rest.byRoom.map(({ revenue: _r, ...r }) => r) };
   };
-  const today = cancunNow().date, rooms = await cloudbeds.rooms(), next = await cloudbeds.availability(Array.from({ length: 14 }, (_, i) => addDays(today, i)));
+  const today = houseNow().date, rooms = await cloudbeds.rooms(), next = await cloudbeds.availability(Array.from({ length: 14 }, (_, i) => addDays(today, i)));
   const units = rooms.reduce((n, r) => n + r.units, 0);
   const upcoming = Array.from({ length: 14 }, (_, i) => ({ date: addDays(today, i), occupancy: Math.round((100 * (units - next.reduce((n, r) => n + r.free[i], 0))) / units) }));
   return { sample: isSample("cloudbeds"), showIncome, upcoming, ...(await compare(span, read)) };
@@ -59,7 +59,7 @@ export async function operationMetrics(span?: SpanQuery) {
 /** Cuartos con lo que queda libre cada noche. Sin fechas: hoy. Máximo 92 noches, y nunca antes de hoy. */
 export async function getRooms(q: { r?: string; from?: string; to?: string } = {}) {
   await authorize("operations", "view");
-  const today = cancunNow().date;
+  const today = houseNow().date;
   const custom = q.r === "custom" && isDate(q.from ?? "") && isDate(q.to ?? "") && q.to! >= q.from! && q.to! >= today;
   const period = custom ? "custom" : q.r === "week" || q.r === "month" ? q.r : "today";
   const from = custom && q.from! > today ? q.from! : today;
@@ -71,12 +71,12 @@ export async function getRooms(q: { r?: string; from?: string; to?: string } = {
 }
 export async function getPromotions() {
   const viewer = await authorize("operations", "view");
-  return { sample: isSample("cloudbeds"), today: cancunNow().date, promotions: await cloudbeds.promotions(), manual: await store.read("promotions"), ribbon: ribbonSettings((await store.read("agendaSettings"))[0]), can: { create: can(viewer, "operations", "create"), edit: can(viewer, "operations", "edit"), delete: can(viewer, "operations", "delete") } };
+  return { sample: isSample("cloudbeds"), today: houseNow().date, promotions: await cloudbeds.promotions(), manual: await store.read("promotions"), ribbon: ribbonSettings((await store.read("agendaSettings"))[0]), can: { create: can(viewer, "operations", "create"), edit: can(viewer, "operations", "edit"), delete: can(viewer, "operations", "delete") } };
 }
 /** 14 noches. Las fechas pasadas empiezan hoy. */
 export async function getAvailability(from?: string) {
   await authorize("operations", "view");
-  const today = cancunNow().date;
+  const today = houseNow().date;
   const start = from && isDate(from) && from > today ? from : today;
   const days = Array.from({ length: 14 }, (_, i) => addDays(start, i));
   return { sample: isSample("cloudbeds"), today, days, rooms: await cloudbeds.availability(days) };

@@ -43,7 +43,7 @@ describe("menú", () => {
 describe("apariencia", () => {
   const photos = ["/media/casa-1.webp"], none = { images: {}, colors: {} };
   test("los colores originales y los sugeridos se leen bien, y coinciden con los estilos", () => {
-    const css = readFileSync("app/globals.css", "utf8");
+    const css = readFileSync("client/theme.css", "utf8");
     for (const theme of THEMES) {
       const block = css.slice(css.indexOf(theme === "light" ? ":root," : "\n.dark {"));
       for (const id of COLORS) {

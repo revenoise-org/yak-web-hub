@@ -27,7 +27,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
         <Tabs label={all.pages.branding} items={BRAND_TABS.map((x) => ({ href: x === "story" ? "/docs/branding" : `/docs/branding?s=${x}`, label: t.tabs[x], active: x === tab }))} />
         <div className="flex items-center max-sm:mb-3"><Button asChild variant="ghost"><a href={shared} target="_blank" rel="noopener">{t.open}<ExternalLink aria-hidden /></a></Button><CopyValue value={shared} label={t.copy} done={t.copied} /></div>
       </div>
-      <div className="yak-fonts"><BrandGuide tab={tab} lang={lang} t={t} files={official} notes={{ logos: t.source[official.from], areas: t.source[official.areasFrom] }}>
+      <div className="brand-fonts"><BrandGuide tab={tab} lang={lang} t={t} files={official} notes={{ logos: t.source[official.from], areas: t.source[official.areasFrom] }}>
         {tab === "logo" && (
           <section><SectionHead title={t.uploaded} note={t.fileHint}>{can.create && <LogoForm t={all} />}</SectionHead>
             {!logos.length ? <EmptyState icon={FolderOpen} title={t.noLogos} /> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{logos.map((l) => (

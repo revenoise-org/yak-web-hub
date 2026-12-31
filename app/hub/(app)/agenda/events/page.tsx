@@ -7,7 +7,7 @@ import { canOpenPage } from "@/lib/hub/pages";
 import { openPage } from "@/components/hub/open-page";
 import { RecordManager } from "@/components/hub/records/record-manager";
 import { Tabs } from "@/components/hub/tabs";
-import { cancunNow } from "@/lib/agenda/week";
+import { houseNow } from "@/lib/agenda/week";
 import { getEvents } from "@/lib/data/catalogs";
 import { formatDay } from "@/lib/hub/format";
 
@@ -20,7 +20,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const wanted = (await searchParams).tab;
   const tab = TABS.find((x) => x === wanted) ?? "event";
   const { events, catalog, choices, addable, can } = await getEvents();
-  const today = cancunNow().date;
+  const today = houseNow().date;
   const label = (key: keyof typeof choices, id?: string) => choices[key].find((c) => c.value === id)?.label;
   const k = t.columns, price = (n: number) => (n ? formatMoney(n, lang) : t.agenda.free);
   return (

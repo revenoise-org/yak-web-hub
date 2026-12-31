@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { media as seedMedia } from "@/data/seed/media";
-import { seedPages } from "@/data/seed/web/pages";
+import { media as seedMedia } from "@/client/content/media";
+import { seedPages } from "@/client/content/pages";
 import { webStrings } from "@/lib/i18n/web";
 import { routeRequest } from "@/lib/routing";
 import { publicPage } from "@/lib/web/content";

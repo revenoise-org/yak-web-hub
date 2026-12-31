@@ -103,7 +103,7 @@ Valores iniciales, todos editables en Settings:
 | Sección | Contenido | Detalle resuelto |
 |---|---|---|
 | Home | Llegadas, salidas, ocupación, ingresos del mes, próximos eventos, accesos | Cada bloque desaparece si no hay permiso |
-| Branding | Brandbook y descarga de logos | Brandbook completo en 13 pestañas con el formato del Hub, y una página pública `/brandbook` sin Hospitalidad para externos (decisión de Adrián, 2026-12-31). La fuente es `lib/hub/brandbook.ts` |
+| Branding | Brandbook y descarga de logos | Brandbook completo en 13 pestañas con el formato del Hub, y una página pública `/brandbook` sin Hospitalidad para externos (decisión de Adrián, 2026-12-31). La fuente es `client/brandbook.ts` |
 | Links | Enlaces útiles por categoría | |
 | Contactos | Proveedores, equipo, talento y categorías nuevas | Talento agrega nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Nunca se guarda número de tarjeta |
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |
@@ -134,7 +134,7 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 - Las fichas canceladas no salen en la web ni cuentan en resultados.
 - Dentro del día, el orden se cambia arrastrando o con botones (para celular y teclado).
 - Géneros, tipos de evento, temáticas y dresscodes comparten un mismo tipo de catálogo.
-- Es para un solo hostal. Nombre, dirección y enlaces quedan en configuración, sin construir multi-cliente.
+- Cada copia es para un solo cliente. Lo propio del cliente vive en `client/` y se replica con una copia aparte (`docs/nuevo-cliente.md`; decisión de Adrián, 2026-12-31).
 
 **Versión pública:** muestra la semana activa con nombre, horario, descripción y, si se activa, precios y estatus. Nunca incluye ventas, asistencia, notas, evidencia ni datos personales; de un talento solo sale su nombre artístico. Se prepara cuando alguien guarda un cambio, no en cada visita.
 

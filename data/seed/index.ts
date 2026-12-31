@@ -1,7 +1,7 @@
 import type {
   Activity, AgendaSettings, BankDetails, BarPromo, CatalogItem, Contact, HubAppearance, ContactCategory, NightEvent, Slot, SlotResult, TalentProfile, VolunteerCount, Week, WeekGoal,
 } from "@/lib/data/types";
-import { media } from "./media";
+import { media } from "@/client/content/media";
 import type { AiReport, AlertRule, AuditEntry, Outage, ServiceStatus, StoredKey, BrandFile, ListItem, ManualPromotion, IntegrationStatus, Invitation, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
 import type { ChangeRequest, MediaFile, Notification, Preference, RequestComment, TableReservation, User, WebRecord } from "@/lib/data/types";
 import type { Level } from "@/lib/permissions/types";
@@ -10,7 +10,7 @@ import * as docs from "./docs";
 import { levels } from "./levels";
 import { comments, notifications, requests, tables } from "./requests";
 import { users } from "./users";
-import { seedPages } from "./web/pages";
+import { seedPages } from "@/client/content/pages";
 
 /** Colecciones que se pueden guardar. Cada fase agrega las suyas. */
 export interface Collections extends Record<string, unknown[]> {

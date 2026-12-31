@@ -1,5 +1,6 @@
 "use client";
 
+import { client } from "@/client";
 import { useState, useTransition } from "react";
 import { deleteSlotAction, saveSlotAction } from "@/app/hub/hub-actions";
 import { FieldInput } from "@/components/hub/records/field-input";
@@ -12,7 +13,7 @@ import { forms, type FieldDef, type FormValues } from "@/lib/hub/forms";
 import { formatDay } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
 
-const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Cancun", dateStyle: "short", timeStyle: "short" }).format(new Date());
+const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: client.timeZone, dateStyle: "short", timeStyle: "short" }).format(new Date());
 
 /** Crear o cambiar una ficha. Al elegir qué es, se llenan hora y precios del catálogo. */
 export function SlotDialog({ slot, date, kind: firstKind, week, lang, t: all, onClose }: { slot?: SlotView; date: string; kind: Slot["kind"]; week: WeekView; lang: HubLang; t: HubStrings; onClose: (message?: string) => void }) {

@@ -1,4 +1,4 @@
-import { brandColors, type BrandDemo } from "@/lib/hub/brandbook";
+import { brandColors, type BrandDemo } from "./brandbook";
 import { contrast } from "@/lib/hub/contrast";
 import type { HubLang } from "@/lib/data/types";
 import { cn } from "@/lib/utils";

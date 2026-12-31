@@ -3,7 +3,7 @@ import type { TableReservation } from "@/lib/data/types";
 export type TableField = "name" | "contact" | "date" | "time" | "people";
 export type TableData = Pick<TableReservation, "name" | "phone" | "email" | "date" | "time" | "people" | "notes">;
 
-/** Revisa el formulario del restaurante. `today` va en hora de Cancún. */
+/** Revisa el formulario del restaurante. `today` va en la hora de la casa. */
 export function readTableForm(form: FormData, today: string): { data?: TableData; errors?: TableField[] } {
   const get = (key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
   const name = get("name", 100), phone = get("phone", 30), email = get("email", 200), notes = get("notes", 1000);
