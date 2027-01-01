@@ -1,13 +1,16 @@
 import { client } from "@/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PostPageView } from "@/components/web/blog";
 import { RoomPageView } from "@/components/web/room-page";
 import { WebPageView } from "@/components/web/page-view";
 import { getPublicContent } from "@/lib/data/web";
 import { isPageSlug, PAGE_SLUGS } from "@/lib/web/content";
 import { isWebLang, LOCALES } from "@/lib/web/langs";
+import { houseToday } from "@/lib/web/booking";
+import { BLOG_PAGE, findPost, postPath, postsOf } from "@/lib/web/posts";
 import { findRoom, roomPath, roomsOf } from "@/lib/web/rooms";
-import { absolute, languageAlternates, seoTexts, roomData, structuredData } from "@/lib/web/seo";
+import { absolute, languageAlternates, postData, seoTexts, roomData, structuredData } from "@/lib/web/seo";
 
 /** Se prepara al guardar un cambio; además se renueva cada hora, por si la semana terminó. */
 export const revalidate = 300;
@@ -15,27 +18,33 @@ export const revalidate = 300;
 type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 
 export async function generateStaticParams() {
-  const rooms = roomsOf(await getPublicContent("rooms"));
-  return [...PAGE_SLUGS.map((slug) => ({ slug: slug === "home" ? [] : [slug] })), ...rooms.map((r) => ({ slug: roomPath(r, rooms).split("/") }))];
+  const content = await getPublicContent("rooms"), rooms = roomsOf(content);
+  return [...postsOf(content, houseToday()).map((p) => ({ slug: postPath(p).split("/") })), ...PAGE_SLUGS.map((slug) => ({ slug: slug === "home" ? [] : [slug] })), ...rooms.map((r) => ({ slug: roomPath(r, rooms).split("/") }))];
 }
 
 async function load({ params }: Props) {
   const { lang, slug } = await params;
   const name = slug?.length ? slug.join("/") : "home";
   if (!isWebLang(lang)) notFound();
+  if (slug?.length === 2 && slug[0] === BLOG_PAGE) {
+    const content = await getPublicContent(BLOG_PAGE), post = findPost(postsOf(content, houseToday()), name);
+    if (!post || !content.page) notFound();
+    return { lang, page: content.page, content, room: undefined, post, path: name };
+  }
   if (slug?.length === 2) {
     const content = await getPublicContent("rooms"), room = findRoom(content, name);
     if (!room || !content.page) notFound();
-    return { lang, page: content.page, content, room, path: name };
+    return { lang, page: content.page, content, room, post: undefined, path: name };
   }
   if (!isPageSlug(name) || slug?.[0] === "home") notFound();
   const content = await getPublicContent(name);
   if (!content.page) notFound();
-  return { lang, page: content.page, content, room: undefined, path: content.page.slug };
+  return { lang, page: content.page, content, room: undefined, post: undefined, path: content.page.slug };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { lang, page, content, room, path } = await load(props);
+  const { lang, page, content, room: own, post, path } = await load(props);
+  const room = own ?? post;
   const { title, description } = seoTexts(page, lang, room, content.site.businessName || undefined);
   const photo = [room?.mediaId, page.seoImage, content.shareImage].map((id) => id && content.media[id]).find((m) => !!m);
   return {
@@ -48,13 +57,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function WebPageRoute(props: Props) {
-  const { lang, page, content, room } = await load(props);
+  const { lang, page, content, room, post } = await load(props);
   return (
     <>
-      {(room ? roomData(room, content, lang) : structuredData(page, content, lang)).map((data, i) => (
+      {(post ? postData(post, content, lang) : room ? roomData(room, content, lang) : structuredData(page, content, lang)).map((data, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       ))}
-      {room ? <RoomPageView lang={lang} item={room} content={content} /> : <WebPageView lang={lang} page={page} content={content} />}
+      {post ? <PostPageView lang={lang} item={post} content={content} /> : room ? <RoomPageView lang={lang} item={room} content={content} /> : <WebPageView lang={lang} page={page} content={content} />}
     </>
   );
 }

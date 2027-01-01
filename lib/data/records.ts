@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { forms, isFormId, readForm, type FormId, type FormValues, type OptionKey, type Options } from "@/lib/hub/forms";
+import { BULK_FIELDS, forms, isFormId, readForm, type FieldDef, type FormId, type FormValues, type OptionKey, type Options } from "@/lib/hub/forms";
 import { LISTS, listOf, SIMPLE_LISTS, TONES } from "@/lib/hub/lists";
 import { calendar } from "@/lib/integrations";
 import { access, can, canSeeField, fieldAccess } from "@/lib/permissions/check";
@@ -141,36 +141,59 @@ function nameOf(r: Record<string, unknown>): string {
   return String(r.title ?? r.firstName ?? (typeof n === "string" ? n : n?.values?.es ?? n?.values?.en ?? n?.es) ?? "");
 }
 
-/** Si algo lo usa, no se borra: se perderían la semana o los resultados. */
-async function inUse(form: FormId, id: Id): Promise<boolean> {
-  const [slots, events, activities, contacts] = await Promise.all([systemStore.read("slots"), systemStore.read("events"), systemStore.read("activities"), systemStore.read("contacts")]);
-  if (form === "promotion" || form === "link" || form === "promo") return false;
-  if (form === "link_category") return (await systemStore.read("links")).some((l) => l.categoryId === id);
-  if (form === "contact_status") return contacts.some((c) => c.statusId === id);
-  if (form === "activity" || form === "event") return slots.some((s) => s.catalogId === id && (s.kind === "activity") === (form === "activity"));
-  if (form === "category") return contacts.some((c) => c.categoryId === id);
-  if (form === "contact") return activities.some((a) => a.talentId === id) || events.some((e) => e.talentId === id || e.warmUpId === id) || slots.some((s) => s.talent.mode === "set" && s.talent.contactId === id);
-  return events.some((e) => [e.typeId, e.genreId, e.themeId, e.dresscodeId].includes(id));
+/** Cambia el mismo dato en varios registros. Los que esta persona no puede cambiar se quedan igual. */
+export async function changeRecords(form: string, ids: Id[], key: string, value: unknown): Promise<{ ok: true; changed: number } | { ok: false }> {
+  const place = isFormId(form) && BULK_FIELDS[form]?.includes(key) ? places[form] : undefined;
+  if (!place || !isFormId(form)) throw new Error("Dato desconocido");
+  const viewer = await gate(form, place.section, "edit");
+  if (form !== "contact" && !mayChange(viewer, form, place.section, "edit")) throw new Error("Sin permiso");
+  const { data, errors } = readForm((forms[form] as FieldDef[]).filter((d) => d.key === key), { [key]: value }, await allowed());
+  if (errors.length) return { ok: false };
+  const mine = new Set(form === "contact" ? await visibleContacts(viewer, ids, "edit") : ids), names: string[] = [];
+  await update(place.collection, (rows) => { names.length = 0; return rows.map((r) => (mine.has(r.id) ? (names.push(nameOf(r as unknown as Record<string, unknown>)), { ...r, [key]: data[key] } as Row) : r)); });
+  if (names.length) await audit(viewer.user.id, "record_changed", names.join(", "));
+  if (place.web) refreshWeb();
+  return { ok: true, changed: names.length };
 }
 
-export async function deleteRecord(form: string, id: Id): Promise<SaveResult> {
+/** De estos, cuáles usa algo más. No se borran: se perderían la semana o los resultados. */
+async function inUse(form: FormId, ids: Id[]): Promise<Set<Id>> {
+  if (form === "promotion" || form === "link" || form === "promo" || form === "minute") return new Set();
+  const [slots, events, activities, contacts, links] = await Promise.all([systemStore.read("slots"), systemStore.read("events"), systemStore.read("activities"), systemStore.read("contacts"), systemStore.read("links")]);
+  const used = new Set<Id | undefined>(
+    form === "link_category" ? links.map((l) => l.categoryId)
+      : form === "contact_status" ? contacts.map((c) => c.statusId)
+        : form === "activity" || form === "event" ? slots.filter((s) => (s.kind === "activity") === (form === "activity")).map((s) => s.catalogId)
+          : form === "category" ? contacts.map((c) => c.categoryId)
+            : form === "contact" ? [...activities.map((a) => a.talentId), ...events.flatMap((e) => [e.talentId, e.warmUpId]), ...slots.map((s) => (s.talent.mode === "set" ? s.talent.contactId : undefined))]
+              : events.flatMap((e) => [e.typeId, e.genreId, e.themeId, e.dresscodeId]));
+  return new Set(ids.filter((id) => used.has(id)));
+}
+
+/** Borra uno o varios. `kept`: los que se usan en otra parte. */
+export async function deleteRecords(form: string, ids: Id[]): Promise<{ removed: Id[]; kept: Id[] }> {
   const place = isFormId(form) ? places[form] : undefined;
   if (!place || !isFormId(form)) throw new Error("Formulario desconocido");
   const viewer = await gate(form, place.section, "delete");
-  if (form === "contact") { if (!(await visibleContact(viewer, id, "delete"))) return { ok: false, reason: "gone" }; }
-  else if (form === "minute") { if (!(await store.read("meetings")).some((m) => m.id === id && m.attendeeIds.includes(viewer.user.id))) return { ok: false, reason: "gone" }; }
+  let mine = [...new Set(ids)];
+  if (form === "contact") mine = await visibleContacts(viewer, mine, "delete");
+  else if (form === "minute") { const meetings = await store.read("meetings"); mine = mine.filter((id) => meetings.some((m) => m.id === id && m.attendeeIds.includes(viewer.user.id))); }
   else if (!mayChange(viewer, form, place.section, "delete")) throw new Error("Sin permiso");
-  if (await inUse(form, id)) return { ok: false, reason: "in_use" };
-  let gone: Record<string, unknown> | undefined;
-  await update(place.collection, (rows) => rows.filter((r) => (r.id === id ? ((gone = r as unknown as Record<string, unknown>), false) : true)));
+  const used = await inUse(form, mine), kept = mine.filter((id) => used.has(id)), go = new Set(mine.filter((id) => !used.has(id))), gone: Record<string, unknown>[] = [];
+  if (!go.size) return { removed: [], kept };
+  await update(place.collection, (rows) => { gone.length = 0; return rows.filter((r) => !go.has(r.id) || (gone.push(r as unknown as Record<string, unknown>), false)); });
   // Las minutas son privadas: su título no va al registro.
-  if (gone) await audit(viewer.user.id, form === "minute" ? "minute_deleted" : "record_deleted", form === "minute" ? "" : nameOf(gone));
+  if (gone.length) await audit(viewer.user.id, form === "minute" ? "minute_deleted" : "record_deleted", form === "minute" ? "" : gone.map(nameOf).join(", "));
   if (form === "contact") {
-    await store.update("talents", (rows) => rows.filter((r) => r.contactId !== id));
-    await store.update("bank", (rows) => rows.filter((r) => r.contactId !== id));
+    await store.update("talents", (rows) => rows.filter((r) => !go.has(r.contactId)));
+    await store.update("bank", (rows) => rows.filter((r) => !go.has(r.contactId)));
   }
   if (place.web) refreshWeb();
-  return { ok: true };
+  return { removed: gone.map((g) => g.id as Id), kept };
+}
+export async function deleteRecord(form: string, id: Id): Promise<SaveResult> {
+  const { removed, kept } = await deleteRecords(form, [id]);
+  return kept.length ? { ok: false, reason: "in_use" } : removed.length ? { ok: true } : { ok: false, reason: "gone" };
 }
 
 // Minutas
@@ -210,6 +233,12 @@ async function visibleContact(viewer: Viewer, id: Id, action: "view" | "edit" | 
   const isTalent = categories.find((c) => c.id === contact?.categoryId)?.kind === "talent";
   const scope = access(viewer, "contacts", action);
   return contact && (scope === "all" || (scope === "talent" && isTalent)) ? { contact, isTalent } : null;
+}
+
+async function visibleContacts(viewer: Viewer, ids: Id[], action: "edit" | "delete"): Promise<Id[]> {
+  const scope = access(viewer, "contacts", action), [contacts, categories] = await Promise.all([store.read("contacts"), store.read("categories")]);
+  const talents = new Set(categories.filter((c) => c.kind === "talent").map((c) => c.id));
+  return contacts.filter((c) => ids.includes(c.id) && (scope === "all" || (scope === "talent" && talents.has(c.categoryId)))).map((c) => c.id);
 }
 
 export async function listContacts() {

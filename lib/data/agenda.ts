@@ -120,19 +120,34 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
   return { ok: true };
 }
 
-const slotFor = async (id: Id, action: Action) => {
-  const viewer = await authorize("agenda_week", action);
-  const slot = (await store.read("slots")).find((s) => s.id === id);
-  return slot && inScope(slot.kind, access(viewer, "agenda_week", action)) ? slot : null;
+/** De estas fichas, las que esta persona puede cambiar o borrar. */
+const slotsFor = async (ids: Id[], action: Action) => {
+  const viewer = await authorize("agenda_week", action), scope = access(viewer, "agenda_week", action);
+  return { userId: viewer.user.id, mine: new Set((await store.read("slots")).filter((s) => ids.includes(s.id) && inScope(s.kind, scope)).map((s) => s.id)) };
 };
 
-export async function deleteSlot(id: Id): Promise<SaveResult> {
-  if (!(await slotFor(id, "delete"))) return { ok: false, reason: "gone" };
-  await store.update("slots", (rows) => rows.filter((s) => s.id !== id));
-  await store.update("results", (rows) => rows.filter((r) => r.slotId !== id));
-  await audit((await requireViewer()).user.id, "section_deleted", "agenda_week");
+/** Borra una o varias fichas, con sus resultados. Regresa cuántas. */
+export async function deleteSlots(ids: Id[]): Promise<number> {
+  const { userId, mine } = await slotsFor(ids, "delete");
+  if (!mine.size) return 0;
+  await store.update("slots", (rows) => rows.filter((s) => !mine.has(s.id)));
+  await store.update("results", (rows) => rows.filter((r) => !mine.has(r.slotId)));
+  await audit(userId, "section_deleted", "agenda_week");
   refreshWeb();
-  return { ok: true };
+  return mine.size;
+}
+export const deleteSlot = async (id: Id): Promise<SaveResult> => ((await deleteSlots([id])) ? { ok: true } : { ok: false, reason: "gone" });
+
+/** Cambia el estatus de varias fichas. */
+export async function setSlotsStatus(ids: Id[], value: string): Promise<number> {
+  const status = SLOT_STATUSES.find((s) => s === value);
+  if (!status) throw new Error("Estatus desconocido");
+  const { userId, mine } = await slotsFor(ids, "edit"), updatedAt = new Date().toISOString();
+  if (!mine.size) return 0;
+  await store.update("slots", (rows) => rows.map((s) => (mine.has(s.id) ? { ...s, status, updatedAt } : s)));
+  await audit(userId, "section_changed", "agenda_week");
+  refreshWeb();
+  return mine.size;
 }
 
 /** Acciones de toda la semana: hace falta poder editar todo, no solo la noche. */

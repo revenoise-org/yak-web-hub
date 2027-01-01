@@ -20,16 +20,16 @@ import { PromoRibbon } from "./promo-ribbon";
 import { Reveal } from "./reveal";
 
 /** Encabezado y pie. `base` es "" en la web y "/preview" en la vista previa. */
-export function WebFrame({ lang, slug, base = "", content: { site, frame, tracking, ribbon, words }, still, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words">; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; children: React.ReactNode }) {
+export function WebFrame({ lang, slug, base = "", content: { site, frame, tracking, ribbon, words, glow }, still, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words"> & Partial<Pick<SiteContent, "glow">>; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; children: React.ReactNode }) {
   const t = webTexts(lang, words);
   const root = `${base}/${lang}`;
-  const pages: Pick<WebItem, "id" | "texts" | "features">[] = frame?.items ?? NAV_PAGES.map((id) => ({ id, texts: {}, features: [...NAV_PLACES] }));
+  const pages: Pick<WebItem, "id" | "texts" | "features">[] = frame?.items ?? NAV_PAGES.filter((id) => id !== "blog").map((id) => ({ id, texts: {}, features: [...NAV_PLACES] }));
   const linksIn = (place: (typeof NAV_PLACES)[number]) => pages.filter((p) => p.features?.includes(place)).map((p) => ({ href: `${root}${pagePath(p.id)}`, label: pickText(p.texts.name, lang) || t.nav[p.id as NavPage] }));
   const nav = linksIn("menu"), footNav = linksIn("footer"), socials = socialLinks(site);
   const goodbye = pickText(frame?.texts.title, lang), about = pickText(frame?.texts.text, lang);
   const footLink = "block py-2 underline-offset-4 hover:underline";
   return (
-    <div className={cn("bg-espuma text-noche", !still && "fx")}>
+    <div className={cn("bg-espuma text-noche", !still && "fx", glow && "glow")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-noche focus:p-3 focus:text-espuma">{t.skip}</a>
       {ribbon && <PromoRibbon ribbon={ribbon} lang={lang} root={root} t={t} />}
       <header className="relative z-40 flex h-16 items-center gap-2 px-2 sm:px-6">
@@ -55,7 +55,7 @@ export function WebFrame({ lang, slug, base = "", content: { site, frame, tracki
             <div className="max-sm:contents">
               {socials.length > 0 && <div><h2 className="mb-1 text-lg max-sm:sr-only">{t.footer.follow}</h2><div className="flex flex-wrap gap-x-6 sm:block">{socials.map(({ name, url }) => <a key={name} href={url} target="_blank" rel="noopener" className={cn(footLink, "max-sm:font-bold")}>{name}</a>)}</div></div>}
               <div className="text-sm sm:mt-8 sm:text-base max-sm:order-last"><h2 className="mb-1 text-lg max-sm:sr-only">{t.footer.legal}</h2>
-                <div className="flex flex-wrap gap-x-5 sm:flex-col"><Link href={`${root}/privacy`} className={footLink}>{t.nav.privacy}</Link><Link href={`${root}/cookies`} className={footLink}>{t.nav.cookies}</Link><ConsentSettings label={t.consent.settings} /></div></div>
+                <div className="flex flex-wrap gap-x-5 sm:flex-col"><Link href={`${root}/rules`} className={footLink}>{t.nav.rules}</Link><Link href={`${root}/privacy`} className={footLink}>{t.nav.privacy}</Link><Link href={`${root}/cookies`} className={footLink}>{t.nav.cookies}</Link><ConsentSettings label={t.consent.settings} /></div></div>
             </div>
           </div>
           <div className="mt-3 flex items-center gap-x-5 border-t border-espuma/20 pt-4 sm:mt-12 sm:justify-between sm:pt-8">

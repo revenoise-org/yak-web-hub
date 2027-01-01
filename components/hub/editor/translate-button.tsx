@@ -18,7 +18,8 @@ export function TranslateButton<T>({ value, fields, onChange, t: all }: { value:
   const waiting = findPending(value, fields), langs = WEB_LANGS.filter((l) => waiting.some((w) => w.to.includes(l)));
   const run = async () => {
     const groups = inGroups(waiting);
-    let done = 0, reason: string | undefined;
+    const ready = new Set<string>();
+    let reason: string | undefined;
     stop.current = false; setEnd(undefined);
     for (const [i, group] of groups.entries()) {
       if (stop.current) break;
@@ -27,10 +28,10 @@ export function TranslateButton<T>({ value, fields, onChange, t: all }: { value:
         const made = await translateAction(group);
         if (!made.ok) { reason = made.reason; break; }
         onChange((now) => applyTranslations(now, group, made.done));
-        done += new Set(made.done.map((d) => d.id)).size;
+        for (const d of made.done) ready.add(d.id);
       } catch { reason = "failed"; break; }
     }
-    setStep(undefined); setEnd({ done, reason });
+    setStep(undefined); setEnd({ done: ready.size, reason });
   };
   return (
     <>

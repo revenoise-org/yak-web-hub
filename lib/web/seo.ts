@@ -9,6 +9,7 @@ import { WEB_LANGS } from "./langs";
 import { webStrings } from "@/lib/i18n/web";
 import { isRoomFeature } from "./house";
 import { pickText } from "./localized";
+import { BLOG_PAGE, postPath } from "./posts";
 import { ROOMS_PAGE, roomPath, roomsOf } from "./rooms";
 import { socialLinks } from "./social";
 
@@ -65,5 +66,15 @@ export function roomData(item: WebItem, content: SiteContent, lang: WebLang): ob
     { "@context": "https://schema.org", "@type": "HotelRoom", name, description: pickText(item.texts.text, lang), url, ...(images.length && { image: images }),
       amenityFeature: (item.features ?? []).filter(isRoomFeature).map((f) => ({ "@type": "LocationFeatureSpecification", name: t.rooms.features[f], value: true })), containedInPlace: placeOf(content.site) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [[t.nav.home, absolute(lang, "home")], [t.nav.rooms, absolute(lang, ROOMS_PAGE)], [name, url]].map(([n, item], i) => ({ "@type": "ListItem", position: i + 1, name: n, item })) },
+  ];
+}
+
+/** Datos de una entrada del blog. */
+export function postData(item: WebItem, content: SiteContent, lang: WebLang): object[] {
+  const t = webStrings[lang], name = pickText(item.texts.name, lang), url = absolute(lang, postPath(item)), photo = item.mediaId && content.media[item.mediaId], publisher = placeOf(content.site);
+  return [
+    { "@context": "https://schema.org", "@type": "BlogPosting", headline: name, description: pickText(item.texts.text, lang) || undefined, url, mainEntityOfPage: url, inLanguage: lang, datePublished: item.plain.date || undefined,
+      ...(photo && { image: new URL(photo.url, SITE_URL).href }), author: item.plain.author ? { "@type": "Person", name: item.plain.author } : publisher, publisher },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [[t.nav.home, absolute(lang, "home")], [t.nav.blog, absolute(lang, BLOG_PAGE)], [name, url]].map(([n, item], i) => ({ "@type": "ListItem", position: i + 1, name: n, item })) },
   ];
 }

@@ -8,6 +8,8 @@ import { ROOM_FEATURES, serviceIcon } from "./house";
 import { WEB_LANGS } from "./langs";
 import { MAX_PEOPLE, WEEK } from "./table-form";
 import { isEmail, isPhone } from "./social";
+import { slugify } from "./rooms";
+import { isDate } from "./booking";
 
 const withPending = (values: Localized["values"], pending: readonly WebLang[]): Localized => ({ values, ...(pending.length && { pending: [...pending] }) });
 
@@ -49,12 +51,13 @@ const isTime = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const obj = (v: unknown) => (isObject(v) ? v : {});
 
-export function cleanText(input: unknown): Localized {
+/** El texto completo de una entrada del blog cabe en una sola traducción: `TRANSLATE_LIMITS`. */
+export function cleanText(input: unknown, max = 5000): Localized {
   const { values, pending } = obj(input);
   const out: Localized["values"] = {};
   for (const l of WEB_LANGS) {
     const v = obj(values)[l];
-    if (typeof v === "string" && v.trim()) out[l] = v.slice(0, 5000);
+    if (typeof v === "string" && v.trim()) out[l] = v.slice(0, max);
   }
   return withPending(out, Array.isArray(pending) ? WEB_LANGS.filter((l) => pending.includes(l)) : []);
 }
@@ -82,8 +85,14 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     const path = `${block.id}.${id}`;
     const plain: Record<string, string> = {};
     for (const key of def.plain ?? []) plain[key] = key === "url" || key === "link" ? url(obj(raw.plain)[key], `${path}.${key}`) : String(obj(raw.plain)[key] ?? "").trim().slice(0, 2000);
-    const item: WebItem = { id, visible: raw.visible !== false, texts: Object.fromEntries(def.texts.map((k) => [k, cleanText(obj(raw.texts)[k])])), plain };
+    const item: WebItem = { id, visible: raw.visible !== false, texts: Object.fromEntries(def.texts.map((k) => [k, cleanText(obj(raw.texts)[k], k === "body" ? 12_000 : undefined)])), plain };
     if (def.seo) for (const k of ["seoTitle", "seoDescription"]) { const t = cleanText(obj(raw.texts)[k]); if (Object.keys(t.values).length) item.texts[k] = t; }
+    if (def.post) {
+      if (plain.date && !isDate(plain.date)) errors.push(`${path}.date`);
+      // La dirección se queda fija aunque cambie el título: los enlaces compartidos siguen abriendo.
+      const names = item.texts.name.values;
+      plain.slug = slugify(String(obj(raw.plain).slug ?? "")) || slugify(names.es ?? names.en ?? Object.values(names)[0] ?? "");
+    }
     if (def.icon) plain.icon = serviceIcon(obj(raw.plain).icon);
     if (def.map) {
       const { kind, x, y, side } = obj(raw.plain), at = [mapCoord(x), mapCoord(y)];
@@ -99,6 +108,8 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
       if (plain.people && !/^([1-9]|[1-4]\d|50)$/.test(plain.people)) errors.push(`${path}.people`);
       item.roomKind = raw.roomKind === "shared" ? "shared" : "private";
       item.features = ROOM_FEATURES.filter((f) => Array.isArray(raw.features) && raw.features.includes(f));
+    }
+    if (def.room || def.post) {
       const more = Array.isArray(raw.mediaIds) ? [...new Set(raw.mediaIds)].filter((id): id is string => has(id, "image") && id !== item.mediaId).slice(0, 8) : [];
       if (more.length) item.mediaIds = more;
     }
@@ -130,14 +141,16 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
       return [key, v];
     }));
     if (def.schedule) { out.features = WEEK.map(String).filter((d) => Array.isArray(raw.features) && raw.features.includes(d)); if (raw.off === true) out.off = true; }
+    if (def.look && raw.off === true) out.off = true;
     if (def.item) {
       const seen = new Set<string>();
-      out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, def.item.photos ? 2000 : def.item.map ? 300 : 100).flatMap((i) => {
+      out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, def.item.photos ? 2000 : def.item.map || def.item.post ? 300 : 100).flatMap((i) => {
         const id = String(i.id ?? "");
         if (!/^[\w-]{1,60}$/.test(id) || seen.has(id) || (def.item!.photos && !has(id, "image"))) return [];
         seen.add(id);
         return [cleanItem(i, block, id)];
       });
+      if (def.item.post) { const used = new Set<string>(); for (const i of out.items) { const { slug } = i.plain; if (slug && used.has(slug)) i.plain.slug = `${slug}-${slugify(i.id).slice(0, 8)}`; used.add(i.plain.slug); } }
       if (def.item.photos) out.items = out.items.filter((i) => Object.keys(i.texts.alt.values).length);
       // El menú siempre tiene las mismas páginas.
       if (def.item.nav) out.items = [...out.items, ...(block.items ?? []).filter((i) => !seen.has(i.id))].filter((i) => (NAV_PAGES as readonly string[]).includes(i.id));

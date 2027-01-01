@@ -13,9 +13,12 @@ import { pickText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
 import { CardCarousel } from "@/components/ui/card-carousel";
 import { isRoomFeature, serviceIcon } from "@/lib/web/house";
+import { houseToday } from "@/lib/web/booking";
+import { postsOf } from "@/lib/web/posts";
 import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { homeOf, pointsOf } from "@/lib/web/map";
 import { MAIN_ROADS, STREETS, WATER } from "@/client/map";
+import { PostTile } from "./blog";
 import { webButton } from "./button";
 import { HouseMap } from "./house-map";
 import { BookingFlow } from "./booking-flow";
@@ -33,7 +36,7 @@ const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-8";
  * En computadora cada sección cabe completa en la ventana, debajo de la barra de reserva: espacios, títulos y fotos
  * se miden con el alto (`svh`), entre un mínimo legible y el tamaño original. En celular y tableta no cambia.
  */
-const section = "py-16 sm:py-24 lg:py-[clamp(1.5rem,5svh,6rem)]";
+const section = "web-section py-16 sm:py-24 lg:py-[clamp(1.5rem,5svh,6rem)]";
 const h2 = "text-4xl leading-[1.05] sm:text-5xl lg:text-[clamp(2.25rem,6svh,3rem)]";
 /** Inclinación ligera del brandbook; se endereza al pasar encima. */
 const tilt = (i: number) => cn("transition-transform duration-300 hover:rotate-0", i % 2 ? "rotate-[1.2deg]" : "-rotate-[1.2deg]");
@@ -201,13 +204,15 @@ function Amenities({ block, ctx }: Props) {
 function Lagoon({ block, ctx }: Props) {
   const { lang, content } = ctx;
   return (
-    <section className="fx-zoom relative">
-      <div className="fx-zoom-view relative min-h-[34rem] overflow-clip">
-        <div className="fx-zoom-photo absolute inset-0"><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="100vw" className="!absolute inset-0" /></div>
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-noche/50 to-transparent to-50%" />
-        <div className={cn(wrap, "pointer-events-none relative pt-28 text-espuma [text-shadow:0_1px_14px_rgb(61_44_94/0.75)] *:pointer-events-auto sm:pt-32")}>
-          <WithBadge block={block} className="[&_p]:[text-shadow:none] max-sm:items-start"><h2 className="max-w-4xl text-4xl leading-none sm:text-7xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2></WithBadge><p className="mt-5 max-w-2xl text-xl font-medium text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
-        </div>
+    <section className="fx-open relative grid min-h-[30rem] overflow-clip sm:min-h-[min(calc(100svh-5.5rem),52rem)]">
+      {/* La foto se queda quieta: solo se abre de tarjeta a todo lo ancho. */}
+      <div className="fx-open-photo absolute inset-0 overflow-clip">
+        <Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="100vw" className="!absolute inset-0" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-noche/75 via-noche/20 to-transparent" />
+      </div>
+      <div className={cn(wrap, "pointer-events-none relative self-end py-12 text-espuma [text-shadow:0_1px_14px_rgb(61_44_94/0.75)] *:pointer-events-auto sm:py-16")}>
+        <WithBadge block={block} className="[&_p]:[text-shadow:none] max-sm:items-start"><h2 className="max-w-3xl text-4xl leading-none sm:text-6xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2></WithBadge>
+        <p className="mt-4 max-w-2xl text-lg font-medium text-pretty sm:text-xl" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
       </div>
     </section>
   );
@@ -472,7 +477,7 @@ function Engine({ block, ctx }: Props) {
       <div className={wrap}>
         {/* En el editor solo se cambian los textos del último paso. */}
         {ctx.edit ? <div className="max-w-md rounded-[22px] bg-agua p-6"><h3 className="text-2xl" {...mark(ctx, block, "cardTitle")}>{card.title}</h3><p className="mt-2" {...mark(ctx, block, "cardText")}>{card.text}</p><span className={webButton("primary", "mt-5 w-full")} {...mark(ctx, block, "button")}>{card.button}</span></div>
-          : <BookingFlow url={cloudbedsUrl(content, lang)} lang={lang} t={t} rooms={rooms} card={card} />}
+          : <BookingFlow url={cloudbedsUrl(content, lang)} rules={`${ctx.root}/rules`} lang={lang} t={t} rooms={rooms} card={card} />}
       </div>
     </section>
   );
@@ -487,10 +492,35 @@ function Legal({ block, ctx }: Props) {
   );
 }
 
+/** El blog: la entrada más nueva en grande y las demás en tarjetas. */
+function PostsList({ block, ctx }: Props) {
+  const { lang, root, content, preview, edit } = ctx;
+  // En el editor salen todas, en el orden en que se ven al público.
+  const posts = edit ? (block.items ?? []) : postsOf(content, preview ? undefined : houseToday());
+  return (
+    <section className={section}><div className={wrap}>
+      {!posts.length ? <p className="text-xl">{webStrings[lang].blog.empty}</p> : (
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{posts.map((p, i) => <li key={p.id} className={cn("fx-rise", i === 0 && "col-span-full")}><PostTile post={p} root={root} lang={lang} content={content} wide={i === 0} edit={mark(ctx, block, "name", p)} /></li>)}</ul>)}
+    </div></section>
+  );
+}
+
+/** Las tres más nuevas, en Inicio. Sin entradas no sale. */
+function PostsPreview({ block, ctx }: Props) {
+  const { lang, root, content, preview, edit } = ctx, posts = postsOf(content, preview || edit ? undefined : houseToday()).slice(0, 3);
+  if (!posts.length && !edit) return null;
+  return (
+    <section className={section}><div className={wrap}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><Link href={`${root}/blog`} className={webButton("line", "min-h-11")} {...mark(ctx, block, "button")}>{say(block, "button", lang)}</Link></div>
+      <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{posts.map((p) => <li key={p.id} className="fx-rise"><PostTile post={p} root={root} lang={lang} content={content} heading="h3" /></li>)}</ul>
+    </div></section>
+  );
+}
+
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
   hero: Hero, page_title: PageTitle, direct: Direct, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
   reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
-  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, site_map: null, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
+  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, site_map: null, site_look: null, posts_list: PostsList, posts_preview: PostsPreview, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
 };
 
 export function Block({ block, ctx }: Props) {

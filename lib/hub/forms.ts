@@ -41,6 +41,11 @@ export const forms = {
   promotion: [f("name", "text", must), f("discount", "percent"), f("minNights", "count"), f("validFrom", "date", must), f("validTo", "date", must), f("code", "text"), f("active", "check"), f("ribbon", "check"), f("webText", "localized"), f("webLink", "url"), f("showUntil", "check"), notes],
 } satisfies Record<string, FieldDef[]>;
 export type FormId = keyof typeof forms;
+/** Lo que se puede cambiar en varios registros a la vez. */
+export const BULK_FIELDS: Partial<Record<FormId, readonly string[]>> = {
+  activity: ["talentId", "color"], event: ["typeId", "genreId", "talentId", "themeId", "dresscodeId"], promo: ["active"], promotion: ["active", "ribbon"], link: ["categoryId"], contact: ["statusId"],
+};
+export const MAX_BULK = 500;
 export const isFormId = (v: unknown): v is FormId => typeof v === "string" && Object.hasOwn(forms, v);
 
 export type FormValue = string | number | boolean | number[] | string[] | Localized | undefined;

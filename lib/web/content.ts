@@ -1,11 +1,11 @@
 import type { WebPage } from "@/lib/data/types";
 
 /** Orden de las páginas en el editor y el sitemap. "site" guarda los enlaces generales y no es una página. */
-export const PAGE_SLUGS = ["home", "activities", "rooms", "experiences", "gallery", "restaurant", "groups", "contact", "book", "privacy", "cookies"] as const;
+export const PAGE_SLUGS = ["home", "activities", "rooms", "experiences", "gallery", "restaurant", "groups", "contact", "blog", "book", "rules", "privacy", "cookies"] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 
 /** Páginas que pueden salir en el menú y en el pie. Reservar tiene su propio botón y las legales van aparte. */
-export const NAV_PAGES = ["home", "rooms", "activities", "experiences", "restaurant", "gallery", "groups", "contact"] as const satisfies readonly PageSlug[];
+export const NAV_PAGES = ["home", "rooms", "activities", "experiences", "restaurant", "gallery", "groups", "contact", "blog"] as const satisfies readonly PageSlug[];
 export type NavPage = (typeof NAV_PAGES)[number];
 export const NAV_PLACES = ["menu", "footer"] as const;
 
@@ -14,8 +14,11 @@ export const pagePath = (slug: string) => (slug === "home" ? "" : `/${slug}`);
 
 /** Agrega a una página guardada los bloques y los campos que el proyecto sumó después, en su lugar original. */
 export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
-  const blocks = page.blocks.map((b) => {
-    const first = initial.blocks.find((x) => x.id === b.id && x.type === b.type);
+  const blocks = page.blocks.map((saved) => {
+    const first = initial.blocks.find((x) => x.id === saved.id && x.type === saved.type);
+    // El menú siempre trae todas las páginas, también las que se sumaron después.
+    const newPages = saved.type === "site_frame" ? (first?.items ?? []).filter((i) => !saved.items?.some((x) => x.id === i.id)) : [];
+    const b = newPages.length ? { ...saved, items: [...(saved.items ?? []), ...newPages] } : saved;
     const lacks = (k: "texts" | "facts") => Object.keys(first?.[k] ?? {}).some((key) => !(key in (b[k] ?? {})));
     if (!first || (!lacks("texts") && !lacks("facts") && !(first.features && !b.features))) return b;
     return { ...b, texts: { ...first.texts, ...b.texts }, ...(first.facts && { facts: { ...first.facts, ...b.facts } }), ...(first.features && { features: b.features ?? first.features }) };

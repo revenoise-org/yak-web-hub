@@ -6,7 +6,7 @@ import { WEB_LANGS } from "./langs";
 export interface ToTranslate { id: string; /** Qué campo es: título, botón, descripción… */ field: string; from: WebLang; text: string; to: WebLang[]; /** Cómo estaba antes, para conservar el tono. */ before: Localized["values"] }
 export interface Translated { id: string; lang: WebLang; text: string }
 
-export const TRANSLATE_LIMITS = { texts: 40, chars: 6000, text: 5000 };
+export const TRANSLATE_LIMITS = { texts: 40, chars: 6000, text: 12_000, /** Letras por escribir de una sola vez: un texto largo se pide de pocos idiomas a la vez. */ output: 30_000 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is Localized => isObject(v) && isObject(v.values);
@@ -43,8 +43,12 @@ export function findPending(tree: unknown, fields?: readonly string[]): ToTransl
 export function inGroups(texts: ToTranslate[]): ToTranslate[][] {
   const groups: ToTranslate[][] = [];
   let size = 0;
-  for (const t of texts) {
-    if (!groups.length || groups.at(-1)!.length >= TRANSLATE_LIMITS.texts || size + t.text.length > TRANSLATE_LIMITS.chars) { groups.push([]); size = 0; }
+  const parts = texts.flatMap((t) => {
+    const many = Math.max(1, Math.floor(TRANSLATE_LIMITS.output / Math.max(1, t.text.length)));
+    return Array.from({ length: Math.ceil(t.to.length / many) }, (_, i) => ({ ...t, to: t.to.slice(i * many, (i + 1) * many) }));
+  });
+  for (const t of parts) {
+    if (!groups.length || groups.at(-1)!.length >= TRANSLATE_LIMITS.texts || size + t.text.length > TRANSLATE_LIMITS.chars || groups.at(-1)!.some((x) => x.id === t.id)) { groups.push([]); size = 0; }
     groups.at(-1)!.push(t); size += t.text.length;
   }
   return groups;
@@ -71,7 +75,7 @@ export function cleanRequest(input: unknown): ToTranslate[] | null {
     out.push({ id: raw.id, field: raw.field.slice(0, 40), from, text: raw.text, to, before: Object.fromEntries(to.flatMap((l) => (typeof old[l] === "string" ? [[l, (old[l] as string).slice(0, TRANSLATE_LIMITS.text)]] : []))) });
   }
   // Un solo texto largo sí cabe, aunque llene el grupo.
-  return out.reduce((n, t) => n + t.text.length, 0) <= TRANSLATE_LIMITS.chars ? out : null;
+  return out.length === 1 || out.reduce((n, t) => n + t.text.length, 0) <= TRANSLATE_LIMITS.chars ? out : null;
 }
 
 /** Lo que escribe la IA se revisa: solo textos e idiomas que se pidieron, una vez cada uno. */

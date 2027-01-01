@@ -19,7 +19,7 @@ import { TranslateButton } from "./translate-button";
 import { useLeaveGuard } from "./use-leave";
 
 /** Página donde se nota cada pestaña, si no es la suya. */
-const SHOWN: Partial<Record<HouseTab, string>> = { house: "contact", contact: "contact", services: "home", frame: "home", business: "home", map: "home", words: "book", photos: "gallery" };
+const SHOWN: Partial<Record<HouseTab, string>> = { house: "contact", contact: "contact", services: "home", frame: "home", business: "home", map: "home", words: "book", photos: "gallery", look: "home" };
 
 /** Campos de la casa: un solo bloque de la página, que se publica al guardar. */
 export function HouseForm({ tab, blockId, initial, initialMedia, hubLang, t: all, webUrl, keys, canTranslate, tablesOpen }: { tab: HouseTab; blockId: string; initial: EditorState; initialMedia: MediaFile[]; hubLang: HubLang; t: HubStrings; webUrl: string; /** Puede abrir Llaves. */ keys: boolean; /** Solo Super admin. */ canTranslate: boolean; /** La web ya puede guardar solicitudes de mesa. */ tablesOpen: boolean }) {
@@ -46,7 +46,7 @@ export function HouseForm({ tab, blockId, initial, initialMedia, hubLang, t: all
   });
   const source = HOUSE_BLOCKS.find((h) => h.id === tab)!, only = "only" in source ? source.only : undefined;
   // Horarios, dirección y enlaces no se traducen.
-  const hasTexts = block.type !== "site" && block.type !== "table_form";
+  const hasTexts = block.type !== "site" && block.type !== "table_form" && block.type !== "site_look";
   const canPull = tab === "house" || tab === "services" || tab === "rooms";
   return (
     <div className="max-w-3xl">
@@ -57,6 +57,7 @@ export function HouseForm({ tab, blockId, initial, initialMedia, hubLang, t: all
         {hasTexts && canTranslate && <TranslateButton value={block} t={all} onChange={(update) => { setBlock(update); setNote(undefined); }} />}
         {canPull && <Button type="button" variant="outline" onClick={() => setPull(true)}><CloudDownload aria-hidden />{t.pull}</Button>}
       </div>
+      {(tab === "blog" || tab === "rules") && <p className="mb-4 max-w-prose text-sm text-muted-foreground">{tab === "blog" ? t.blogHint : <>{t.rulesHint} <Link href="/web/info/words" className="font-medium text-foreground underline underline-offset-4">{t.tabs.words}</Link>.</>}</p>}
       <BlockFields data only={only} block={block} saved={find(saved)} onChange={change} ctx={{ lang, hubLang, t: e, media, editPage: "", addMedia: (m) => setMedia((list) => [m, ...list]), errors }} />
       <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t bg-background px-4 py-3 sm:mx-0 sm:px-0">
         <Button type="button" disabled={!dirty || busy} onClick={save}>{busy ? e.saving : t.save}</Button>

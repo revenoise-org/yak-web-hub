@@ -54,8 +54,15 @@ export async function hotel() {
   };
 }
 
+/** Términos y condiciones que la casa escribió en Cloudbeds, en el idioma en que están allá. Guardados una hora. */
+export async function terms(): Promise<string> {
+  const policy = (((await ask("getHotelDetails", {}, 3600)) as Raw).propertyPolicy ?? {}) as Raw;
+  return plainText(policy.propertyTermsAndConditions).slice(0, 20_000);
+}
+
 /** `total`: la estancia completa de una habitación o de una cama, sin impuestos. Sin el detalle por noche no se adivina. */
-export interface CloudOffer { id: string; code: string; total?: number; currency: string; left: number }
+export interface CloudRate { /** Vacío: el precio normal, sin oferta. */ name: string; regular: boolean; total: number; left: number }
+export interface CloudOffer { id: string; code: string; total?: number; currency: string; left: number; /** De la más baja a la más alta. */ rates: CloudRate[] }
 export async function offers({ checkIn, checkOut, adults, children, nights }: { checkIn: string; checkOut: string; adults: number; children: number; nights: number }): Promise<CloudOffer[]> {
   // Un minuto de memoria: varias visitas con las mismas fechas cuentan como una consulta.
   const data = list(await ask("getAvailableRoomTypes", { startDate: checkIn, endDate: checkOut, rooms: "1", adults: String(adults), children: String(children), detailedRates: "true", pageSize: "100" }, 60));
@@ -63,9 +70,13 @@ export async function offers({ checkIn, checkOut, adults, children, nights }: { 
   for (const property of data) {
     const currency = text(list(property.propertyCurrency)[0]?.currencyCode) || text((property.propertyCurrency as Raw | undefined)?.currencyCode);
     for (const r of list(property.propertyRooms)) {
-      const rates = list(r.roomRateDetailed).map((x) => Number(x.rate)), id = text(r.roomTypeID);
-      const total = rates.length === nights && rates.every((n) => Number.isFinite(n) && n >= 0) ? rates.reduce((a, b) => a + b, 0) : undefined;
-      const now = best.get(id), offer = { id, code: text(r.roomTypeNameShort), currency, left: Number(r.roomsAvailable) || 0, ...(total !== undefined && currency && { total }) };
+      const perNight = list(r.roomRateDetailed).map((x) => Number(x.rate)), id = text(r.roomTypeID);
+      const total = perNight.length === nights && perNight.every((n) => Number.isFinite(n) && n >= 0) ? perNight.reduce((a, b) => a + b, 0) : undefined;
+      const regular = r.rateBasis ? text(r.rateBasis) === "base_rate" : !text(r.ratePlanNamePublic), left = Number(r.roomsAvailable) || 0, name = regular ? "" : plainText(r.ratePlanNamePublic);
+      const now = best.get(id), rates = now?.rates ?? [], same = rates.find((x) => x.name === name);
+      // Una oferta sin nombre no se puede enseñar ni buscar después en Cloudbeds.
+      if (total !== undefined && currency && (regular || name) && (!same || total < same.total)) { if (same) rates.splice(rates.indexOf(same), 1); rates.push({ name, regular, total, left }); rates.sort((a, b) => a.total - b.total); }
+      const offer = { id, code: text(r.roomTypeNameShort), currency, left, rates, ...(total !== undefined && currency && { total }) };
       // La misma habitación sale una vez por tarifa: se queda la más baja.
       if (id && (!now || (offer.total ?? Infinity) < (now.total ?? Infinity))) best.set(id, offer);
     }

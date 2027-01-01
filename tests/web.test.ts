@@ -101,7 +101,7 @@ describe("contenido inicial", () => {
   });
   test("Inicio respeta el orden pedido", () => {
     expect(seedPages.find((p) => p.slug === "home")!.blocks.map((b) => b.type)).toEqual(
-      ["hero", "direct", "agenda_preview", "activities_preview", "tours_preview", "rooms_preview", "amenities", "lagoon", "location", "reviews", "faq"]);
+      ["hero", "direct", "agenda_preview", "activities_preview", "tours_preview", "rooms_preview", "amenities", "lagoon", "location", "reviews", "posts_preview", "faq"]);
   });
   test("ninguna reseña inicial se puede publicar", () => {
     const items = seedPages.flatMap((p) => p.blocks).filter((b) => b.type === "reviews").flatMap((b) => b.items!);
