@@ -23,7 +23,7 @@ import { Reveal } from "./reveal";
 import { SafetyNote } from "./safety";
 
 /** Encabezado y pie. `base` es "" en la web y "/preview" en la vista previa. */
-export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tracking, ribbon, words, glow }, still, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words"> & Partial<Pick<SiteContent, "glow">>; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; /** Página, o su dirección según el idioma. */ slug: string | ((lang: WebLang) => string); base?: string; children: React.ReactNode }) {
+export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tracking, ribbon, words, glow }, still, shortFooter, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words"> & Partial<Pick<SiteContent, "glow">>; /** Sin efectos al bajar, para el editor. */ still?: boolean; /** Al dejar los datos de la reserva: solo el aviso contra fraudes y lo legal. */ shortFooter?: boolean; lang: WebLang; /** Página, o su dirección según el idioma. */ slug: string | ((lang: WebLang) => string); base?: string; children: React.ReactNode }) {
   const t = webTexts(lang, words);
   const root = `${base}/${lang}`, slug = typeof at === "string" ? at : at(lang);
   const pages: Pick<WebItem, "id" | "texts" | "features">[] = frame?.items ?? NAV_PAGES.filter((id) => id !== "blog").map((id) => ({ id, texts: {}, features: [...NAV_PLACES] }));
@@ -45,7 +45,13 @@ export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tr
         <Link href={linkTo(root, "book")} className={webButton("dark", "min-h-11 max-sm:hidden")}>{t.nav.book}</Link>
       </header>
       {children}
-      <footer className="bg-noche pb-6 text-espuma sm:pb-10">
+      {shortFooter ? <footer className="bg-noche text-espuma">
+        {/* En celular, el botón del motor se queda fijo abajo y taparía el final. Lo legal abre aparte, para no perder lo que ya se escribió. */}
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-6 pb-32 text-sm sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:pb-6">
+          <SafetyNote t={t.safety} className="max-w-md" />
+          <div className="flex flex-wrap items-center gap-x-5">{(["rules", "privacy", "cookies"] as const).map((id) => <a key={id} href={linkTo(root, id)} target="_blank" rel="noopener" className={footLink}>{t.nav[id]}</a>)}<ConsentSettings label={t.consent.settings} /><p className="py-2">© {client.name}</p></div>
+        </div>
+      </footer> : <footer className="bg-noche pb-6 text-espuma sm:pb-10">
         <div className="mx-auto max-w-6xl px-5 pt-8 sm:px-8 sm:pt-16">
           <div className="grid gap-x-12 gap-y-4 sm:gap-y-8 lg:grid-cols-[2fr_1fr_1fr]">
             <div>
@@ -65,7 +71,7 @@ export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tr
             <Link href={root} aria-label={t.nav.home} className="shrink-0"><BrandLogo light className="h-14 sm:h-20" /></Link><div className="text-sm sm:contents"><address className="max-w-md not-italic">{addressLine(site)}{(site.phone || site.email) && <span className="flex flex-wrap gap-x-5">{site.phone && <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className={footLink}>{site.phone}</a>}{site.email && <a href={`mailto:${site.email}`} className={footLink}>{site.email}</a>}</span>}</address><p className="max-sm:mt-1">© {client.name}</p></div>
           </div>
         </div>
-      </footer>
+      </footer>}
       {!still && <Reveal />}
       {!base && <Consent t={t.consent} ids={tracking} />}
     </div>
