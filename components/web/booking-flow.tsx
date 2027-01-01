@@ -75,7 +75,8 @@ function Flow({ url, lang, t: all, rooms, card }: Props) {
   const offerOf = (id: string) => (result?.status === "ok" ? result.rooms.find((r) => r.item === id) : undefined);
   // Lo que está en Cloudbeds y todavía no tiene ficha en la web también se puede reservar.
   const extra = result?.status === "ok" ? result.rooms.filter((r) => r.name && !rooms.some((x) => x.id === r.item)).map((r): FlowRoom => ({ id: r.item, href: "", name: r.name!, text: "", kind: r.shared ? "shared" : "private", features: [], photos: [], people: 0, code: r.code })) : [];
-  const list = [...rooms, ...extra], room = list.find((r) => r.id === params.get("room"));
+  // Con Cloudbeds conectado, una ficha sin enlazar no se puede reservar: no sale, para no decir que está llena.
+  const list = [...(result?.status === "ok" ? rooms.filter((r) => offerOf(r.id)) : rooms), ...extra], room = list.find((r) => r.id === params.get("room"));
   const known = result?.status === "ok";
   /** Con precios de verdad, solo se elige lo que tiene lugar. Sin ellos, todo: el lugar se ve en el último paso. */
   const open = (r: FlowRoom) => (known ? !!offerOf(r.id)?.fits : true);

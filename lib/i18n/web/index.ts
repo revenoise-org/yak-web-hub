@@ -10,8 +10,8 @@ import pt from "./pt";
 
 /** Textos generales más las frases de la casa, que están en `client/web-texts.ts`. */
 const complete = (t: General, lang: WebLang) => {
-  const { freeDay, reception, view, tours, mapAlt, mapLabel, places } = houseTexts[lang];
-  return { ...t, mapAlt, agenda: { ...t.agenda, empty: freeDay }, footer: { ...t.footer, note: reception }, map: { ...t.map, label: mapLabel, places },
+  const { freeDay, reception, view, tours, mapLabel } = houseTexts[lang];
+  return { ...t, agenda: { ...t.agenda, empty: freeDay }, footer: { ...t.footer, note: reception }, map: { ...t.map, label: mapLabel },
     rooms: { ...t.rooms, features: { ...t.rooms.features, lagoon: view } }, amenities: { ...t.amenities, tours } };
 };
 export type WebStrings = ReturnType<typeof complete>;

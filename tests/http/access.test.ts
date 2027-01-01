@@ -6,6 +6,7 @@ import { canOpen, hubPages, sectionPath, sectionsFor } from "@/lib/hub/pages";
 import { hubStrings } from "@/lib/i18n/hub";
 import { brandbook, brandIntro } from "@/client/brandbook";
 import { PUBLIC_BRAND_TABS } from "@/lib/hub/brandbook";
+import { SITE_URL } from "@/lib/web/config";
 import { PAGE_SLUGS, pagePath } from "@/lib/web/content";
 import { WEB_LANGS } from "@/lib/web/langs";
 
@@ -76,6 +77,10 @@ test("la web abre y los buscadores están bloqueados", async () => {
   expect(r.body).toContain("Where stories begin.");
   expect(r.headers["x-robots-tag"]).toContain("noindex");
   expect((await get(web, "/robots.txt")).body).toContain("Disallow: /");
+  // En el dominio propio decide el interruptor de Buscadores, que empieza apagado.
+  const own = new URL(SITE_URL).hostname;
+  for (const host of [own, `www.${own}`]) { const page = await get(host, "/es"); expect(page.headers["x-robots-tag"]).toBeUndefined(); expect(page.body).toContain('content="noindex'); }
+  for (const host of [`hub.${own}`, `x${own}`, `${own}.example.com`]) expect((await get(host, "/")).headers["x-robots-tag"], host).toContain("noindex");
 });
 test("el acceso simulado no funciona fuera de esta computadora", async () => {
   const r = await get("hub.yakbacalar.com", "/login", "u-super");

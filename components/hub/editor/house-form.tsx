@@ -19,7 +19,7 @@ import { TranslateButton } from "./translate-button";
 import { useLeaveGuard } from "./use-leave";
 
 /** Página donde se nota cada pestaña, si no es la suya. */
-const SHOWN: Partial<Record<HouseTab, string>> = { house: "contact", contact: "contact", services: "home", frame: "home", words: "book", photos: "gallery" };
+const SHOWN: Partial<Record<HouseTab, string>> = { house: "contact", contact: "contact", services: "home", frame: "home", business: "home", map: "home", words: "book", photos: "gallery" };
 
 /** Campos de la casa: un solo bloque de la página, que se publica al guardar. */
 export function HouseForm({ tab, blockId, initial, initialMedia, hubLang, t: all, webUrl, keys, canTranslate, tablesOpen }: { tab: HouseTab; blockId: string; initial: EditorState; initialMedia: MediaFile[]; hubLang: HubLang; t: HubStrings; webUrl: string; /** Puede abrir Llaves. */ keys: boolean; /** Solo Super admin. */ canTranslate: boolean; /** La web ya puede guardar solicitudes de mesa. */ tablesOpen: boolean }) {

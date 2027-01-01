@@ -2,6 +2,8 @@ import type { Localized, MediaFile, WebBlock, WebItem, WebLang, WebPage } from "
 import { areaDrawings } from "@/client/areas";
 import { BADGE_SIDES, BADGE_SIZES, blockDefs, isTimeFact } from "./blocks";
 import { NAV_PAGES, NAV_PLACES } from "./content";
+import { businessFactOk, googleCode, googleCodeOk } from "./business";
+import { mapCoord, pointKind } from "./map";
 import { ROOM_FEATURES, serviceIcon } from "./house";
 import { WEB_LANGS } from "./langs";
 import { MAX_PEOPLE, WEEK } from "./table-form";
@@ -83,6 +85,11 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     const item: WebItem = { id, visible: raw.visible !== false, texts: Object.fromEntries(def.texts.map((k) => [k, cleanText(obj(raw.texts)[k])])), plain };
     if (def.seo) for (const k of ["seoTitle", "seoDescription"]) { const t = cleanText(obj(raw.texts)[k]); if (Object.keys(t.values).length) item.texts[k] = t; }
     if (def.icon) plain.icon = serviceIcon(obj(raw.plain).icon);
+    if (def.map) {
+      const { kind, x, y, side } = obj(raw.plain), at = [mapCoord(x), mapCoord(y)];
+      if (at.includes(null)) errors.push(`${path}.x`);
+      Object.assign(plain, { kind: pointKind(kind), x: String(at[0]), y: String(at[1]), ...(side === "left" && { side }) });
+    }
     if (def.nav) return { ...item, visible: true, features: NAV_PLACES.filter((p) => Array.isArray(raw.features) && raw.features.includes(p)) };
     if (old?.toConfirm && raw.toConfirm) item.toConfirm = true;
     if (block.type === "reviews" && isPlaceholderReview(plain)) item.example = true;
@@ -119,13 +126,13 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     }
     if (def.facts) out.facts = Object.fromEntries(def.facts.map((key) => {
       const v = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200);
-      if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)) || (key === "maxPeople" && !(/^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= MAX_PEOPLE)))) errors.push(`${block.id}.${key}`);
+      if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)) || !businessFactOk(key, v) || (/^home[XY]$/.test(key) && mapCoord(v) === null) || (key === "maxPeople" && !(/^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= MAX_PEOPLE)))) errors.push(`${block.id}.${key}`);
       return [key, v];
     }));
     if (def.schedule) { out.features = WEEK.map(String).filter((d) => Array.isArray(raw.features) && raw.features.includes(d)); if (raw.off === true) out.off = true; }
     if (def.item) {
       const seen = new Set<string>();
-      out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, def.item.photos ? 2000 : 100).flatMap((i) => {
+      out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, def.item.photos ? 2000 : def.item.map ? 300 : 100).flatMap((i) => {
         const id = String(i.id ?? "");
         if (!/^[\w-]{1,60}$/.test(id) || seen.has(id) || (def.item!.photos && !has(id, "image"))) return [];
         seen.add(id);
@@ -145,5 +152,10 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
   const page: WebPage = { slug: base.slug, seoTitle: cleanText(input.seoTitle), seoDescription: cleanText(input.seoDescription), blocks };
   if (has(input.seoImage, "image")) page.seoImage = input.seoImage;
   if (base.slug === "site" && has(input.icon, "image")) page.icon = input.icon;
+  if (base.slug === "site") {
+    const code = googleCode(input.google);
+    if (code && !googleCodeOk(code)) errors.push("google"); else if (code) page.google = code;
+    if (input.listed === true) page.listed = true;
+  }
   return errors.length ? { errors } : { page, errors };
 }

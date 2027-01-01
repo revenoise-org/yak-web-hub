@@ -135,6 +135,8 @@
 | `HouseForm` · `CloudbedsPull` · `saveBlockData` · `HOUSE_BLOCKS` | Configuración de la web (`/web/info`): campos que llenan la web, con botón para traerlos de Cloudbeds. Guarda en el mismo bloque que usa el editor y publica solo ese. `only` reparte un bloque en varias pestañas | `components/hub/editor/` · `lib/data/editor.ts` · `lib/web/blocks.ts` |
 | `SeoForm` · `getSeoPages` · `saveSeo` · `seoTexts` | Pestaña Buscadores: metatítulo, metadescripción e imagen al compartir de cada página y habitación, y el ícono de la web (`/icon.png`) | `components/hub/editor/seo-form.tsx` · `lib/data/editor.ts` · `lib/web/seo.ts` |
 | `TranslateButton` · `translateWeb` · `findPending` | Traducir con IA lo marcado "Falta traducir", en el editor y en Configuración de la web. Solo Super admin, con su llave. Llena los campos; no guarda ni publica. El tono y los nombres que no se traducen están en `client.translation` | `components/hub/editor/translate-button.tsx` · `lib/data/translate.ts` · `lib/web/translate.ts` |
+| `MapFields` · `pointsOf` · `homeOf` | Mapa de la web: la casa y los puntos se mueven tocando el dibujo en el Hub. `client/map.ts` trae las calles, el agua y los puntos iniciales | `components/hub/editor/map-fields.tsx` · `lib/web/map.ts` |
+| `BUSINESS_TYPES` · `readGeo` · `googleCode` · `getSiteSearch` | Datos del negocio para buscadores, código de Search Console y si la web sale en Google | `lib/web/business.ts` · `lib/data/web.ts` |
 | `webTexts` · `withAlts` · `withPhotoItems` · `WORD_GROUPS` | Textos de la reserva y de cookies cambiados en el Hub (vacío = el original) y descripción de cada foto. Todo se guarda en la página `site` | `lib/web/words.ts` · `lib/web/blocks.ts` |
 | `site_frame` · `NAV_PAGES` · `NavFields` | Menú y footer: orden, nombre y dónde sale cada página, y sus textos | `lib/web/blocks.ts` · `lib/web/content.ts` |
 | `SOCIALS` · `socialLinks` · `isPhone` · `isEmail` | Redes que se pueden poner en la web, y revisión de teléfono y correo | `lib/web/social.ts` |
@@ -180,7 +182,6 @@ Sin ellos, la app usa archivos locales y el acceso simulado: una cookie dice qu�
 | Nombre | Para qué |
 |---|---|
 | `YAK_SITE_URL` | Dominio que usan los buscadores. Por omisión, https://yakbacalar.com |
-| `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
 | `YAK_TABLES_OPEN` | `true` permite que el formulario de mesas guarde en internet. Solo con respaldos y la 8C cerrada |
 | `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Respaldo de la medición. Lo normal es llenarla en Configuración, Píxeles y conversiones |
 

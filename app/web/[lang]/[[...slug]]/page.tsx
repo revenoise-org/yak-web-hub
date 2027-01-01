@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { RoomPageView } from "@/components/web/room-page";
 import { WebPageView } from "@/components/web/page-view";
 import { getPublicContent } from "@/lib/data/web";
-import { INDEXABLE } from "@/lib/web/config";
 import { isPageSlug, PAGE_SLUGS } from "@/lib/web/content";
 import { isWebLang, LOCALES } from "@/lib/web/langs";
 import { findRoom, roomPath, roomsOf } from "@/lib/web/rooms";
@@ -37,14 +36,14 @@ async function load({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang, page, content, room, path } = await load(props);
-  const { title, description } = seoTexts(page, lang, room);
+  const { title, description } = seoTexts(page, lang, room, content.site.businessName || undefined);
   const photo = [room?.mediaId, page.seoImage, content.shareImage].map((id) => id && content.media[id]).find((m) => !!m);
   return {
     title, description,
     alternates: { canonical: absolute(lang, path), languages: languageAlternates(path) },
-    openGraph: { title, description, url: absolute(lang, path), siteName: client.name, locale: LOCALES[lang].replace("-", "_"), type: "website", images: [photo ? { url: photo.url, width: photo.width, height: photo.height, alt: title } : { url: `/${lang}/og`, width: 1200, height: 630, alt: client.name }] },
+    openGraph: { title, description, url: absolute(lang, path), siteName: content.site.businessName || client.name, locale: LOCALES[lang].replace("-", "_"), type: "website", images: [photo ? { url: photo.url, width: photo.width, height: photo.height, alt: title } : { url: `/${lang}/og`, width: 1200, height: 630, alt: client.name }] },
     twitter: { card: "summary_large_image" },
-    robots: INDEXABLE ? undefined : { index: false, follow: false },
+    robots: content.listed ? undefined : { index: false, follow: false },
   };
 }
 

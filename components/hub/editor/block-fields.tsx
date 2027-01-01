@@ -19,20 +19,22 @@ import { NAV_PLACES } from "@/lib/web/content";
 import { confirmText, editText } from "@/lib/web/edit";
 import { cn } from "@/lib/utils";
 import { pickText } from "@/lib/web/localized";
+import { BUSINESS_TYPES, PRICE_RANGES } from "@/lib/web/business";
+import { MapFields } from "./map-fields";
 import { MediaPicker } from "./media-picker";
 
-export interface EditorContext { lang: WebLang; hubLang: HubLang; t: HubStrings["editor"]; media: MediaFile[]; editPage: string; addMedia: (m: MediaFile) => void; errors: string[] }
+export interface EditorContext { lang: WebLang; hubLang: HubLang; t: HubStrings["editor"]; media: MediaFile[]; editPage: string; addMedia: (m: MediaFile) => void; errors: string[]; /** Nombre que se suma a los títulos para buscadores. */ brand?: string }
 const EMPTY: Localized = { values: {} };
 /** De qué página salen las fichas de los bloques de Inicio. */
 const SOURCE: Partial<Record<WebBlock["type"], string>> = { activities_preview: "activities", rooms_preview: "rooms", tours_preview: "experiences" };
 /** Lo que Google alcanza a enseñar antes de cortar. */
 const LIMITS: Record<string, number> = { seoTitle: 60, seoDescription: 155 };
-const LONG = ["text", "footText", "cardText", "answer", "seoDescription", "payText", "roomNote", "totalNote", "noPriceText", "noRoomsText", "cookieText"];
+const LONG = ["text", "footText", "cardText", "answer", "seoDescription", "payText", "roomNote", "totalNote", "noPriceText", "noRoomsText", "cookieText", "mapAlt"];
 
-export function TextField({ name, value, saved = EMPTY, onChange, ctx: { lang, t } }: { name: string; value: Localized; saved?: Localized; onChange: (v: Localized) => void; ctx: EditorContext }) {
+export function TextField({ name, value, saved = EMPTY, onChange, ctx: { lang, t, brand } }: { name: string; value: Localized; saved?: Localized; onChange: (v: Localized) => void; ctx: EditorContext }) {
   const pending = value.pending?.includes(lang), now = value.values[lang] ?? "", max = LIMITS[name];
   // Al título se le suma la marca: cuenta como va a salir.
-  const length = now && name === "seoTitle" ? brandTitle(now).length : now.length;
+  const length = now && name === "seoTitle" ? brandTitle(now, brand).length : now.length;
   const props = { value: now, lang, className: `mt-1 ${fieldClass}`, onChange: (e: { target: { value: string } }) => onChange(editText(saved, value, lang, e.target.value)) };
   return (
     <div data-field={name}>
@@ -45,7 +47,7 @@ export function TextField({ name, value, saved = EMPTY, onChange, ctx: { lang, t
   );
 }
 
-function PlainField({ label, value, field, invalid, onChange, t, ...props }: { label: string; value: string | number; invalid: boolean; onChange: (v: string) => void; t: HubStrings["editor"]; field?: string } & Pick<React.ComponentProps<"input">, "type" | "min" | "max" | "inputMode" | "step">) {
+export function PlainField({ label, value, field, invalid, onChange, t, ...props }: { label: string; value: string | number; invalid: boolean; onChange: (v: string) => void; t: HubStrings["editor"]; field?: string } & Pick<React.ComponentProps<"input">, "type" | "min" | "max" | "inputMode" | "step">) {
   return <label data-field={field} className="block text-sm font-medium">{label}<input {...props} value={value} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)} className={`mt-1 ${fieldClass}`} />
     {invalid && <span role="alert" className="mt-1 block text-destructive">{t.invalidField}</span>}</label>;
 }
@@ -77,7 +79,7 @@ export function moveBy<T>(list: T[], index: number, by: number): T[] {
 }
 
 /** Opciones de las que se elige una o varias. */
-function Chips<T extends string>({ label, options, on, onPick }: { label: string; options: readonly { id: T; name: string }[]; on: (id: T) => boolean; onPick: (id: T) => void }) {
+export function Chips<T extends string>({ label, options, on, onPick }: { label: string; options: readonly { id: T; name: string }[]; on: (id: T) => boolean; onPick: (id: T) => void }) {
   return <fieldset><legend className="mb-1 text-sm font-medium">{label}</legend><div className="flex flex-wrap gap-1">
     {options.map(({ id, name }) => <button key={id} type="button" aria-pressed={on(id)} onClick={() => onPick(id)} className={chip}>{name}</button>)}</div></fieldset>;
 }
@@ -215,7 +217,8 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
   const { t, lang, hubLang } = ctx;
   const def = blockDefs[block.type];
   const house = HOUSE_BLOCKS.find((h) => h.block === block.id && h.type === block.type);
-  const shows = (k: string) => !only || only.includes(k), facts = def.facts?.filter(shows) ?? [];
+  const shows = (k: string) => !only || only.includes(k), facts = def.item?.map ? [] : (def.facts?.filter((k) => shows(k) && k !== "businessType" && k !== "priceRange") ?? []);
+  const fact = (k: string, v: string) => onChange({ ...block, facts: { ...block.facts, [k]: v } });
   const items = block.items ?? [];
   const setItems = (next: WebItem[]) => onChange({ ...block, items: next });
   const nameOf = (i: WebItem) => i.plain.author || ["name", "question", "title", "caption"].map((k) => pickText(i.texts[k], lang)).find(Boolean) || t.untitled;
@@ -232,6 +235,11 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
       {def.schedule && <TableFields block={block} onChange={onChange} ctx={ctx} />}
       {(!data || def.item?.nav) && def.texts.map((k) => <TextField key={k} name={k === "title" && def.item?.nav ? "footTitle" : k === "text" && def.item?.nav ? "footText" : k} value={block.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...block, texts: { ...block.texts, [k]: v } })} />)}
       {facts.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{facts.map((k) => <PlainField key={k} field={k} t={t} label={t.fields[k]} {...(k === "maxPeople" && { min: 1, max: 40, inputMode: "numeric" as const })} type={isTimeFact(k) ? "time" : k === "maxPeople" ? "number" : k === "phone" ? "tel" : k === "email" ? "email" : "text"} value={block.facts?.[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, facts: { ...block.facts, [k]: v } })} />)}</div>}
+      {block.type === "site" && shows("businessType") && <>
+        <Chips label={t.fields.businessType} options={BUSINESS_TYPES.map((id) => ({ id, name: t.business.types[id] }))} on={(k) => block.facts?.businessType === k} onPick={(k) => fact("businessType", k)} />
+        <Chips label={t.fields.priceRange} options={PRICE_RANGES.map((id) => ({ id, name: id }))} on={(k) => block.facts?.priceRange === k} onPick={(k) => fact("priceRange", block.facts?.priceRange === k ? "" : k)} />
+        <p className="text-sm text-muted-foreground">{t.business.hint}</p></>}
+      {def.item?.map && <MapFields block={block} saved={saved} onChange={onChange} ctx={ctx} />}
       {facts.includes("maxPeople") && <p className="-mt-2 text-sm text-muted-foreground">{t.tables.hint}</p>}
       {facts.includes("phone") && <p className="-mt-2 text-sm text-muted-foreground">{t.contactHint}</p>}
       {def.links?.filter(shows).map((k) => <PlainField key={k} t={t} type="url" label={k === "button" ? `${t.fields.button} (https://…)` : t.fields[k]} value={block.links[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, links: { ...block.links, [k]: v } })} />)}
@@ -239,7 +247,7 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
       {!data && def.badge !== undefined && <BadgeFields block={block} onChange={onChange} t={t} />}
       {def.item?.nav && <NavFields items={items} saved={saved?.items} onChange={setItems} ctx={ctx} />}
       {def.item?.photos && <><p className="text-sm text-muted-foreground">{t.photosHint}</p><PhotoFields items={items} saved={saved?.items} onChange={setItems} ctx={ctx} /></>}
-      {def.item && !def.item.nav && !def.item.photos && (
+      {def.item && !def.item.nav && !def.item.photos && !def.item.map && (
         <div>
           <ul className="divide-y rounded-lg border">
             {items.map((item, i) => {

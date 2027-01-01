@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { CardCarousel } from "@/components/ui/card-carousel";
 import { isRoomFeature, serviceIcon } from "@/lib/web/house";
 import { roomPath, roomsOf } from "@/lib/web/rooms";
+import { homeOf, pointsOf } from "@/lib/web/map";
 import { MAIN_ROADS, STREETS, WATER } from "@/client/map";
 import { webButton } from "./button";
 import { HouseMap } from "./house-map";
@@ -227,7 +228,7 @@ function Location({ block, ctx }: Props) {
         </div>
       </div>
       <div className="relative mt-8 -mb-10 h-[34rem] overflow-hidden lg:absolute lg:inset-0 lg:m-0 lg:h-auto">
-        <HouseMap t={t.map} alt={t.mapAlt}>
+        <HouseMap t={t.map} alt={content.map ? say(content.map, "mapAlt", lang) : ""} home={homeOf(content.map)} points={pointsOf(content.map, lang)}>
           <path d={WATER} fillRule="evenodd" className="fill-laguna" />
           <path d={STREETS} fill="none" className="stroke-espuma" strokeWidth="2.2" strokeLinecap="round" /><path d={MAIN_ROADS} fill="none" className="stroke-espuma" strokeWidth="4.5" strokeLinecap="round" />
         </HouseMap>
@@ -489,7 +490,7 @@ function Legal({ block, ctx }: Props) {
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
   hero: Hero, page_title: PageTitle, direct: Direct, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
   reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
-  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
+  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, site_map: null, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
 };
 
 export function Block({ block, ctx }: Props) {
