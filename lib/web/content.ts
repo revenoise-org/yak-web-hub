@@ -1,4 +1,5 @@
 import type { WebPage } from "@/lib/data/types";
+import { refreshed } from "./retired";
 
 /** Orden de las páginas en el editor y el sitemap. "site" guarda los enlaces generales y no es una página. */
 export const PAGE_SLUGS = ["home", "activities", "rooms", "experiences", "gallery", "restaurant", "groups", "contact", "blog", "book", "rules", "privacy", "cookies"] as const;
@@ -18,7 +19,12 @@ export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
     const first = initial.blocks.find((x) => x.id === saved.id && x.type === saved.type);
     // El menú siempre trae todas las páginas, también las que se sumaron después.
     const newPages = saved.type === "site_frame" ? (first?.items ?? []).filter((i) => !saved.items?.some((x) => x.id === i.id)) : [];
-    const b = newPages.length ? { ...saved, items: [...(saved.items ?? []), ...newPages] } : saved;
+    // Un servicio que se sumó después llega una vez; si luego se quita, no regresa.
+    const newServices = saved.type === "site_services" && !saved.features ? (first?.items ?? []).filter((i) => first?.features?.includes(i.id) && !saved.items?.some((x) => x.id === i.id || x.plain.icon === i.plain.icon)) : [];
+    const more = [...newPages, ...newServices];
+    const old = Object.entries(saved.texts).filter(([k, v]) => refreshed(v, first?.texts[k]) !== v);
+    const fresh = old.length ? { ...saved, texts: { ...saved.texts, ...Object.fromEntries(old.map(([k, v]) => [k, refreshed(v, first?.texts[k])])) } } : saved;
+    const b = more.length ? { ...fresh, items: [...(saved.items ?? []), ...more] } : fresh;
     const lacks = (k: "texts" | "facts") => Object.keys(first?.[k] ?? {}).some((key) => !(key in (b[k] ?? {})));
     if (!first || (!lacks("texts") && !lacks("facts") && !(first.features && !b.features))) return b;
     return { ...b, texts: { ...first.texts, ...b.texts }, ...(first.facts && { facts: { ...first.facts, ...b.facts } }), ...(first.features && { features: b.features ?? first.features }) };
@@ -28,7 +34,7 @@ export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
     const before = blocks.findIndex((x) => x.id === initial.blocks[i - 1]?.id);
     // Los servicios eran una lista fija: se respeta lo que estaba quitado.
     const old = b.type === "site_services" ? page.blocks.find((x) => x.type === "site")?.features : undefined;
-    blocks.splice(before + 1, 0, old ? { ...b, items: b.items?.map((i) => ({ ...i, visible: old.includes(i.id) })) } : b);
+    blocks.splice(before + 1, 0, old ? { ...b, items: b.items?.map((i) => ({ ...i, visible: old.includes(i.id) || !!b.features?.includes(i.id) })) } : b);
   });
   return blocks.length === page.blocks.length && blocks.every((b, i) => b === page.blocks[i]) ? page : { ...page, blocks };
 }

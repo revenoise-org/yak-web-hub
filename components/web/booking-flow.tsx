@@ -13,6 +13,7 @@ import { track } from "@/lib/web/track";
 import { cn } from "@/lib/utils";
 import { Guests, StayFields, useStay, useToday } from "./booking-bar";
 import { webButton } from "./button";
+import { SafetyNote } from "./safety";
 import { Picture } from "./media";
 import { CompareRates, RateRows, regularOver } from "./rates";
 import { Features, type RoomCard } from "./rooms";
@@ -127,6 +128,7 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
             <h3 className="mt-6 text-2xl">{card.title}</h3><p className="mt-2 text-pretty">{card.text}</p>
             <a href={checkout ? checkoutUrl(checkout, search, { adults: search.adults, children: search.children, code, plan: rate?.plan }) : bookingUrl(url, search, { adults: search.adults, children: search.children, code })} onClick={() => track("begin_checkout", { content_name: room.name, ...(offer && total !== undefined && { value: String(total), currency: offer.currency }) })} className={webButton("primary", "mt-5 w-full gap-2 px-4")}>{card.button}{checkout ? <ArrowRight aria-hidden className="size-5 shrink-0" /> : <ArrowUpRight aria-hidden className="size-5 shrink-0" />}</a>
             <p className="mt-4 text-sm font-bold">{all.booking.payOnArrival}</p>
+            <SafetyNote t={all.safety} className="mt-4 text-sm" />
           </section>
         </div>
       </>

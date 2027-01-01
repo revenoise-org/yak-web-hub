@@ -4,6 +4,7 @@ import { Activity, CircleCheck } from "lucide-react";
 import { Light } from "@/components/hub/charts/light";
 import { AlertsForm, CheckServices } from "@/components/hub/monitoring/controls";
 import { ImpactBadge, OutageState, serviceName } from "@/components/hub/monitoring/outage";
+import { TechKpis } from "@/components/hub/monitoring/tech-kpis";
 import { openPage } from "@/components/hub/open-page";
 import { CheckButton, RestoreSamples } from "@/components/hub/settings/tools";
 import { Tabs } from "@/components/hub/tabs";
@@ -15,10 +16,10 @@ import { describeAudit, getAlerts, getMonitoring } from "@/lib/data/monitoring";
 import { formatDateTime } from "@/lib/hub/format";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await openPage("settings_monitoring")).title });
-const TABS = ["status", "outages", "log", "alerts"] as const;
+const TABS = ["status", "kpis", "outages", "log", "alerts"] as const;
 const lights = { ok: "good", issue: "warn", down: "bad", unknown: "warn", sample: "warn", error: "bad" } as const;
 
-export default async function MonitoringPage({ searchParams }: { searchParams: Promise<{ tab?: string; origin?: string; who?: string; q?: string }> }) {
+export default async function MonitoringPage({ searchParams }: { searchParams: Promise<{ tab?: string; origin?: string; who?: string; q?: string; area?: string; state?: string; device?: string; month?: string }> }) {
   const { denied, t: all, lang, viewer } = await openPage("settings_monitoring");
   if (denied) return denied;
   const t = all.settings, m = all.monitor, k = all.columns, q = await searchParams, tab = TABS.find((x) => x === q.tab) ?? "status";
@@ -41,6 +42,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
           </Table></section>
         {data.can.restore && <section><SectionHead title={t.samples} note={t.samplesText} /><RestoreSamples t={t} /></section>}
       </div>}
+      {tab === "kpis" && <TechKpis query={{ area: q.area, state: q.state, device: q.device, month: q.month }} lang={lang} t={all} />}
       {tab === "outages" && (!data.outages.length ? <EmptyState icon={CircleCheck} title={m.noOutages} /> : <Table label={m.tabs.outages} head={[{ label: k.what }, { label: m.service }, { label: m.impactLabel }, { label: m.started }, { label: k.state }]}>
         {data.outages.map((o) => <Row key={o.id}><Cell className="font-medium"><Link href={`/settings/monitoring/${o.id}`} className="underline-offset-4 hover:underline">{o.title}</Link>{o.path && <span className="block text-sm font-normal break-all text-muted-foreground">{o.path}</span>}</Cell><Cell label={m.service}>{serviceName(o.service, all)}</Cell><Cell label={m.impactLabel}><ImpactBadge impact={o.impact} t={all} /></Cell>
           <Cell label={m.started} className="text-muted-foreground md:whitespace-nowrap">{formatDateTime(o.startedAt, lang)}</Cell><Cell label={k.state}><OutageState outage={o} t={all} /></Cell></Row>)}</Table>)}

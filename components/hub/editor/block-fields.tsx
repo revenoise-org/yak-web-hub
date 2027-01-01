@@ -33,7 +33,7 @@ const EMPTY: Localized = { values: {} };
 const SOURCE: Partial<Record<WebBlock["type"], string>> = { activities_preview: "activities", rooms_preview: "rooms", tours_preview: "experiences" };
 /** Lo que Google alcanza a enseñar antes de cortar. */
 const LIMITS: Record<string, number> = { seoTitle: 60, seoDescription: 155 };
-const LONG = ["text", "footText", "cardText", "answer", "seoDescription", "payText", "roomNote", "totalNote", "noPriceText", "noRoomsText", "cookieText", "mapAlt", "cancelText"];
+const LONG = ["text", "footText", "cardText", "answer", "seoDescription", "payText", "roomNote", "totalNote", "noPriceText", "noRoomsText", "cookieText", "mapAlt", "cancelText", "safetyText"];
 const richIcons = { h: Heading2, bold: Bold, list: List, link: Link2 } satisfies Record<RichKind, unknown>;
 
 export function TextField({ name, label, value, saved = EMPTY, onChange, ctx: { lang, t, brand } }: { name: string; /** Si no es el nombre de siempre. */ label?: string; value: Localized; saved?: Localized; onChange: (v: Localized) => void; ctx: EditorContext }) {

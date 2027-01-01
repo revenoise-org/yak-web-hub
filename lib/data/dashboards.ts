@@ -1,6 +1,7 @@
 import "server-only";
 import type { HubLang } from "@/lib/data/types";
 import type { ChartModule, ChartRow, TableModule } from "@/lib/hub/charts";
+import { funnelOf, type Funnel } from "@/lib/hub/funnel";
 import { formatMoney, formatNumber, formatShortDay, weekdayShort } from "@/lib/hub/format";
 import { hubStrings } from "@/lib/i18n/hub";
 import type { Count } from "@/lib/integrations/types";
@@ -10,7 +11,7 @@ import { adsMetrics, operationMetrics, organicMetrics, webMetrics, type SpanQuer
 export const DASHBOARDS = ["metrics_web", "metrics_ads", "metrics_organic", "metrics_operation"] as const;
 export type DashboardId = (typeof DASHBOARDS)[number];
 export interface Kpi { label: string; value: string; note: string }
-export interface Dashboard { id: DashboardId; sample: boolean; span: number; current: string; last: string; range: { from: string; to: string }; kpis: Kpi[]; modules: (ChartModule | TableModule)[]; notice?: string }
+export interface Dashboard { id: DashboardId; sample: boolean; span: number; current: string; last: string; range: { from: string; to: string }; kpis: Kpi[]; modules: (ChartModule | TableModule)[]; notice?: string; /** En pantalla se dibuja aparte; el módulo "funnel" es para el reporte con IA. */ funnel?: Funnel }
 
 export async function getDashboard(id: DashboardId, q: SpanQuery, lang: HubLang): Promise<Dashboard> {
   const all = hubStrings[lang], t = all.metrics, k = all.kpi;
@@ -29,7 +30,7 @@ export async function getDashboard(id: DashboardId, q: SpanQuery, lang: HubLang)
   if (id === "metrics_web") {
     const r = await webMetrics(q), { now, before } = r, vs = versus(r.span);
     const conversion = rate(now.bookings, now.sessions);
-    return { ...base(r),
+    return { ...base(r), funnel: funnelOf(now.funnel.map((f) => ({ key: f.key, label: f.name[lang], count: f.count })), before.funnel),
       kpis: [
         { label: t.sessions, value: num(now.sessions), note: vs(now.sessions, before.sessions) }, { label: t.users, value: num(now.users), note: vs(now.users, before.users) },
         { label: t.bookings, value: num(now.bookings), note: vs(now.bookings, before.bookings) }, { label: k.conversion, value: pct(conversion, 2), note: `${k.conversionNote}. ${vs(conversion, rate(before.bookings, before.sessions))}` },

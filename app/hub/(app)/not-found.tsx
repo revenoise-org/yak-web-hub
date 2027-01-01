@@ -4,5 +4,5 @@ import { hubStrings } from "@/lib/i18n/hub";
 
 export default async function HubNotFound() {
   const t = hubStrings[(await requireViewer()).preference.lang];
-  return <Message title={t.notFound.title} text={t.notFound.text} back={t.noAccess.back} />;
+  return <Message code="404" title={t.notFound.title} text={t.notFound.text} back={t.noAccess.back} />;
 }

@@ -1,5 +1,6 @@
 import { Stats } from "./bars";
 import { Board } from "./board";
+import { FunnelChart } from "./funnel";
 import { PageHead } from "./report";
 import { canOpenPage } from "@/lib/hub/pages";
 import { ReportButton } from "@/components/hub/reports/report-button";
@@ -25,7 +26,8 @@ export async function DashboardPage({ id, path, query }: { id: DashboardId; path
         {canOpenPage(viewer, "metrics_reports") && can(viewer, "reports", "create") && <ReportButton dashboard={id} query={{ d: d.current, from: d.range.from, to: d.range.to }} ready={await hasOwnKey()} t={t} />}</div>
       <Stats items={d.kpis} />
       {d.notice && <p className="mt-4 text-muted-foreground">{d.notice}</p>}
-      <div className="mt-8"><Board id={id} modules={d.modules} saved={viewer.preference.boards?.[id]} lang={lang} t={t} /></div>
+      {d.funnel && <FunnelChart funnel={d.funnel} span={d.span} lang={lang} t={t} />}
+      <div className="mt-8"><Board id={id} modules={d.funnel ? d.modules.filter((m) => m.id !== "funnel") : d.modules} saved={viewer.preference.boards?.[id]} lang={lang} t={t} /></div>
     </div>
   );
 }

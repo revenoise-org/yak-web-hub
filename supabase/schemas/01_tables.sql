@@ -393,6 +393,17 @@ create table public.service_status (
   checked_at timestamptz not null,
   latency_ms integer
 );
+-- Revisiones de la web con Google PageSpeed: una por equipo cada vez que se mide.
+create table public.site_checks (
+  id text primary key,
+  checked_at timestamptz not null,
+  device text not null check (device in ('mobile','desktop')),
+  url text not null,
+  scores jsonb not null,
+  vitals jsonb not null,
+  hidden boolean not null default false
+);
+create index site_checks_checked_idx on public.site_checks (checked_at desc);
 create table public.outages (
   id text primary key,
   service text not null,
