@@ -32,10 +32,16 @@ describe("habitaciones con precio", () => {
   const search = { checkIn: "2027-01-12", checkOut: "2027-01-14", adults: 2, children: 1 };
   test("la cama se multiplica por persona y lo escondido no sale", () => {
     const items = [item("a", "Mixto", { cloudbedsId: "1" }), item("b", "Suíte Laguna"), item("c", "Bodega", {}, false)];
-    const offer = (id: string, total: number, left = 5) => ({ id, code: "", total, currency: "MXN", left });
+    const offer = (id: string, total: number, left = 5) => ({ id, code: "", total, currency: "MXN", left, rates: [] });
     const rooms = joinOffers(search, [cloud("1", "Dorm", true, 1), cloud("2", "suite laguna", false, 3), cloud("3", "Bodega"), cloud("4", "Nuevo", false, 2), cloud("5", "Lleno")], [offer("2", 3000), offer("4", 1000)], [offer("1", 400)], items);
     expect(rooms.map((r) => [r.item, r.fits, r.total])).toEqual([["a", true, 1200], ["b", true, 3000], ["cb-4", false, 1000], ["cb-5", false, undefined]]);
     expect(joinOffers(search, [cloud("1", "Dorm", true)], [], [offer("1", 400, 2)], items)[0].fits).toBe(false);
+  });
+  test("las ofertas salen de menor a mayor y solo las que alcanzan para todos", () => {
+    const rate = (name: string, total: number, left: number) => ({ name, regular: !name, total, left });
+    const dorm = { id: "1", code: "", total: 300, currency: "MXN", left: 1, rates: [rate("Última cama", 300, 1), rate("Tres noches", 350, 4), rate("", 400, 4)] };
+    const [room] = joinOffers(search, [cloud("1", "Dorm", true)], [], [dorm], []);
+    expect(room).toMatchObject({ fits: true, left: 4, each: 350, total: 1050, rates: [{ name: "Tres noches", total: 1050 }, { name: "", regular: true, total: 1200 }] });
   });
   test("un cuarto ya enlazado no se confunde con otro del mismo nombre", () => {
     expect(matchRoom({ id: "9", name: "Mixto" }, [item("a", "Mixto", { cloudbedsId: "1" })])).toBeUndefined();
@@ -48,9 +54,9 @@ describe("habitaciones con precio", () => {
 
 describe("Cloudbeds y la información de la casa", () => {
   const calls: { url: URL; key: string | null }[] = [];
-  let down = false;
+  let down = false, answersNow: Record<string, unknown> = {};
   beforeEach(() => {
-    freshData(); calls.length = 0; down = false;
+    freshData(); calls.length = 0; down = false; answersNow = {};
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
       const url = new URL(input);
@@ -63,7 +69,7 @@ describe("Cloudbeds y la información de la casa", () => {
           { roomTypeID: "77", roomTypeNameShort: "MIX", roomsAvailable: 4, roomRate: 999, roomRateDetailed: [{ rate: 300 }, { rate: 320 }] },
           { roomTypeID: "77", roomTypeNameShort: "MIX", roomsAvailable: 4, roomRate: 1, roomRateDetailed: [{ rate: 250 }, { rate: 250 }] }] }],
       };
-      return Response.json({ success: true, data: answers[url.pathname.split("/").pop()!] });
+      return Response.json({ success: true, data: { ...answers, ...answersNow }[url.pathname.split("/").pop()!] });
     });
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -86,6 +92,15 @@ describe("Cloudbeds y la información de la casa", () => {
   test("suma las noches y se queda con la tarifa más baja", async () => {
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY);
     expect(await (await house()).readOffers(search)).toMatchObject({ status: "ok", rooms: [{ item: "cb-77", each: 500, total: 1000, beds: 2, currency: "MXN" }] });
+  });
+  test("enseña cada oferta con su nombre, el precio normal y los términos de Cloudbeds", async () => {
+    vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY);
+    answersNow.getAvailableRoomTypes = [{ propertyCurrency: [{ currencyCode: "MXN" }], propertyRooms: [
+      { roomTypeID: "77", roomsAvailable: 4, rateBasis: "base_rate", roomRateDetailed: [{ rate: 300 }, { rate: 300 }] },
+      { roomTypeID: "77", roomsAvailable: 4, rateBasis: "rate_plan", ratePlanNamePublic: "Sale &amp; Sol", roomRateDetailed: [{ rate: 250 }, { rate: 250 }] },
+      { roomTypeID: "77", roomsAvailable: 4, rateBasis: "rate_plan", ratePlanNamePublic: "A medias", roomRateDetailed: [{ rate: 1 }] }] }];
+    answersNow.getHotelDetails = { propertyPolicy: { propertyTermsAndConditions: "<p>Uno</p><p>Dos</p>" } };
+    expect(await (await house()).readOffers(search)).toMatchObject({ status: "ok", terms: "Uno\nDos", rooms: [{ total: 1000, rates: [{ name: "Sale & Sol", regular: false, total: 1000 }, { name: "", regular: true, total: 1200 }] }] });
   });
   test("si Cloudbeds falla, lo dice sin romperse", async () => {
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY); down = true;

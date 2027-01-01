@@ -6,8 +6,9 @@ import type { Amenity, RoomFeature } from "./house";
 export const MAX_NIGHTS = 60, MAX_ADULTS = 12, MAX_CHILDREN = 6;
 export interface StaySearch extends BookingRange { adults: number; children: number }
 /** `perBed`: el total ya multiplica el precio de una cama por las personas. */
-export interface RoomOffer { item: string; name?: string; code: string; left: number; fits: boolean; total?: number; each?: number; currency: string; beds: number; shared: boolean }
-export type OffersResult = { status: "ok"; rooms: RoomOffer[] } | { status: "off" | "failed" | "busy" };
+export interface RoomRate { /** Vacío: precio normal. */ name: string; regular: boolean; total: number }
+export interface RoomOffer { /** Tarifas con lugar para todos, de la más baja a la más alta. */ rates: RoomRate[]; item: string; name?: string; code: string; left: number; fits: boolean; total?: number; each?: number; currency: string; beds: number; shared: boolean }
+export type OffersResult = { status: "ok"; rooms: RoomOffer[]; /** Términos de Cloudbeds, tal como están allá. */ terms?: string } | { status: "off" | "failed" | "busy" };
 
 export const nightsOf = ({ checkIn, checkOut }: BookingRange) => Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
 const count = (v: unknown, min: number, max: number, or: number) => { const n = v === null || v === undefined || v === "" ? NaN : Number(v); return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : or; };
@@ -30,10 +31,11 @@ export function joinOffers({ adults, children }: StaySearch, types: CloudRoom[],
     const item = matchRoom(room, items);
     // Escondida en la web: tampoco sale al reservar.
     if (item && !item.visible) return [];
-    const offer = (room.shared ? forOne : forGroup).find((o) => o.id === room.id), beds = room.shared ? people : 1, left = offer?.left ?? 0;
+    const offer = (room.shared ? forOne : forGroup).find((o) => o.id === room.id), beds = room.shared ? people : 1;
+    const rates = offer?.rates.filter((r) => r.left >= beds) ?? [], left = rates[0]?.left ?? offer?.left ?? 0, each = rates[0]?.total ?? offer?.total;
     return [{
       item: item?.id ?? `cb-${room.id}`, ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
-      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(offer?.total !== undefined && { each: offer.total, total: offer.total * beds }),
+      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(each !== undefined && { each, total: each * beds }), rates: rates.map(({ name, regular, total }) => ({ name, regular, total: total * beds })),
     }];
   });
 }

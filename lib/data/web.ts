@@ -5,6 +5,7 @@ import { seed } from "@/data/seed";
 import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from "@/lib/agenda/public";
 import { houseNow } from "@/lib/agenda/week";
 import { publicPage, withNewBlocks } from "@/lib/web/content";
+import { BLOG_PAGE, postsOf } from "@/lib/web/posts";
 import { publicRibbon, type PublicRibbon } from "@/lib/hub/ribbon";
 import type { TrackingIds } from "@/lib/web/tracking";
 import { tableRules, type TableData, type TableRules } from "@/lib/web/table-form";
@@ -41,7 +42,9 @@ export interface SiteContent {
   /** Foto al compartir, para las páginas sin una propia. */
   shareImage?: string;
   /** Fichas que Inicio toma de otras páginas. */
-  lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"] };
+  lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"]; posts: WebPage["blocks"] };
+  /** Brillo suave en los fondos. */
+  glow: boolean;
   media: Record<string, MediaFile>;
   /** Servicios de la casa. */
   services: WebItem[];
@@ -77,13 +80,16 @@ export async function composeContent(slug: string, pick: (record: WebRecord) => 
     const record = records.find((r) => r.slug === s);
     return record && publicPage(pick(record));
   };
+  const posts = get(BLOG_PAGE)?.blocks ?? [], hasPosts = postsOf({ lists: { posts } }, houseNow().date).length > 0;
   const general = get("site"), house = general?.blocks.find((b) => b.type === "site");
   return {
     page: get(slug),
     site: { ...house?.facts, ...house?.links },
-    frame: general?.blocks.find((b) => b.type === "site_frame"),
+    // El blog entra al menú con su primera entrada.
+    frame: general?.blocks.filter((b) => b.type === "site_frame").map((b) => (hasPosts ? b : { ...b, items: b.items?.filter((i) => i.id !== BLOG_PAGE) }))[0],
     shareImage: general?.seoImage,
-    lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [] },
+    lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [], posts },
+    glow: general?.blocks.some((b) => b.type === "site_look" && !b.off) ?? false,
     media: Object.fromEntries(media.map((m) => [m.id, m])),
     services: general?.blocks.find((b) => b.type === "site_services")?.items ?? [],
     words: general?.blocks.find((b) => b.type === "site_words"),

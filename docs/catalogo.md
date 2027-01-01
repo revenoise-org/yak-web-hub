@@ -82,7 +82,7 @@
 | `getPublicContent` · `createTableReservation` · `getTableRules` · `tablesOpen` | Lectura pública, solicitud de mesa y si el formulario está abierto, con qué días, horario y máximo | `lib/data/web.ts` |
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
 | `parseMark` · `data-edit` | Qué texto o foto se eligió en la página. Todo campo nuevo de un bloque lleva `mark()` | `lib/web/marks.ts` · `components/web/blocks.tsx` |
-| Efectos `fx-*` · `Reveal` | Lo marcado con `fx-rise` aparece una vez al entrar en pantalla, a su propio ritmo; `fx-drift` (portada) y `fx-zoom` (laguna) siguen el desplazamiento; `fx-faq` abre preguntas. Se apaga con "reducir movimiento" | `app/globals.css` · `components/web/reveal.tsx` |
+| Efectos `fx-*` · `Reveal` | Lo marcado con `fx-rise` aparece una vez al entrar en pantalla, a su propio ritmo; `fx-drift` (portada) sigue el desplazamiento; `fx-open` (muelle) abre el marco de la foto una vez, sin mover ni agrandar la imagen; `glow` pone un brillo suave en los fondos (se enciende en Configuración de la web, Apariencia); `fx-faq` abre preguntas. Se apaga con "reducir movimiento" | `app/globals.css` · `components/web/reveal.tsx` |
 | `CardCarousel` | Fila sin fin con flechas a los lados (Swiper); con `depth`, la del centro va al frente y su foto llena el fondo. No avanza sola, por brandbook | `components/ui/card-carousel.tsx` |
 | `DatePicker` | Calendario con el diseño de la web | `components/web/date-picker.tsx` |
 | `PromoRibbon` · `publicRibbon` · `RibbonSettings` | Listón de promociones de la web, qué sale en él y sus ajustes en el Hub | `components/web/promo-ribbon.tsx` · `lib/hub/ribbon.ts` · `components/hub/ribbon-settings.tsx` |
@@ -96,6 +96,8 @@
 | Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `client/content/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
 | `BookingBar` · `RoomBooking` · `Guests` · `StayFields` | Barra de reserva, fechas y personas | `components/web/booking-bar.tsx` |
+| `postsOf` · `findPost` · `readRich` · `formatRich` · `PostPageView` · `PostTile` | Blog: cada entrada tiene su página en `/blog/<nombre>`. Las ocultas son borrador y las de fecha futura esperan su día | `lib/web/posts.ts` · `components/web/blog.tsx` |
+| `RateRows` · `CompareRates` | Ofertas de Cloudbeds por habitación y comparación de tarifas. Sin enlaces hacia afuera | `components/web/rates.tsx` |
 | `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas, habitación y resumen. Cloudbeds se abre solo para datos y tarjeta. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
 | `staySearch` · `joinOffers` · `matchRoom` | Limpia lo que se busca y une los cuartos de Cloudbeds con las fichas de la web | `lib/web/stay.ts` |
 | `Consent` · `track` · `TRACKING` | Permiso de cookies y medición: Google, Meta y TikTok. También avisa desde el servidor (`/{idioma}/track`) con el mismo número de evento, para no contar doble | `components/web/consent.tsx` · `lib/web/track.ts` · `lib/web/tracking.ts` |
@@ -121,6 +123,8 @@
 | `forms` · `readForm` | Campos de cada formulario y su revisión en el servidor | `lib/hub/forms.ts` |
 | `saveRecord` · `deleteRecord` | Guardar y borrar catálogos y contactos con permisos | `lib/data/records.ts` |
 | Agenda y resultados | Leer y guardar con alcance e ingresos protegidos | `lib/data/agenda.ts` · `lib/data/catalogs.ts` |
+| `BulkBar` · `PickBox` | Elegir varios y actuar sobre todos. Ya lo usan `RecordManager`, la semana y las fichas de la web | `components/ui/bulk.tsx` |
+| `deleteRecords` · `changeRecords` · `BULK_FIELDS` · `deleteSlots` · `setSlotsStatus` | Borrar o cambiar varios, con los mismos permisos que uno solo. Lo que se usa en otra parte no se borra y se avisa | `lib/data/records.ts` · `lib/hub/forms.ts` · `lib/data/agenda.ts` |
 | `RecordManager` · `FieldInput` | Tabla o tarjetas con buscador, filtros y ventana de edición para cualquier formulario | `components/hub/records/` |
 | `SheetCell` · `saveField` | Cambiar un dato en su celda. En `RecordManager` se activa con `field` en la columna; `duplicate`, `sort` y `old` agregan Duplicar, ordenar y el grupo plegado | `components/hub/records/sheet-cell.tsx` · `lib/data/records.ts` |
 | `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |
@@ -131,7 +135,7 @@
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
 | Conexiones | Cloudbeds, Metricool y GA4 para Operación y Métricas. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
-| `roomTypes` · `hotel` · `offers` | Cloudbeds de verdad, solo lectura: cuartos, datos públicos del hotel y lugares con precio | `lib/integrations/cloudbeds.ts` |
+| `roomTypes` · `hotel` · `offers` · `terms` | Cloudbeds de verdad, solo lectura: cuartos, datos públicos del hotel, lugares con todas sus tarifas y términos | `lib/integrations/cloudbeds.ts` |
 | `HouseForm` · `CloudbedsPull` · `saveBlockData` · `HOUSE_BLOCKS` | Configuración de la web (`/web/info`): campos que llenan la web, con botón para traerlos de Cloudbeds. Guarda en el mismo bloque que usa el editor y publica solo ese. `only` reparte un bloque en varias pestañas | `components/hub/editor/` · `lib/data/editor.ts` · `lib/web/blocks.ts` |
 | `SeoForm` · `getSeoPages` · `saveSeo` · `seoTexts` | Pestaña Buscadores: metatítulo, metadescripción e imagen al compartir de cada página y habitación, y el ícono de la web (`/icon.png`) | `components/hub/editor/seo-form.tsx` · `lib/data/editor.ts` · `lib/web/seo.ts` |
 | `TranslateButton` · `translateWeb` · `findPending` | Traducir con IA lo marcado "Falta traducir", en el editor y en Configuración de la web. Solo Super admin, con su llave. Llena los campos; no guarda ni publica. El tono y los nombres que no se traducen están en `client.translation` | `components/hub/editor/translate-button.tsx` · `lib/data/translate.ts` · `lib/web/translate.ts` |

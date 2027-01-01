@@ -1,8 +1,10 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, Eye, EyeOff, Heading2, Link2, List, Plus, Trash2 } from "lucide-react";
+import { BulkBar, PickBox } from "@/components/ui/bulk";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import type { HubLang, Localized, MediaFile, WebBlock, WebItem, WebLang } from "@/lib/data/types";
@@ -20,6 +22,8 @@ import { confirmText, editText } from "@/lib/web/edit";
 import { cn } from "@/lib/utils";
 import { pickText } from "@/lib/web/localized";
 import { BUSINESS_TYPES, PRICE_RANGES } from "@/lib/web/business";
+import { houseToday } from "@/lib/web/booking";
+import { formatRich, RICH_KINDS, type RichKind } from "@/lib/web/posts";
 import { MapFields } from "./map-fields";
 import { MediaPicker } from "./media-picker";
 
@@ -29,16 +33,28 @@ const EMPTY: Localized = { values: {} };
 const SOURCE: Partial<Record<WebBlock["type"], string>> = { activities_preview: "activities", rooms_preview: "rooms", tours_preview: "experiences" };
 /** Lo que Google alcanza a enseñar antes de cortar. */
 const LIMITS: Record<string, number> = { seoTitle: 60, seoDescription: 155 };
-const LONG = ["text", "footText", "cardText", "answer", "seoDescription", "payText", "roomNote", "totalNote", "noPriceText", "noRoomsText", "cookieText", "mapAlt"];
+const LONG = ["text", "footText", "cardText", "answer", "seoDescription", "payText", "roomNote", "totalNote", "noPriceText", "noRoomsText", "cookieText", "mapAlt", "cancelText"];
+const richIcons = { h: Heading2, bold: Bold, list: List, link: Link2 } satisfies Record<RichKind, unknown>;
 
-export function TextField({ name, value, saved = EMPTY, onChange, ctx: { lang, t, brand } }: { name: string; value: Localized; saved?: Localized; onChange: (v: Localized) => void; ctx: EditorContext }) {
+export function TextField({ name, label, value, saved = EMPTY, onChange, ctx: { lang, t, brand } }: { name: string; /** Si no es el nombre de siempre. */ label?: string; value: Localized; saved?: Localized; onChange: (v: Localized) => void; ctx: EditorContext }) {
   const pending = value.pending?.includes(lang), now = value.values[lang] ?? "", max = LIMITS[name];
   // Al título se le suma la marca: cuenta como va a salir.
   const length = now && name === "seoTitle" ? brandTitle(now, brand).length : now.length;
+  const area = useRef<HTMLTextAreaElement>(null), rich = name === "body";
+  const format = (kind: RichKind) => {
+    const el = area.current;
+    if (!el) return;
+    const made = formatRich(now, el.selectionStart, el.selectionEnd, kind, t.rich.sample);
+    onChange(editText(saved, value, lang, made.text));
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(made.from, made.to); });
+  };
   const props = { value: now, lang, className: `mt-1 ${fieldClass}`, onChange: (e: { target: { value: string } }) => onChange(editText(saved, value, lang, e.target.value)) };
   return (
     <div data-field={name}>
-      <label className="block text-sm font-medium">{t.fields[name]}{LONG.includes(name) ? <textarea rows={3} {...props} /> : <input {...props} />}</label>
+      {rich && <div role="toolbar" aria-label={t.rich.label} className="mb-2 flex flex-wrap items-center gap-1"><span className="mr-2 text-sm font-medium">{label ?? t.fields[name]}</span>
+        {RICH_KINDS.map((k) => { const Icon = richIcons[k]; return <Button key={k} type="button" variant="outline" size="sm" onClick={() => format(k)}><Icon aria-hidden />{t.rich.kinds[k]}</Button>; })}</div>}
+      <label className="block text-sm font-medium">{rich ? <span className="sr-only">{label ?? t.fields[name]}</span> : (label ?? t.fields[name])}{rich ? <textarea ref={area} rows={18} maxLength={12_000} {...props} className={`${fieldClass} leading-relaxed`} /> : LONG.includes(name) ? <textarea rows={3} {...props} /> : <input {...props} />}</label>
+      {rich && <p className="mt-1 text-sm text-muted-foreground">{t.rich.hint}</p>}
       {max && length > 0 && <p className="mt-1 text-sm text-muted-foreground">{length}/{max} {t.letters}{length > max && `. ${t.tooLong}`}</p>}
       {lang !== "es" && value.values.es && <p lang="es" className="mt-1 text-sm break-words text-muted-foreground">{t.original}: {value.values.es}</p>}
       {pending && <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm"><span className="rounded-md bg-arena px-2 py-0.5 font-medium text-noche">{t.needsTranslation}</span>
@@ -101,20 +117,28 @@ function BadgeFields({ block, onChange, t }: { block: WebBlock; onChange: (b: We
 
 const chip = "min-h-11 rounded-lg border border-input px-3 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:min-h-9";
 
+/** Hasta 8 fotos además de la principal. */
+function MorePhotos({ item, onChange, ctx }: { item: WebItem; onChange: (i: WebItem) => void; ctx: EditorContext }) {
+  const { t } = ctx, more = item.mediaIds ?? [];
+  const setMore = (ids: string[]) => onChange({ ...item, mediaIds: [...new Set(ids)] });
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm font-medium">{t.otherPhotos}</p>
+      {more.map((id, i) => <MediaPicker key={id} kind="image" label={`${i + 2}`} value={id} media={ctx.media} onAdd={ctx.addMedia} t={t} onChange={(next) => setMore(next ? more.map((x) => (x === id ? next : x)) : more.filter((x) => x !== id))} />)}
+      {more.length < 8 && <MediaPicker key={`new-${more.length}`} kind="image" label={t.addPhoto} hint={false} media={ctx.media} onAdd={ctx.addMedia} t={t} onChange={(id) => id && setMore([...more, id])} />}
+    </div>
+  );
+}
+
 function RoomFields({ item, onChange, ctx }: { item: WebItem; onChange: (i: WebItem) => void; ctx: EditorContext }) {
   const { t, hubLang } = ctx;
-  const more = item.mediaIds ?? [], features = item.features ?? [], kind = item.roomKind ?? "private";
-  const setMore = (ids: string[]) => onChange({ ...item, mediaIds: [...new Set(ids)] });
+  const features = item.features ?? [], kind = item.roomKind ?? "private";
   const names = webStrings[hubLang].rooms.features;
   return (
     <>
       <Chips label={t.roomKind} options={(["private", "shared"] as const).map((id) => ({ id, name: t.roomKinds[id] }))} on={(k) => kind === k} onPick={(k) => onChange({ ...item, roomKind: k })} />
       <Chips label={t.features} options={ROOM_FEATURES.map((id) => ({ id, name: names[id] }))} on={(f) => features.includes(f)} onPick={(f) => onChange({ ...item, features: toggle(features, f) })} />
-      <div className="flex flex-col gap-3">
-        <p className="text-sm font-medium">{t.otherPhotos}</p>
-        {more.map((id, i) => <MediaPicker key={id} kind="image" label={`${i + 2}`} value={id} media={ctx.media} onAdd={ctx.addMedia} t={t} onChange={(next) => setMore(next ? more.map((x) => (x === id ? next : x)) : more.filter((x) => x !== id))} />)}
-        {more.length < 8 && <MediaPicker key={`new-${more.length}`} kind="image" label={t.addPhoto} hint={false} media={ctx.media} onAdd={ctx.addMedia} t={t} onChange={(id) => id && setMore([...more, id])} />}
-      </div>
+      <MorePhotos item={item} onChange={onChange} ctx={ctx} />
     </>
   );
 }
@@ -127,9 +151,9 @@ function ItemFields({ item, saved, block, onChange, ctx }: { item: WebItem; save
     <div className="flex flex-col gap-4 px-3 pb-5">
       {item.toConfirm && <ConfirmData t={t} onConfirm={() => onChange({ ...item, toConfirm: undefined })} />}
       {item.example && <p className="text-sm">{t.exampleReview}</p>}
-      {def.texts.map((k) => <TextField key={k} name={k} value={item.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...item, texts: { ...item.texts, [k]: v } })} />)}
+      {def.texts.map((k) => <TextField key={k} name={k} label={def.post ? { name: t.fields.title, text: t.post.summary }[k] : undefined} value={item.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...item, texts: { ...item.texts, [k]: v } })} />)}
       {def.icon && <IconField item={item} onChange={onChange} t={t} />}
-      {def.plain?.map((k) => <PlainField key={k} field={k} t={t} label={t.fields[k]} {...(k === "people" && { type: "number", min: 1, max: 50 })} value={item.plain[k] ?? ""} invalid={bad(k)} onChange={(v) => onChange({ ...item, plain: { ...item.plain, [k]: v } })} />)}
+      {def.plain?.map((k) => <PlainField key={k} field={k} t={t} label={t.fields[k]} {...(k === "people" && { type: "number", min: 1, max: 50 })} {...(k === "date" && { type: "date" })} value={item.plain[k] ?? ""} invalid={bad(k)} onChange={(v) => onChange({ ...item, plain: { ...item.plain, [k]: v } })} />)}
       {def.plain?.includes("link") && <p className="-mt-3 text-sm text-muted-foreground">{t.linkHint}</p>}
       {def.price && <div><PlainField t={t} type="number" min={0} step="any" inputMode="decimal" label={t.fields.price} value={item.price ?? ""} invalid={bad("price")} onChange={(v) => onChange({ ...item, price: v === "" ? undefined : Number(v) })} />
         {def.schedule && <p className="mt-1 text-sm text-muted-foreground">{t.free}</p>}</div>}
@@ -146,8 +170,10 @@ function ItemFields({ item, saved, block, onChange, ctx }: { item: WebItem; save
         </div>
       )}
       {def.media && <div data-field="image"><MediaPicker kind="image" label={t.fields.image} value={item.mediaId} media={ctx.media} onAdd={ctx.addMedia} onChange={(id) => onChange({ ...item, mediaId: id })} t={t} /></div>}
+      {def.post && <><MorePhotos item={item} onChange={onChange} ctx={ctx} />
+        <div><PlainField t={t} field="slug" label={t.post.slug} value={item.plain.slug ?? ""} invalid={false} onChange={(v) => onChange({ ...item, plain: { ...item.plain, slug: v } })} /><p className="mt-1 text-sm text-muted-foreground">{t.post.slugHint}</p></div></>}
       {def.room && <RoomFields item={item} onChange={onChange} ctx={ctx} />}
-      {def.seo && <details className="border-t pt-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{t.seo}</summary><p className="mb-3 text-sm text-muted-foreground">{t.roomSeo}</p>
+      {def.seo && <details className="border-t pt-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{t.seo}</summary><p className="mb-3 text-sm text-muted-foreground">{def.post ? t.post.seo : t.roomSeo}</p>
         <div className="flex flex-col gap-4">{["seoTitle", "seoDescription"].map((k) => <TextField key={k} name={k} value={item.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...item, texts: { ...item.texts, [k]: v } })} />)}</div></details>}
     </div>
   );
@@ -221,6 +247,12 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
   const fact = (k: string, v: string) => onChange({ ...block, facts: { ...block.facts, [k]: v } });
   const items = block.items ?? [];
   const setItems = (next: WebItem[]) => onChange({ ...block, items: next });
+  const [chosen, setChosen] = useState<string[]>([]), [added, setAdded] = useState<string>();
+  const picked = items.filter((i) => chosen.includes(i.id)), toAll = (visible: boolean) => setItems(items.map((i) => (chosen.includes(i.id) ? { ...i, visible } : i)));
+  const add = () => {
+    const id = crypto.randomUUID(), fresh: WebItem = { id, visible: true, texts: {}, plain: def.item?.post ? { date: houseToday() } : {} };
+    setAdded(id); setItems(def.item?.post ? [fresh, ...items] : [...items, fresh]);
+  };
   const nameOf = (i: WebItem) => i.plain.author || ["name", "question", "title", "caption"].map((k) => pickText(i.texts[k], lang)).find(Boolean) || t.untitled;
   return (
     <div className="flex flex-col gap-4">
@@ -232,6 +264,8 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
       {block.type === "site_words" && <><p className="text-sm text-muted-foreground">{t.words.hint}</p>
         {(["booking", "cookies"] as const).map((g) => <fieldset key={g} className="mb-4 flex flex-col gap-4"><legend className="mb-3 font-heading text-lg font-bold">{t.words[g]}</legend>
           {WORD_GROUPS[g].map((k) => <TextField key={k} name={k} value={block.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...block, texts: { ...block.texts, [k]: v } })} />)}</fieldset>)}</>}
+      {def.look && <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" role="switch" checked={!block.off} onChange={(e) => onChange({ ...block, off: e.target.checked ? undefined : true })} className="mt-0.5 size-5 shrink-0 accent-primary" />
+        <span><span className="font-medium">{t.look.glow}</span><span className="block text-muted-foreground">{t.look.glowHint}</span></span></label>}
       {def.schedule && <TableFields block={block} onChange={onChange} ctx={ctx} />}
       {(!data || def.item?.nav) && def.texts.map((k) => <TextField key={k} name={k === "title" && def.item?.nav ? "footTitle" : k === "text" && def.item?.nav ? "footText" : k} value={block.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...block, texts: { ...block.texts, [k]: v } })} />)}
       {facts.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{facts.map((k) => <PlainField key={k} field={k} t={t} label={t.fields[k]} {...(k === "maxPeople" && { min: 1, max: 40, inputMode: "numeric" as const })} type={isTimeFact(k) ? "time" : k === "maxPeople" ? "number" : k === "phone" ? "tel" : k === "email" ? "email" : "text"} value={block.facts?.[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, facts: { ...block.facts, [k]: v } })} />)}</div>}
@@ -249,14 +283,16 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
       {def.item?.photos && <><p className="text-sm text-muted-foreground">{t.photosHint}</p><PhotoFields items={items} saved={saved?.items} onChange={setItems} ctx={ctx} /></>}
       {def.item && !def.item.nav && !def.item.photos && !def.item.map && (
         <div>
-          <ul className="divide-y rounded-lg border">
+          {def.item.post && <Button type="button" className="mb-3" onClick={add}><Plus aria-hidden />{t.post.add}</Button>}
+          {items.length > 0 && <ul className="divide-y rounded-lg border">
             {items.map((item, i) => {
               const bad = ctx.errors.some((e) => e.startsWith(`${block.id}.${item.id}.`));
-              const buttons = <RowButtons t={t} name={nameOf(item)} visible={item.visible} onMove={(by) => setItems(moveBy(items, i, by))} onVisible={() => setItems(items.map((x) => (x.id === item.id ? { ...x, visible: !x.visible } : x)))} onRemove={() => setItems(items.filter((x) => x.id !== item.id))} />;
+              const buttons = <RowButtons t={t} name={nameOf(item)} visible={item.visible} onMove={def.item!.post ? undefined : (by) => setItems(moveBy(items, i, by))} onVisible={() => setItems(items.map((x) => (x.id === item.id ? { ...x, visible: !x.visible } : x)))} onRemove={() => setItems(items.filter((x) => x.id !== item.id))} />;
               return (
-                <li key={item.id} data-item={item.id} className="relative">
-                  <details open={bad || undefined}>
-                    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 px-3 py-2 text-sm">
+                <li key={item.id} data-item={item.id} className="relative flex items-start">
+                  <PickBox className="mt-0.5 ml-1 lg:mt-1.5" checked={chosen.includes(item.id)} label={`${t.bulk.pick}: ${nameOf(item)}`} onChange={() => setChosen((now) => toggle(now, item.id))} />
+                  <details className="min-w-0 flex-1" open={bad || item.id === added || undefined}>
+                    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 px-3 py-2 pl-1 text-sm">
                       <span className={`font-medium break-words ${item.visible ? "" : "text-muted-foreground line-through"}`}>{nameOf(item)}</span>
                       {!item.visible && <span className="text-sm text-muted-foreground">{t.hidden}</span>}
                       {Object.values(item.texts).some((x) => x.pending?.includes(lang)) && <span className="text-sm">{t.needsTranslation}</span>}
@@ -268,8 +304,13 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
                 </li>
               );
             })}
-          </ul>
-          <Button type="button" variant="outline" className="mt-3" onClick={() => setItems([...items, { id: crypto.randomUUID(), visible: true, texts: {}, plain: {} }])}><Plus aria-hidden />{t.addItem}</Button>
+          </ul>}
+          {!def.item.post && <Button type="button" variant="outline" className="mt-3" onClick={add}><Plus aria-hidden />{t.addItem}</Button>}
+          {picked.length > 0 && <BulkBar className="bottom-20" count={picked.length} total={items.length} t={t.bulk} onAll={() => setChosen(items.map((i) => i.id))} onClear={() => setChosen([])}>
+            {picked.some((i) => !i.visible) && <Button type="button" variant="outline" onClick={() => toAll(true)}><Eye aria-hidden />{t.show}</Button>}
+            {picked.some((i) => i.visible) && <Button type="button" variant="outline" onClick={() => toAll(false)}><EyeOff aria-hidden />{t.hide}</Button>}
+            <Button type="button" variant="destructive" onClick={() => { setItems(items.filter((i) => !chosen.includes(i.id))); setChosen([]); }}><Trash2 aria-hidden />{t.removeItem}</Button>
+          </BulkBar>}
         </div>
       )}
     </div>

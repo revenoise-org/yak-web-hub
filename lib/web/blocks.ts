@@ -13,11 +13,13 @@ export interface BlockDef {
   schedule?: boolean;
   /** Submarca que lleva la sección. "": puede llevar una, pero de entrada no. */
   badge?: Area | "";
-  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean; /** Con dibujo. */ icon?: boolean; /** Una ficha por foto de la biblioteca. */ photos?: boolean; /** Puntos del mapa. */ map?: boolean };
+  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean; /** Con dibujo. */ icon?: boolean; /** Una ficha por foto de la biblioteca. */ photos?: boolean; /** Puntos del mapa. */ map?: boolean; /** Entradas del blog: fecha, autor y página propia. */ post?: boolean };
+  /** Apariencia de toda la web: se enciende o se apaga. */
+  look?: boolean;
 }
 
 export const WORD_GROUPS = {
-  booking: ["payText", "roomTitle", "roomNote", "roomButton", "totalNote", "noPriceText", "noRoomsText"],
+  booking: ["payText", "roomTitle", "roomNote", "roomButton", "totalNote", "noPriceText", "noRoomsText", "cancelText"],
   cookies: ["cookieText", "cookieAccept", "cookieReject", "cookieSettings"],
 } as const;
 
@@ -37,6 +39,9 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   activities_list: { texts: [], item: { texts: ["name", "text"], media: true, price: true, schedule: true } },
   rooms_list: { texts: [], item: { texts: ["name", "text"], plain: ["people", "cloudbedsId", "code"], media: true, room: true, seo: true } },
   tours_list: { texts: [], item: { texts: ["name", "text", "priceNote", "button"], plain: ["link"], media: true, price: true } },
+  // Blog. Cada entrada tiene su página: `lib/web/posts.ts`.
+  posts_list: { texts: [], item: { texts: ["name", "text", "body"], plain: ["date", "author"], media: true, post: true, seo: true } },
+  posts_preview: { texts: ["title", "button"] },
   gallery: { texts: [], item: { texts: ["caption"], media: true } },
   // Las promos y la agenda salen del Hub, en Agenda.
   promos: { texts: ["title"], badge: "bar" },
@@ -56,6 +61,8 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   // Descripción de cada foto, para Google y para quien no la ve.
   site_photos: { texts: [], item: { texts: ["alt"], photos: true } },
   site_map: { texts: ["mapAlt"], facts: ["homeX", "homeY"], item: { texts: ["name"], map: true } },
+  // Brillo suave en los fondos: encendido o apagado (`off`).
+  site_look: { texts: [], look: true },
   site_frame: { texts: ["title", "text"], item: { texts: ["name"], nav: true } },
 };
 
@@ -76,7 +83,8 @@ export const HOUSE_BLOCKS = [
   { id: "contact", slug: "site", block: "links", type: "site", only: ["whatsapp", "phone", "email", ...SOCIALS.map((s) => s.id)] },
   { id: "rooms", slug: "rooms", block: "list", type: "rooms_list" }, { id: "experiences", slug: "experiences", block: "list", type: "tours_list" },
   { id: "activities", slug: "activities", block: "list", type: "activities_list" }, { id: "restaurant", slug: "restaurant", block: "menu", type: "menu" }, { id: "tables", slug: "restaurant", block: "table", type: "table_form" },
-  { id: "words", slug: "site", block: "words", type: "site_words" }, { id: "photos", slug: "site", block: "photos", type: "site_photos" },
+  { id: "blog", slug: "blog", block: "list", type: "posts_list" }, { id: "rules", slug: "rules", block: "rules", type: "legal" },
+  { id: "words", slug: "site", block: "words", type: "site_words" }, { id: "photos", slug: "site", block: "photos", type: "site_photos" }, { id: "look", slug: "site", block: "look", type: "site_look" },
   { id: "frame", slug: "site", block: "frame", type: "site_frame" },
 ] as const satisfies readonly { id: string; slug: string; block: string; type: BlockType; only?: readonly string[] }[];
 export type HouseTab = (typeof HOUSE_BLOCKS)[number]["id"];

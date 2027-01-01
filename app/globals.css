@@ -66,16 +66,27 @@
     .fx .fx-drift { view-timeline: --foto block; }
     .fx .fx-drift > :is(img, svg) { animation: fx-drift linear both; animation-timeline: --foto; }
     .fx .fx-hero-text { animation: fx-hero-text linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
-    /* La foto se queda fija y se aleja mientras se baja. */
-    .fx .fx-zoom { view-timeline: --lejos block; height: 150vh; }
-    .fx .fx-zoom-view { position: sticky; top: 0; height: 100vh; }
-    .fx .fx-zoom-photo { animation: fx-zoom linear both; animation-timeline: --lejos; animation-range: entry 20% contain 90%; will-change: transform; }
+    /* La foto del muelle no se mueve ni crece: su marco se abre de tarjeta a todo lo ancho, una vez, al entrar. */
+    .fx .fx-open { view-timeline: --abre block; }
+    .fx .fx-open-photo { animation: fx-open linear both; animation-timeline: --abre; animation-range: entry 15% entry 95%; }
   }
 }
 :root { --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes fx-drift { from { transform: scale(1.14) translateY(-5%); } to { transform: scale(1.14) translateY(5%); } }
 @keyframes fx-hero-text { to { transform: translateY(-3.5rem); } }
-@keyframes fx-zoom { from { transform: scale(1.45); } to { transform: scale(1); } }
+@keyframes fx-open { from { clip-path: inset(2rem min(4vw, 5rem) round 2rem); } to { clip-path: inset(0 round 0); } }
+
+/*
+ * Brillo suave en los fondos. Se enciende en el Hub, en Configuración de la web, Apariencia. Cada mancha se desvanece antes
+ * de llegar al borde de su sección, para que no se note el corte. Son degradados fijos: no gastan batería.
+ */
+.glow .web-section {
+  --glow-a: color-mix(in oklab, var(--color-laguna) 34%, transparent); --glow-b: color-mix(in oklab, var(--color-atardecer) 20%, transparent); --right: 100%; --left: 0%;
+  background-image: radial-gradient(ellipse 46% 48% at var(--right) 46%, var(--glow-a), transparent), radial-gradient(ellipse 34% 38% at var(--left) 58%, var(--glow-b), transparent);
+}
+.glow .web-section:nth-of-type(even) { --right: 0%; --left: 100%; }
+.glow .web-section.bg-noche { --glow-a: color-mix(in oklab, var(--color-laguna) 30%, transparent); --glow-b: color-mix(in oklab, var(--color-atardecer) 24%, transparent); }
+.glow .web-section.bg-agua { --glow-a: color-mix(in oklab, var(--color-laguna) 45%, transparent); --glow-b: color-mix(in oklab, var(--color-espuma) 90%, transparent); }
 
 /* Preguntas frecuentes: la respuesta se abre suave en lugar de aparecer de golpe. */
 .fx-faq { interpolate-size: allow-keywords; }

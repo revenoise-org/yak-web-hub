@@ -29,7 +29,7 @@ const item = (id: string, map: Record<string, Key>, extra: Partial<WebItem> = {}
   ({ id, visible: true, texts: texts(map), plain: {}, ...extra });
 const page = (slug: string, title: Key, description: Key, blocks: WebBlock[]): WebPage =>
   ({ slug, seoTitle: text(title), seoDescription: text(description), blocks });
-const titled = (slug: "activities" | "rooms" | "experiences" | "gallery" | "restaurant" | "groups" | "contact" | "book" | "privacy" | "cookies", blocks: WebBlock[]) =>
+const titled = (slug: "activities" | "rooms" | "experiences" | "gallery" | "restaurant" | "groups" | "contact" | "book" | "blog" | "rules" | "privacy" | "cookies", blocks: WebBlock[]) =>
   page(slug, `${slug}.title`, `${slug}.text`, [block("title", "page_title", { title: `${slug}.title`, text: `${slug}.text` }), ...blocks]);
 
 const pic = (id: string) => ({ mediaId: `foto-${id}` });
@@ -41,7 +41,7 @@ const tour = (id: "sunrise" | "sunset" | "private" | "sail" | "boat" | "rental",
   item(id, { name: `tour.${id}.n`, text: `tour.${id}.t`, priceNote: `tour.${id}.p`, button: "tour.button" }, { toConfirm: true, scene, plain: { link: "" }, ...(price && { price }) });
 const question = (id: "vibe" | "solo" | "lagoon" | "times" | "age" | "pay" | "wifi" | "visit") =>
   item(id, { question: `faq.${id}.q`, answer: `faq.${id}.a` }, { toConfirm: true });
-const clause = (id: "privacy.who" | "privacy.what" | "privacy.why" | "privacy.rights" | "cookies.needed" | "cookies.stats" | "cookies.change") =>
+const clause = (id: "rules.times" | "rules.pay" | "rules.cancel" | "rules.drugs" | "rules.alcohol" | "rules.visits" | "rules.band" | "rules.damage" | "privacy.who" | "privacy.what" | "privacy.why" | "privacy.rights" | "cookies.needed" | "cookies.stats" | "cookies.change") =>
   item(id.replace(".", "-"), { title: `${id}.n`, text: `${id}.t` }, { toConfirm: true });
 
 /** Contenido tomado de yakbacalar.com y adventurelab.mx el 2026-12-29. Lo que Yak debe revisar va "por confirmar". */
@@ -59,6 +59,7 @@ export const seedPages: WebPage[] = [
     block("reviews", "reviews", { title: "home.reviews.title" }, {
       items: ["1", "2", "3"].map((n) => ({ id: `example-${n}`, visible: true, example: true, texts: {}, plain: { quote: "Reseña de ejemplo. Cámbiala por una real, con su fuente.", author: "Nombre", source: "Google", url: "" } })),
     }),
+    block("blog", "posts_preview", { title: "home.blog.title", button: "home.blog.button" }),
     block("faq", "faq", { title: "home.faq.title" }, { items: (["vibe", "solo", "lagoon", "times", "age", "pay", "wifi", "visit"] as const).map(question) }),
   ]),
   titled("activities", [block("agenda", "agenda", { title: "agenda.title", text: "agenda.text" }), block("list", "activities_list", {}, {
@@ -85,6 +86,8 @@ export const seedPages: WebPage[] = [
     block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
   ]),
   titled("book", [block("engine", "engine", { cardTitle: "engine.title", cardText: "engine.text", button: "engine.button" })]),
+  titled("blog", [block("list", "posts_list", {}, { items: [] })]),
+  titled("rules", [block("rules", "legal", {}, { items: [clause("rules.times"), clause("rules.pay"), clause("rules.cancel"), clause("rules.drugs"), clause("rules.alcohol"), clause("rules.visits"), clause("rules.band"), clause("rules.damage")] })]),
   titled("privacy", [block("legal", "legal", {}, { items: [clause("privacy.who"), clause("privacy.what"), clause("privacy.why"), clause("privacy.rights")] })]),
   titled("cookies", [block("legal", "legal", {}, { items: [clause("cookies.needed"), clause("cookies.stats"), clause("cookies.change")] })]),
   page("site", "home.seo.title", "home.seo.text", [block("links", "site", {}, {
@@ -106,7 +109,7 @@ export const seedPages: WebPage[] = [
       ...([["restaurant", RESTAURANTS], ["bar", BARS]] as const).flatMap(([kind, list]) => list.map(([name, x, y], i) => ({ id: `${kind}-${i + 1}`, visible: true, texts: { name: each(() => name) }, plain: { kind, x: String(x), y: String(y) } }))),
     ],
   }),
-  block("words", "site_words", {}, { texts: firstWords(each) }), block("photos", "site_photos", {}, { items: [] }),
+  block("words", "site_words", {}, { texts: firstWords(each) }), block("photos", "site_photos", {}, { items: [] }), block("look", "site_look", {}, { off: true }),
   block("frame", "site_frame", {}, {
     texts: { title: each((l) => houseTexts[l].goodbye), text: each((l) => houseTexts[l].about) },
     items: NAV_PAGES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].nav[id]) }, plain: {}, features: [...NAV_PLACES] })),

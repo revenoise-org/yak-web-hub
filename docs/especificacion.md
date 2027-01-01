@@ -141,7 +141,7 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 
 ## 8. Web
 
-**Páginas:** Inicio, Actividades, Habitaciones, Experiencias, Galería, Restaurante, Grupos, Contacto, Reservar, Aviso de privacidad y Cookies. El orden de Inicio es el de la sección 5.2 de las instrucciones.
+**Páginas:** Inicio, Actividades, Habitaciones, Experiencias, Galería, Restaurante, Grupos, Contacto, Blog, Reservar, Reglamento, Aviso de privacidad y Cookies. El orden de Inicio es el de la sección 5.2 de las instrucciones.
 
 **Idiomas:**
 
@@ -172,6 +172,8 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 
 - **Reserva:** fechas, habitación y resumen van en nuestro sitio. Cloudbeds se abre solo al final, con todo elegido, para los datos del huésped y la tarjeta. No se cobra en línea y el sitio nunca pide la tarjeta. Sin la llave de Cloudbeds, las habitaciones salen sin precio.
 - **Configuración de la web** (Hub, sección Web): horarios, dirección, servicios, redes y contacto, habitaciones, experiencias, actividades, restaurante, mesas, textos de la reserva y de cookies, descripción de las fotos, mapa, datos del negocio, menú, footer y buscadores se llenan en campos. El interruptor de mesas no abre el formulario en internet mientras falte `YAK_TABLES_OPEN`: entonces sale el botón de WhatsApp. "Mostrar la web en Google" empieza apagado y solo tiene efecto en el dominio propio: las direcciones de prueba siempre llevan `X-Robots-Tag: noindex`. Los textos de botones y errores y las direcciones de las páginas quedan fijos. Casa y habitaciones se pueden traer de Cloudbeds y revisar antes de guardar. No se traen teléfonos ni correos.
+- **Blog y reglamento** se llenan en Configuración de la web. El blog entra al menú con su primera entrada publicada. Los términos de Cloudbeds se ven en vivo antes de reservar; lo que se cobra al cancelar es un texto del Hub, porque Cloudbeds no lo entrega: hay que cambiarlo en los dos lugares.
+- **Otras plataformas** (Booking, Airbnb…): Cloudbeds no comparte esos precios por su conexión. La web no enlaza a su comparación, para no sacar al huésped de la reserva.
 - **Píxeles y conversiones** (Hub, Configuración): Google, Meta y TikTok. Nada se enciende sin el permiso del visitante. La reserva terminada ocurre en Cloudbeds y no se mide desde aquí.
 - **Semana** es un horario con renglones de mañana, tarde y noche. El orden es siempre por hora; ya no se acomoda a mano.
 - **Submarcas:** el sticker va dentro de su sección, junto al título, y se ajusta en el editor.

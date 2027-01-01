@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, CopyPlus, ExternalLink, Inbox, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { deleteRecordAction, loadBankAction, saveRecordAction } from "@/app/hub/hub-actions";
+import { changeRecordsAction, deleteRecordAction, deleteRecordsAction, loadBankAction, saveRecordAction } from "@/app/hub/hub-actions";
+import { BulkBar, PickBox } from "@/components/ui/bulk";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
@@ -14,7 +15,7 @@ import { Cell, Row, Table } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
 import type { HubLang, Localized } from "@/lib/data/types";
-import { forms, type FieldDef, type FormId, type FormValue, type FormValues, type OptionKey } from "@/lib/hub/forms";
+import { BULK_FIELDS, forms, type FieldDef, type FormId, type FormValue, type FormValues, type OptionKey } from "@/lib/hub/forms";
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { oneText } from "@/lib/web/localized";
@@ -64,6 +65,7 @@ export function RecordManager(props: Props) {
   const [view, setView] = useState<ViewMode>(params.get("view") === "cards" ? "cards" : params.get("view") === "table" ? "table" : (props.view ?? "table"));
   const [open, setOpen] = useState<RecordRow | "new" | { copy: FormValues } | null>(() => rows.find((r) => r.id === props.openId) ?? null);
   const [removing, setRemoving] = useState<RecordRow | null>(null);
+  const [picked, setPicked] = useState<string[]>([]), [many, setMany] = useState<"remove" | "change" | null>(null);
   const [order, setOrder] = useState<{ key: string; down: boolean } | null>(null);
   const [unfolded, setUnfolded] = useState(false);
   const [busy, start] = useTransition();
@@ -94,6 +96,22 @@ export function RecordManager(props: Props) {
     setRemoving(null);
   });
 
+  // Si la búsqueda solo encuentra algo en lo plegado, se abre.
+  const showOld = unfolded || (!!words && !now.length);
+  const bulkDefs = can.edit ? defs.filter((d) => BULK_FIELDS[props.form]?.includes(d.key) && (d.type === "check" || props.choices?.[d.from!]?.length)) : [];
+  const canPick = can.delete || bulkDefs.length > 0;
+  // Solo cuenta lo que está a la vista: un filtro nunca deja algo elegido sin que se note.
+  const pickable = canPick ? [...now, ...(showOld ? old : [])].filter((r) => !r.locked) : [], sel = pickable.filter((r) => picked.includes(r.id));
+  const pick = (r: RecordRow, className?: string) => canPick && !r.locked && <PickBox className={className} checked={picked.includes(r.id)} label={`${t.records.bulk.pick}: ${r.title}`} onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} />;
+  const removeMany = () => start(async () => {
+    try {
+      const { removed, kept } = await deleteRecordsAction(props.form, sel.map((r) => r.id)), names = sel.filter((r) => kept.includes(r.id)).map((r) => r.title);
+      toast([`${t.records.bulk.removed} ${removed.length}.`, names.length && `${t.records.bulk.kept} ${names.join(", ")}.`].filter(Boolean).join(" "), names.length > 0);
+      setPicked(kept);
+    } catch { toast(t.records.failed, true); }
+    setMany(null);
+  });
+
   const canCopy = can.create && !!props.duplicate;
   const editable = can.edit || can.delete || canCopy;
   const addNew = (outline?: boolean) => newHref ? <Button asChild variant={outline ? "outline" : "default"} className={outline ? undefined : "max-sm:flex-1 sm:ml-auto"}><Link href={newHref}><Plus aria-hidden />{newLabel}</Link></Button> : <Button variant={outline ? "outline" : "default"} className={outline ? undefined : "max-sm:flex-1 sm:ml-auto"} onClick={() => setOpen("new")}><Plus aria-hidden />{newLabel}</Button>;
@@ -116,7 +134,7 @@ export function RecordManager(props: Props) {
         <Table label={newLabel} head={[{ label: t.columns.name, ...sorter("name"), className: wide ? "md:sticky md:left-0 md:z-10 md:bg-card" : undefined }, ...columns.map((c) => ({ ...c, ...(rows.some((r) => r.sort && c.key in r.sort) && sorter(c.key)) })), ...(editable ? [{ label: t.shell.actions, className: "text-right" }] : [])]}>
           {list.map((r) => (
             <Row key={r.id} className={cn(wide && "max-md:grid max-md:grid-cols-2 max-md:gap-x-3")}>
-              <Cell className={cn("md:min-w-48", wide && "max-md:col-span-2 md:sticky md:left-0 md:z-10 md:max-w-64 md:bg-card")}><div className="flex items-center gap-2.5">{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div></Cell>
+              <Cell className={cn("md:min-w-48", wide && "max-md:col-span-2 md:sticky md:left-0 md:z-10 md:max-w-64 md:bg-card")}><div className="flex items-center gap-2.5">{pick(r, "-ml-2.5 lg:-ml-1.5")}{dot(r)}<div className="min-w-0">{name(r)}{r.subtitle && <p className="text-xs break-words text-muted-foreground">{r.subtitle}</p>}</div></div></Cell>
               {columns.map((c) => <Cell key={c.key} label={c.label} className={cn(c.className, wide && "max-md:min-w-0 max-md:[&>span:first-child]:block")}>{cell(c, r)}</Cell>)}
               {editable && <Cell className={cn(canCopy ? "md:w-32" : "md:w-24", wide && "max-md:col-span-2")}>{actions(r)}</Cell>}
             </Row>
@@ -127,6 +145,7 @@ export function RecordManager(props: Props) {
           {list.map((r) => (
             <li key={r.id} className="group relative flex flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:shadow-md hover:ring-primary/50">
               <div className="flex items-start gap-3">
+                {pick(r, "-mt-2.5 -ml-2.5 -mr-3 lg:-mt-1 lg:-ml-1.5 lg:-mr-2")}
                 {r.href ? <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Link2 aria-hidden className="size-4" /></span> : r.swatch && <span className="flex h-6 items-center">{dot(r)}</span>}
                 <div className="min-w-0 flex-1">{name(r, true)}{r.href && <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 text-muted-foreground" />}{r.subtitle && <p className="text-sm break-words text-muted-foreground">{r.subtitle}</p>}</div>
                 <div className="relative z-10 -mt-1.5 -mr-2 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">{actions(r)}</div>
@@ -136,9 +155,6 @@ export function RecordManager(props: Props) {
           ))}
         </ul>
       ));
-  // Si la búsqueda solo encuentra algo en lo plegado, se abre.
-  const showOld = unfolded || (!!words && !now.length);
-
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -155,9 +171,35 @@ export function RecordManager(props: Props) {
         <button type="button" aria-expanded={showOld} onClick={() => setUnfolded(!showOld)} className="mb-3 flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium hover:bg-muted"><ChevronRight aria-hidden className={cn("size-4 transition-transform", showOld && "rotate-90")} />{props.oldLabel} <Badge>{old.length}</Badge></button>
         {showOld && list(old)}
       </section>}
+      {sel.length > 0 && <BulkBar count={sel.length} total={pickable.length} t={t.records.bulk} onAll={() => setPicked(pickable.map((r) => r.id))} onClear={() => setPicked([])}>
+        {bulkDefs.length > 0 && <Button variant="outline" onClick={() => setMany("change")}><Pencil aria-hidden />{t.records.bulk.change}</Button>}
+        {can.delete && <Button variant="destructive" onClick={() => setMany("remove")}><Trash2 aria-hidden />{t.records.remove}</Button>}
+      </BulkBar>}
+      {many === "change" && <BulkChange form={props.form} ids={sel.map((r) => r.id)} defs={bulkDefs} choices={props.choices} lang={props.lang} t={t} onClose={(done) => { setMany(null); if (done) setPicked([]); }} />}
+      <Confirm open={many === "remove"} busy={busy} onClose={() => setMany(null)} onConfirm={removeMany} title={`${t.records.bulk.confirm} (${sel.length})`} text={`${sel.slice(0, 8).map((r) => r.title).join(", ")}${sel.length > 8 ? "…" : ""}. ${t.records.confirmText}`} action={t.records.remove} cancel={t.records.cancel} />
       {open && <RecordDialog key={isRow(open) ? open.id : "new"} {...props} defaults={open !== "new" && "copy" in open ? open.copy : { ...defaults, ...preset }} row={isRow(open) ? open : undefined} onClose={(done) => { setOpen(null); if (done) toast(done); }} />}
       <Confirm open={!!removing} busy={busy} onClose={() => setRemoving(null)} onConfirm={() => removing && remove(removing)} title={`${t.records.remove}: ${removing?.title ?? ""}`} text={`${t.records.confirmRemove} ${t.records.confirmText}`} action={t.records.remove} cancel={t.records.cancel} />
     </div>
+  );
+}
+
+/** El mismo dato para todos los elegidos. */
+function BulkChange({ form, ids, defs, choices, lang, t, onClose }: Pick<Props, "form" | "choices" | "lang" | "t"> & { ids: string[]; defs: FieldDef[]; onClose: (done?: boolean) => void }) {
+  const b = t.records.bulk, [key, setKey] = useState(defs[0].key), def = defs.find((d) => d.key === key)!;
+  const [value, setValue] = useState<FormValue>(), [touched, setTouched] = useState(false), [busy, start] = useTransition();
+  const put = (v: FormValue) => { setValue(v); setTouched(true); };
+  const save = () => start(async () => {
+    try { const r = await changeRecordsAction(form, ids, key, value); if (!r.ok) return toast(t.records.invalid, true); toast(`${b.changed} ${r.changed}.`); onClose(true); } catch { toast(t.records.failed, true); }
+  });
+  return (
+    <Dialog open onOpenChange={() => onClose()} title={`${b.change} (${ids.length})`} closeLabel={t.records.close}>
+      <div className="flex flex-col gap-4">
+        {defs.length > 1 && <label className="block text-sm font-medium">{b.field}<select value={key} onChange={(e) => { setKey(e.target.value); setValue(undefined); setTouched(false); }} className={`mt-1 ${fieldClass}`}>{defs.map((d) => <option key={d.key} value={d.key}>{t.fields[d.key as keyof HubStrings["fields"]]}</option>)}</select></label>}
+        {def.type === "check" ? <fieldset><legend className="mb-1 text-sm font-medium">{defs.length > 1 ? b.value : t.fields[key as keyof HubStrings["fields"]]}</legend><div className="flex gap-2">{[true, false].map((v) => <Button key={String(v)} type="button" variant={touched && value === v ? "default" : "outline"} aria-pressed={touched && value === v} onClick={() => put(v)}>{v ? t.records.yes : t.records.no}</Button>)}</div></fieldset>
+          : <FieldInput def={def} value={value} onChange={put} choices={choices?.[def.from!]} hubLang={lang} t={t} />}
+      </div>
+      <DialogFooter><Button type="button" variant="outline" onClick={() => onClose()}>{t.records.cancel}</Button><Button type="button" disabled={busy || !touched || (!!def.required && !value)} onClick={save}>{b.apply}</Button></DialogFooter>
+    </Dialog>
   );
 }
 

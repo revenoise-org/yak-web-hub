@@ -2,10 +2,11 @@
 
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
-import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
+import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
 import { filesFrom } from "@/lib/data/uploads";
-import { addOption, deleteRecord, getBank, saveField, saveRecord } from "@/lib/data/records";
+import { MAX_BULK } from "@/lib/hub/forms";
+import { addOption, changeRecords, deleteRecord, deleteRecords, getBank, saveField, saveRecord } from "@/lib/data/records";
 import { commentPost, publish, removeFromWall } from "@/lib/data/wall";
 
 /** Los permisos y los datos se revisan en lib/data, dentro de cada función. */
@@ -19,11 +20,17 @@ const idOrNull = (id: string | null) => (id === null ? null : String(id));
 export const saveRecordAction = async (form: string, id: string | null, values: unknown) => then(saveRecord(form, idOrNull(id), values));
 export const saveFieldAction = async (form: string, id: string, key: string, value: unknown) => then(saveField(String(form), String(id), String(key), value));
 export const deleteRecordAction = async (form: string, id: string) => then(deleteRecord(form, String(id)));
+/** Varios a la vez. Lo que llega del navegador se limpia aquí; cada permiso se revisa en lib/data. */
+const idList = (ids: unknown) => (Array.isArray(ids) ? ids.slice(0, MAX_BULK).map(String) : []);
+export const deleteRecordsAction = async (form: string, ids: string[]) => then(deleteRecords(String(form), idList(ids)));
+export const changeRecordsAction = async (form: string, ids: string[], key: string, value: unknown) => then(changeRecords(String(form), idList(ids), String(key), value));
 export const addOptionAction = async (list: string, name: string) => then(addOption(String(list), String(name)));
 export const loadBankAction = async (id: string) => getBank(String(id));
 
 export const saveSlotAction = async (id: string | null, slot: unknown, result?: unknown) => then(saveSlot(idOrNull(id), slot, result));
 export const deleteSlotAction = async (id: string) => then(deleteSlot(String(id)));
+export const deleteSlotsAction = async (ids: string[]) => then(deleteSlots(idList(ids)));
+export const slotsStatusAction = async (ids: string[], status: string) => then(setSlotsStatus(idList(ids), String(status)));
 export const publishWeekAction = async (startsOn: string) => then(publishWeek(startsOn));
 export const duplicateWeekAction = async (from: string, to: string, replace: boolean) => then(duplicateWeek(from, to, replace === true));
 export async function publicSettingAction(key: "showPrices" | "showStatus" | "showPromos" | "showRibbon", value: boolean) {
