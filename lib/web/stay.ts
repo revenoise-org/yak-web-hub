@@ -1,10 +1,11 @@
+import { client } from "@/client";
 import type { WebItem } from "@/lib/data/types";
 import type { CloudOffer, CloudRoom } from "@/lib/integrations/cloudbeds";
 import { addDays, bookingRange, type BookingRange } from "./booking";
 import type { Amenity, RoomFeature } from "./house";
 import { taxOn, type TaxRule } from "./taxes";
 
-export const MAX_NIGHTS = 60, MAX_ADULTS = 12, MAX_CHILDREN = 6;
+export const MAX_NIGHTS = 60, MAX_ADULTS = 12, /** Cero en una casa solo para adultos: no se pregunta por niños. */ MAX_CHILDREN = client.business.adultsOnly ? 0 : 6;
 export interface StaySearch extends BookingRange { adults: number; children: number }
 /** `perBed`: el total ya multiplica el precio de una cama por las personas. */
 export interface RoomRate { /** Vacío: precio normal. */ name: string; /** Nombre interno en Cloudbeds, para abrirla ya elegida. */ plan?: string; regular: boolean; /** Sin impuestos. */ total: number; /** Impuestos y cargos. Sin él, no se saben y se dice. */ tax?: number }

@@ -2,16 +2,17 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Check, Plus, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, Users } from "lucide-react";
 import { findRooms } from "@/app/web/actions";
 import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
 import { bookingUrl, checkoutUrl } from "@/lib/web/booking";
 import { LOCALES } from "@/lib/web/langs";
-import { nightsOf, payable, staySearch, type OffersResult, type RoomOffer, type RoomRate, type StaySearch } from "@/lib/web/stay";
+import { MAX_CHILDREN, nightsOf, payable, staySearch, type OffersResult, type RoomOffer, type RoomRate, type StaySearch } from "@/lib/web/stay";
 import { track } from "@/lib/web/track";
 import { cn } from "@/lib/utils";
 import { Guests, StayFields, useStay, useToday } from "./booking-bar";
+import { Steps } from "./booking-steps";
 import { webButton } from "./button";
 import { SafetyNote } from "./safety";
 import { Picture } from "./media";
@@ -24,23 +25,11 @@ interface Props { url: string; /** Último paso en nuestro sitio. Sin él, se ab
 /** Cada paso es una dirección: el botón de regresar del navegador va al paso anterior y el enlace se puede compartir. */
 const go = (params: URLSearchParams) => { window.history.pushState(null, "", `?${params}`); };
 
-function Steps({ now, t }: { now: number; t: WebStrings["flow"] }) {
-  return (
-    <ol className="flex items-center gap-1.5 text-sm sm:gap-4 sm:text-base">
-      {[t.dates, t.room, t.confirm].map((name, i) => (
-        <li key={name} aria-current={i === now ? "step" : undefined} className={cn("flex items-center gap-1.5 font-medium not-last:flex-1 sm:gap-3", i > now && "opacity-60")}>
-          <span className={cn("grid size-7 shrink-0 place-items-center rounded-full font-heading text-sm font-bold", i <= now ? "bg-noche text-espuma" : "ring-1 ring-noche")}>{i < now ? <Check aria-hidden className="size-4" /> : i + 1}</span>{name}
-          {i < 2 && <span aria-hidden className="h-px min-w-1 flex-1 bg-noche/25" />}
-        </li>))}
-    </ol>
-  );
-}
-
 function SearchForm({ search, params, lang, t }: { search: StaySearch | null; params: URLSearchParams; lang: WebLang; t: WebStrings }) {
   const state = useStay(search ?? undefined);
   const [people, setPeople] = useState({ adults: search?.adults ?? 2, children: search?.children ?? 0 });
   return (
-    <form className="mt-8 grid grid-cols-2 items-end gap-x-3 gap-y-4 rounded-[22px] bg-laguna p-4 sm:gap-4 sm:p-6 lg:grid-cols-[1fr_1fr_auto_auto]" aria-label={t.booking.label} onSubmit={(e) => {
+    <form className="mt-6 grid grid-cols-2 items-end gap-3 rounded-[22px] bg-laguna p-4 sm:gap-4 sm:p-6 lg:grid-cols-[1fr_1fr_auto_auto]" aria-label={t.booking.label} onSubmit={(e) => {
       e.preventDefault();
       if (!state.ready()) return;
       const next = new URLSearchParams(params);
@@ -49,8 +38,8 @@ function SearchForm({ search, params, lang, t }: { search: StaySearch | null; pa
       go(next);
     }}>
       <StayFields t={t.booking} lang={lang} state={state} />
-      <div className="max-lg:col-span-2"><Guests value={people} onChange={setPeople} t={t.flow} /></div>
-      <button className={webButton("dark", "min-h-11 max-lg:col-span-2")}>{t.flow.search}</button>
+      <div className={MAX_CHILDREN ? "max-lg:col-span-2" : undefined}><Guests value={people} onChange={setPeople} t={t.flow} /></div>
+      <button className={webButton("dark", cn("min-h-11 max-sm:px-3 max-sm:tracking-normal", MAX_CHILDREN > 0 && "max-lg:col-span-2"))}>{t.flow.search}</button>
     </form>
   );
 }
@@ -75,7 +64,10 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
   /** Con centavos, como en el resumen de Cloudbeds. */
   const exact = (n: number, currency: string) => new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency, currencyDisplay: "code" }).format(n);
   const rateKey = (r: RoomRate) => r.name || "normal";
-  const [shownRates, setShownRates] = useState<string>();
+  // Quien llega desde la página de una habitación la ve primero, con sus tarifas abiertas.
+  const wanted = params.get("room"), [shownRates, setShownRates] = useState<string | undefined>(wanted ?? undefined), [leaving, setLeaving] = useState<string>();
+  // Al regresar con el botón del navegador, la página puede volver tal como se quedó.
+  useEffect(() => { const back = () => setLeaving(undefined); addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
   const pick = (id: string | null, rate?: RoomRate) => { const next = new URLSearchParams(params); if (id) next.set("room", id); else next.delete("room"); if (rate) next.set("rate", rateKey(rate)); else next.delete("rate"); go(next); window.scrollTo({ top: 0 }); };
   const nights = search ? nightsOf(search) : 0;
   const offerOf = (id: string) => (result?.status === "ok" ? result.rooms.find((r) => r.item === id) : undefined);
@@ -86,13 +78,14 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
   const known = result?.status === "ok";
   /** Con precios de verdad, solo se elige lo que tiene lugar. Sin ellos, todo: el lugar se ve en el último paso. */
   const open = (r: FlowRoom) => (known ? !!offerOf(r.id)?.fits : true);
-  const step = search && room && (!result || open(room)) ? 2 : search ? 1 : 0;
+  /** El resumen solo sale si no hay precios o no hay último paso en nuestro sitio. Lo normal es ir directo a los datos. */
+  const step = search && room && (!checkout || (result && !known)) && (!result || open(room)) ? 2 : search ? 1 : 0;
 
   const price = (offer: RoomOffer | undefined, rate: { total?: number; tax?: number } | undefined = offer, show = money) => {
     if (!offer || rate?.total === undefined || !offer.fits) return false;
     const total = payable({ total: rate.total, tax: rate.tax }), was = regularOver(offer, total);
     return (
-      <p><span className="block text-sm">{rate.tax === undefined ? t.totalOut : t.total}, {nights} {nights === 1 ? t.night : t.nights}</span>{was && <s className="mr-2 text-base max-sm:block"><span className="sr-only">{t.normal}: </span>{show(was, offer.currency)}</s>}<strong className="font-heading text-2xl font-bold">{show(total, offer.currency)}</strong>
+      <p><span className="block text-sm">{rate.tax === undefined ? t.totalOut : t.total}, {nights} {nights === 1 ? t.night : t.nights}</span>{was && <s className="mr-2 text-base max-sm:text-sm"><span className="sr-only">{t.normal}: </span>{show(was, offer.currency)}</s>}<strong className="font-heading text-2xl font-bold">{show(total, offer.currency)}</strong>
         {offer.beds > 1 && <span className="block text-sm">{offer.beds} × {show(total / offer.beds, offer.currency)} {t.perBed}</span>}</p>);
   };
   const problem = result && !known && result.status !== "off" && <p role="alert" className="mt-6 rounded-xl bg-arena p-4">{t.failed} <button type="button" className="font-bold underline underline-offset-4" onClick={() => setTries((n) => n + 1)}>{t.retry}</button></p>;
@@ -134,9 +127,14 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
       </>
     );
   }
-  const choose = (id: string, name: string, rate?: RoomRate) => { track("view_item", { content_name: name }); pick(id, rate); };
+  const choose = (id: string, name: string, rate?: RoomRate) => {
+    track("view_item", { content_name: name });
+    const offer = offerOf(id), chosen = rate ?? offer?.rates[0];
+    // Página completa: el motor solo lee la dirección al cargar.
+    if (checkout && search && offer && chosen) { setLeaving(id); location.assign(checkoutUrl(checkout, search, { adults: search.adults, children: search.children, code: offer.code, plan: chosen.plan })); } else pick(id, rate);
+  };
   const compared = list.flatMap((r) => { const offer = offerOf(r.id); return offer && open(r) && offer.rates.length ? [{ id: r.id, name: r.name, offer }] : []; });
-  const shown = known ? [...list].sort((a, b) => Number(open(b)) - Number(open(a))) : list;
+  const shown = known ? [...list].sort((a, b) => Number(b.id === wanted) - Number(a.id === wanted) || Number(open(b)) - Number(open(a))) : list;
   return (
     <>
       <Steps now={step} t={t} />
@@ -152,18 +150,18 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
         {shown.map((r) => {
           const offer = offerOf(r.id), ok = open(r), many = ok && !!offer && offer.rates.length > 1, unfolded = many && shownRates === r.id;
           return (
-            <li key={r.id} className={cn("grid grid-cols-1 gap-4 rounded-[22px] bg-espuma p-3 shadow-lift ring-1 ring-noche/10 sm:grid-cols-[13rem_1fr_auto] sm:items-center sm:gap-6 sm:pr-6", !ok && "opacity-65")}>
-              <Picture file={r.photos[0]} scene={r.scene} alt={r.name} sizes="(min-width:640px) 13rem, 100vw" className="h-44 rounded-2xl sm:h-36" />
-              <div className="min-w-0 px-2 sm:px-0"><p className="text-sm">{all.rooms.kinds[r.kind]}</p><h2 className="text-2xl">{r.name}</h2>
+            <li key={r.id} className={cn("grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-3 rounded-[22px] bg-espuma p-3 shadow-lift ring-1 ring-noche/10 sm:grid-cols-[13rem_1fr_auto] sm:items-center sm:gap-6 sm:pr-6", !ok && "opacity-65")}>
+              <Picture file={r.photos[0]} scene={r.scene} alt={r.name} sizes="(min-width:640px) 13rem, 7rem" className="h-full min-h-24 rounded-2xl sm:h-36" />
+              <div className="min-w-0"><p className="text-sm">{all.rooms.kinds[r.kind]}</p><h2 className="text-2xl leading-tight">{r.name}</h2>
                 {r.people > 0 && <p className="mt-1 flex items-center gap-1.5 text-sm"><Users aria-hidden className="size-4" />{t.upTo}: {r.people}</p>}
-                {r.features.length > 0 && <div className="mt-3"><Features list={r.features} t={all.rooms} /></div>}
-                {many && <button type="button" aria-expanded={unfolded} onClick={() => setShownRates(unfolded ? undefined : r.id)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-bold underline underline-offset-4">{t.offers} ({offer.rates.length})<Plus aria-hidden className={cn("size-4 transition-transform", unfolded && "rotate-45")} /></button>}</div>
-              <div className="flex items-center justify-between gap-4 px-2 pb-2 sm:flex-col sm:items-end sm:px-0 sm:pb-0 sm:text-right">
+                {r.features.length > 0 && <div className="mt-3 max-sm:hidden"><Features list={r.features} t={all.rooms} /></div>}
+                {many && <button type="button" aria-expanded={unfolded} onClick={() => setShownRates(unfolded ? undefined : r.id)} className="inline-flex min-h-11 items-center gap-1.5 font-bold underline sm:mt-2 underline-offset-4">{t.offers} ({offer.rates.length})<Plus aria-hidden className={cn("size-4 transition-transform", unfolded && "rotate-45")} /></button>}</div>
+              <div className="col-span-2 flex items-center justify-between gap-4 px-1 sm:col-span-1 sm:flex-col sm:items-end sm:px-0 sm:text-right">
                 <div className="min-w-0">{ok ? price(offer) : <p className="max-w-44 font-medium">{offer && offer.left >= offer.beds ? t.upTo + (r.people ? `: ${r.people}` : "") : t.full}</p>}
                   {ok && offer && offer.left <= 3 && <p className="mt-1 text-sm font-bold">{t.left}: {offer.left}</p>}</div>
-                {ok && <button type="button" aria-label={`${t.choose}: ${r.name}`} onClick={() => choose(r.id, r.name)} className={webButton("primary", "min-h-11 shrink-0 max-sm:ml-auto max-sm:px-5")}>{t.choose}</button>}
+                {ok && <button type="button" aria-label={`${t.choose}: ${r.name}`} onClick={() => choose(r.id, r.name)} disabled={!!leaving} className={webButton("primary", "min-h-11 shrink-0 disabled:opacity-60 max-sm:ml-auto max-sm:px-5")}>{leaving === r.id ? t.opening : t.choose}</button>}
               </div>
-              {unfolded && <div className="border-t border-noche/15 px-2 sm:col-span-3 sm:px-3"><RateRows room={r.name} offer={offer} money={money} onPick={(rate) => choose(r.id, r.name, rate)} t={t} /></div>}
+              {unfolded && <div className="col-span-2 border-t border-noche/15 px-1 sm:col-span-3 sm:px-3"><RateRows room={r.name} offer={offer} money={money} onPick={(rate) => choose(r.id, r.name, rate)} t={t} /></div>}
             </li>);
         })}
       </ul>}

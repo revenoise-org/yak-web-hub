@@ -59,7 +59,7 @@ export function Guests({ value, onChange, t }: { value: { adults: number; childr
   const button = "grid size-9 place-items-center rounded-full transition-colors hover:bg-agua disabled:opacity-35";
   return (
     <div className="flex gap-3">
-      {([["adults", 1, MAX_ADULTS], ["children", 0, MAX_CHILDREN]] as const).map(([k, min, max]) => (
+      {([["adults", 1, MAX_ADULTS], ["children", 0, MAX_CHILDREN]] as const).filter(([, , max]) => max > 0).map(([k, min, max]) => (
         <div key={k} role="group" aria-label={t[k]} className="min-w-0 flex-1 text-sm"><span aria-hidden className="mb-0.5 block">{t[k]}</span>
           <div className="flex h-11 items-center justify-between rounded-full bg-espuma px-1 text-base font-medium text-noche">
             <button type="button" aria-label={`${t.less}: ${t[k]}`} disabled={value[k] <= min} onClick={() => onChange({ ...value, [k]: value[k] - 1 })} className={button}><Minus aria-hidden className="size-4" /></button>

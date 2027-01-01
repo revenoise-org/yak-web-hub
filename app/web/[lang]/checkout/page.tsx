@@ -7,6 +7,8 @@ import { getPublicContent } from "@/lib/data/web";
 import { propertyCode } from "@/lib/web/booking";
 import { isWebLang } from "@/lib/web/langs";
 import { linkTo } from "@/lib/web/paths";
+import { pickText } from "@/lib/web/localized";
+import { roomsOf } from "@/lib/web/rooms";
 import { webTexts } from "@/lib/web/words";
 
 export const revalidate = 300;
@@ -30,7 +32,7 @@ export default async function CheckoutPage(props: Props) {
   if (!code) redirect(linkTo(`/${lang}`, "book"));
   return (
     <WebFrame lang={lang} slug="book" content={content}>
-      <main id="main" tabIndex={-1} className="outline-none"><h1 className="sr-only">{t.nav.book}</h1><Checkout code={code} url={url} lang={lang} back={linkTo(`/${lang}`, "book")} t={t.flow} /></main>
+      <main id="main" tabIndex={-1} className="outline-none"><h1 className="sr-only">{t.nav.book}</h1><Checkout code={code} url={url} lang={lang} back={linkTo(`/${lang}`, "book")} rules={linkTo(`/${lang}`, "rules")} names={Object.fromEntries(roomsOf(content).map((r) => [r.id, pickText(r.texts.name, lang)]))} t={t} /></main>
     </WebFrame>
   );
 }
