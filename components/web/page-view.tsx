@@ -32,7 +32,7 @@ export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tr
   const goodbye = pickText(frame?.texts.title, lang), about = pickText(frame?.texts.text, lang);
   const footLink = "block py-2 underline-offset-4 hover:underline";
   return (
-    <div className={cn("bg-espuma text-noche", !still && "fx", glow && "glow")}>
+    <div className={cn("web bg-espuma text-noche", !still && "fx", glow && "glow")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-noche focus:p-3 focus:text-espuma">{t.skip}</a>
       {ribbon && <PromoRibbon ribbon={ribbon} lang={lang} root={root} t={t} />}
       <header className="relative z-40 flex h-16 items-center gap-2 px-2 sm:px-6">

@@ -38,7 +38,7 @@ const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-8";
  * En computadora cada sección cabe completa en la ventana, debajo de la barra de reserva: espacios, títulos y fotos
  * se miden con el alto (`svh`), entre un mínimo legible y el tamaño original. En celular y tableta no cambia.
  */
-const section = "web-section py-16 sm:py-24 lg:py-[clamp(1.5rem,5svh,6rem)]";
+const section = "web-section py-12 sm:py-24 lg:py-[clamp(1.5rem,5svh,6rem)]";
 const h2 = "text-4xl leading-[1.05] sm:text-5xl lg:text-[clamp(2.25rem,6svh,3rem)]";
 /** Inclinación ligera del brandbook; se endereza al pasar encima. */
 const tilt = (i: number) => cn("transition-transform duration-300 hover:rotate-0", i % 2 ? "rotate-[1.2deg]" : "-rotate-[1.2deg]");
@@ -82,7 +82,7 @@ function PageTitle({ block, ctx }: Props) {
   const { lang } = ctx;
   return (
     <section className="bg-agua">
-      <div className={cn(wrap, "py-12 sm:py-20 lg:py-[clamp(1.5rem,5svh,5rem)]")}>
+      <div className={cn(wrap, "py-8 sm:py-20 lg:py-[clamp(1.5rem,5svh,5rem)]")}>
         <h1 className="text-5xl leading-none sm:text-7xl lg:text-[clamp(3rem,9svh,4.5rem)]" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h1>
         <p className="mt-4 max-w-2xl text-lg text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
       </div>

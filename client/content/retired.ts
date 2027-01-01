@@ -1,5 +1,12 @@
 /** Textos iniciales que se cambiaron después, tal cual salieron. */
 export const retiredTexts: string[] = [
+  "Ves el precio aquí mismo. Solo al final pasas a nuestro sistema de reservaciones seguro para dejar tu tarjeta como garantía.",
+  "See the price right here. Only at the end do you move to our secure booking system to leave your card as a guarantee.",
+  "Tu vois le prix ici même. Tu passes sur notre système de réservation sécurisé seulement à la fin, pour laisser ta carte en garantie.",
+  "Den Preis siehst du gleich hier. Erst am Ende wechselst du in unser sicheres Buchungssystem, um deine Karte als Garantie zu hinterlegen.",
+  "Je ziet de prijs hier. Pas aan het eind ga je naar ons veilige boekingssysteem om je kaart als garantie achter te laten.",
+  "Você vê o preço aqui mesmo. Só no final passa para o nosso sistema de reservas seguro, para deixar seu cartão como garantia.",
+  "Vedi il prezzo direttamente qui. Solo alla fine passi al nostro sistema di prenotazione sicuro per lasciare la carta come garanzia.",
   "Ves el precio aquí mismo. Solo al final se abre Cloudbeds, nuestro sistema seguro, para dejar tu tarjeta como garantía.",
   "En la siguiente pantalla confirmas tu habitación y dejas tus datos y una tarjeta en Cloudbeds, nuestro sistema seguro de reservas. No se cobra nada hasta que llegues.",
   "See the price right here. Only at the end does Cloudbeds, our secure system, open so you can leave your card as a guarantee.",

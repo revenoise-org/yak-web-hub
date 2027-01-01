@@ -102,8 +102,10 @@
 | `SafetyNote` | Aviso contra fraudes: pie, Contacto y antes de la tarjeta. Se cambia en Textos | `components/web/safety.tsx` |
 | `postsOf` · `findPost` · `readRich` · `formatRich` · `PostPageView` · `PostTile` | Blog: cada entrada tiene su página en `/blog/<nombre>`. Las ocultas son borrador y las de fecha futura esperan su día | `lib/web/posts.ts` · `components/web/blog.tsx` |
 | `RateRows` · `CompareRates` | Ofertas de Cloudbeds por habitación y comparación de tarifas. Sin enlaces hacia afuera | `components/web/rates.tsx` |
-| `Checkout` | Último paso de la reserva: motor de Cloudbeds dentro de `/checkout`, con la tarifa elegida marcada en su lista (`findRate`), aviso si quedó otra habitación, olvido de la visita vencida (`isStale`) y enlace de respaldo | `components/web/checkout.tsx` |
-| `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas, habitación y resumen. Datos y tarjeta: en `/checkout`, con el motor de Cloudbeds. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
+| `Checkout` | Datos y tarjeta: motor de Cloudbeds dentro de `/checkout`. Llega solo al formulario con lo elegido; si no puede, enseña la lista del motor con la tarifa marcada (`findRate`) y, si no abre, un enlace de respaldo. Cada elección nueva empieza de cero | `components/web/checkout.tsx` |
+| `passRoom` | Lleva el motor de su lista al formulario tocando sus mismos botones. Se detiene si falta la tarifa, no cabe la gente o el total no es el prometido. Depende de los nombres internos del motor: si Cloudbeds los cambia, entra el respaldo | `components/web/engine-pass.ts` |
+| `Steps` | Fechas, habitación y tus datos | `components/web/booking-steps.tsx` |
+| `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas y habitación con precio final; "Elegir" va directo a `/checkout`. El resumen solo sale sin precios. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
 | `staySearch` · `joinOffers` · `matchRoom` | Limpia lo que se busca y une los cuartos de Cloudbeds con las fichas de la web | `lib/web/stay.ts` |
 | `Consent` · `track` · `TRACKING` | Permiso de cookies y medición: Google, Meta y TikTok. También avisa desde el servidor (`/{idioma}/track`) con el mismo número de evento, para no contar doble | `components/web/consent.tsx` · `lib/web/track.ts` · `lib/web/tracking.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |

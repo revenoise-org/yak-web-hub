@@ -11,7 +11,7 @@ export interface Client {
   test: { hubHost: string; web: string };
   address: { street: string; postalCode: string; city: string; region: string; regionName: string; country: string };
   place: string; timeZone: string; utcOffset: string;
-  business: { type: string; checkIn: string; checkOut: string };
+  business: { type: string; checkIn: string; checkOut: string; /** La reserva no pregunta por niños. */ adultsOnly: boolean };
   directTaxes: string[]; reportsFor: string; translation: string; adminLevel: Record<HubLang, string>; welcome: Record<HubLang, string>;
   logos: { symbol: Logo; full: Logo; icon: { svg: string; png: string } };
   filePrefix: string; areaPrefix: string;
@@ -34,7 +34,7 @@ export const client: Client = {
   /** `utcOffset`: diferencia fija con la hora universal; donde hay horario de verano hay que calcularla. */
   timeZone: "America/Cancun", utcOffset: "-05:00",
   /** Tipo de negocio según schema.org, para buscadores. */
-  business: { type: "Hostel", checkIn: "14:00", checkOut: "11:00" },
+  business: { type: "Hostel", checkIn: "14:00", checkOut: "11:00", adultsOnly: true },
   /** Impuestos que Cloudbeds cobra en las reservas directas, con el nombre que tienen allá (Finance → Taxes and Fees). Los demás son de otros canales. Si uno cambia de nombre, la web deja de sumar y dice "sin impuestos". */
   directTaxes: ["City Tax", "VAT"],
   /** A quién le escribe la IA los reportes. */
