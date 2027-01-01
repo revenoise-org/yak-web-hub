@@ -29,6 +29,9 @@ export function webOrigin(host: string | null | undefined): string {
   return hostname(host) === HUB_TEST_HOST ? WEB_TEST_URL : SITE_URL;
 }
 
+/** El Hub en internet, o el de esta computadora. No se confía en cualquier dirección que llegue. */
+export const hubOrigin = (host: string | null | undefined) => (isLocalHost(host) ? `http://${host}` : `https://${HUB_TEST_HOST}`);
+
 /** Al preparar la página en el servidor, la ruta trae el prefijo interno; aquí se quita. */
 export function publicPath(pathname: string): string {
   return pathname.replace(/^\/hub(?=\/|$)/, "") || "/";

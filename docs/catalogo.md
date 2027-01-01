@@ -161,6 +161,7 @@
 | Reportes con IA | Piden a Claude un reporte según *storytelling with data*, con la llave de cada persona | `lib/data/reports.ts` · `lib/integrations/claude.ts` |
 | Llaves | Guardado cifrado; `readKey` es la única forma de leer una completa, solo en el servidor | `lib/data/keys.ts` · `components/hub/settings/keys.tsx` |
 | Monitoreo | Estado público de las plataformas, caídas documentadas, registro y avisos | `lib/data/monitoring.ts` · `lib/integrations/status.ts` · `lib/data/alerts.ts` |
+| `Security` · `getSecurity` · `readSecurity` · `confirmSecurity` | Semáforos de seguridad en Monitoreo: candados, base cerrada, WordPress anterior, accesos, llaves, certificado y correo. Lo que no se puede ver desde aquí lo confirma una persona cada 90 días y queda en el registro | `components/hub/monitoring/security.tsx` · `lib/data/security.ts` · `lib/integrations/security.ts` · `lib/hub/security-checks.ts` |
 | `TechKpis` · `techKpis` · `getTechKpis` | Indicadores técnicos en semáforo, mes contra mes y con filtros. Sin datos dice "Sin medir" | `components/hub/monitoring/tech-kpis.tsx` · `lib/hub/tech-kpis.ts` · `lib/data/quality.ts` |
 | `auditPage` · `readAudit` | Califica la web con Google PageSpeed (UX, UI, SEO) | `lib/integrations/pagespeed.ts` |
 | `onRequestError` | Todo error del servidor queda en Monitoreo → Caídas | `instrumentation.ts` |

@@ -1,4 +1,5 @@
 import type { AuditProblem } from "@/lib/integrations/pagespeed";
+import type { AutoCheck, ManualCheck, SecurityArea } from "@/lib/hub/security-checks";
 import type { KpiArea, KpiId, KpiState } from "@/lib/hub/tech-kpis";
 import type { AlertKind, ChartType, HubLang, Outage, ServiceId, ServiceStatus } from "@/lib/data/types";
 
@@ -37,6 +38,31 @@ const es = {
     overall: "{n} de las visitas termina en reserva", worst: "Donde menos gente sigue:", worstText: "Solo {n} pasa a esta etapa.", passed: "Siguió", lost: "Se fue", volume: "Cantidad", points: "puntos",
     note: "El porcentaje junto a cada cifra es del total de visitas; \"siguió\" y \"se fue\" se miden desde la etapa anterior. Los cambios son contra los {n} días anteriores.",
   },
+  security: {
+    intro: "Qué tan protegidos están la web y el Hub. Se revisa cada vez que abres esta pestaña.", check: "Revisión", todo: "Qué hacer", states: { good: "Bien", warn: "Atención", bad: "Urgente", none: "Sin revisar" } as Names<KpiState>,
+    areas: { site: "Web, Hub y base", access: "Accesos", keys: "Llaves, dominio y correo" } as Names<SecurityArea>,
+    auto: {
+      web: { name: "Candados de la web", help: "Evitan que corra código de otros sitios o que copien la web dentro de otra página.", fix: "Pide a tu Claude que revise los candados de la web." },
+      hub: { name: "Candados del Hub", help: "Más estrictos: solo corre el código con el sello de cada visita.", fix: "Pide a tu Claude que revise los candados del Hub." },
+      base: { name: "Base cerrada para desconocidos", help: "Intenta leer las personas del Hub sin entrar. No debe poder.", fix: "Alguien sin cuenta puede leer datos. Pide a tu Claude que cierre los permisos hoy mismo." },
+      old: { name: "WordPress anterior", help: "Busca en el dominio la pantalla para entrar a WordPress. No debe existir.", fix: "Sigue abierta. Cambia sus contraseñas y actualízalo; al estrenar la web nueva, apágalo." },
+      admins: { name: "Personas con todo el control", help: "Entre menos Super admin, menos riesgo. Hasta 3 está bien.", n: "{n} Super admin", fix: "Baja de nivel a quien no lo necesite, en Settings, Usuarios." },
+      unused: { name: "Cuentas sin usar", help: "Personas activas que nunca han entrado.", n: "{n} cuentas", fix: "Desactiva las que no se van a usar, en Settings, Usuarios." },
+      denied: { name: "Intentos sin permiso", help: "Veces que alguien del equipo quiso abrir algo que no le toca, en 7 días.", n: "{n} intentos", fix: "Mira en Registro quién fue. Puede ser un permiso que falta o una cuenta en otras manos." },
+      age: { name: "Antigüedad de las llaves", help: "La llave más vieja guardada en el Hub. Conviene cambiarlas cada 6 meses.", n: "{n} días", fix: "Crea una llave nueva en esa plataforma y cámbiala en Settings, Llaves." },
+      certificate: { name: "Conexión cifrada del dominio", help: "El certificado que pone el candado junto a la dirección. Se renueva solo.", n: "Vence en {n} días", fix: "No se ha renovado. Revísalo donde está alojada la web." },
+      mail: { name: "Correos falsos a tu nombre", help: "Regla del dominio que dice qué hacer con quien se hace pasar por ustedes (DMARC).", fix: "La regla solo observa o no existe. Cámbiala para mandar esos correos a spam, después de revisar que los suyos lleguen bien." },
+    } as Record<AutoCheck, { name: string; help: string; fix: string; n?: string }>,
+    manual: "Lo que confirma una persona", manualNote: "El Hub no puede ver estas cuentas. Revísalas y confírmalo aquí; cada 90 días lo vuelve a pedir.", pending: "Por revisar", confirm: "Ya lo revisé", confirmed: "Anotado.", failed: "No se guardó. Inténtalo de nuevo.",
+    byHand: {
+      two_steps: { name: "Verificación en dos pasos", help: "Encendida en Google, GitHub, Supabase, Vercel, Cloudbeds, Resend y donde se compró el dominio." },
+      domain: { name: "Cuenta del dominio", help: "Contraseña única, solo entra quien debe y el dominio está bloqueado contra traslados." },
+      backups: { name: "Respaldos de la base", help: "En Supabase hay un respaldo reciente y saben cómo recuperarlo." },
+      team: { name: "Personas que ya no están", help: "Nadie que dejó el equipo conserva acceso al Hub, a Google ni a las demás plataformas." },
+      search: { name: "Avisos de Google", help: "Search Console no marca problemas de seguridad ni páginas que no son suyas." },
+      code: { name: "Avisos del código", help: "GitHub vigila las llaves filtradas y las librerías con fallas, y no hay avisos sin atender." },
+    } as Record<ManualCheck, { name: string; help: string }>,
+  },
   tech: {
     intro: "Qué tan estable, rápida y clara está la web, mes contra mes.", all: "Todas las áreas", allStates: "Todos los semáforos", area: "Área", state: "Semáforo", device: "Equipo", month: "Mes", mobile: "Celular", desktop: "Computadora", filter: "Filtrar", clear: "Quitar filtros", nothing: "Ningún indicador coincide con esos filtros.",
     measure: "Medir la web", measuring: "Midiendo… tarda cerca de un minuto", measured: "Listo, la web quedó medida.", last: "Última medición", neverMeasured: "La web todavía no se mide.", target: "Meta", previous: "Mes anterior", history: "Últimos 6 meses",
@@ -48,7 +74,7 @@ const es = {
     errors: { no_key: "Falta la llave de Google PageSpeed. Se pone en Settings, Llaves.", local: "Solo se puede medir la web que ya está en internet.", bad_key: "Google no aceptó la llave. Revisa que tenga activada PageSpeed Insights API.", busy: "Google recibió demasiadas consultas. Intenta más tarde.", failed: "No se pudo medir. Inténtalo de nuevo." } as Names<AuditProblem>,
   },
   monitor: {
-    tabs: { status: "Estado", kpis: "Indicadores", outages: "Caídas", log: "Registro", alerts: "Avisos" },
+    tabs: { status: "Estado", kpis: "Indicadores", security: "Seguridad", outages: "Caídas", log: "Registro", alerts: "Avisos" },
     services: { vercel: "Vercel (servidores de la web y el Hub)", github: "GitHub (código)", supabase: "Supabase (base de datos)", claude: "Claude (reportes)", cloudbeds: "Cloudbeds (reservas)" } as Names<ServiceId>,
     states: { ok: "Funciona", issue: "Con fallas", down: "Caído", unknown: "Sin respuesta" } as Names<ServiceStatus["state"]>, impact: { none: "Sin impacto", minor: "Menor", major: "Mayor", critical: "Crítico" } as Names<Outage["impact"]>,
     platforms: "Plataformas", platformsNote: "Se leen los avisos públicos de cada empresa.", checkAll: "Revisar ahora", checking: "Revisando…", never: "Aún no se revisa", whileOpen: "Hoy se revisa al abrir esta página. La vigilancia de día y noche se enciende al publicar, en la fase 8.",
@@ -94,6 +120,31 @@ const en: SystemStrings = {
     overall: "{n} of visits end in a booking", worst: "Where fewest people continue:", worstText: "Only {n} reach this stage.", passed: "Continued", lost: "Left", volume: "Volume", points: "points",
     note: "The percentage next to each number is of all visits; \"continued\" and \"left\" are counted from the previous stage. Changes are against the previous {n} days.",
   },
+  security: {
+    intro: "How well protected the website and the Hub are. Checked every time you open this tab.", check: "Check", todo: "What to do", states: { good: "Good", warn: "Attention", bad: "Urgent", none: "Not checked" } as Names<KpiState>,
+    areas: { site: "Website, Hub and database", access: "Access", keys: "Keys, domain and email" } as Names<SecurityArea>,
+    auto: {
+      web: { name: "Website locks", help: "They stop code from other sites and keep the website from being copied inside another page.", fix: "Ask your Claude to check the website locks." },
+      hub: { name: "Hub locks", help: "Stricter: only code stamped for each visit runs.", fix: "Ask your Claude to check the Hub locks." },
+      base: { name: "Database closed to strangers", help: "Tries to read the Hub's people without signing in. It must not be able to.", fix: "Someone without an account can read data. Ask your Claude to close permissions today." },
+      old: { name: "Previous WordPress", help: "Looks for the WordPress sign-in screen on the domain. It should not exist.", fix: "Still open. Change its passwords and update it; once the new website launches, shut it down." },
+      admins: { name: "People with full control", help: "The fewer Super admins, the lower the risk. Up to 3 is fine.", n: "{n} Super admin", fix: "Lower the level of anyone who doesn't need it, in Settings, Users." },
+      unused: { name: "Unused accounts", help: "Active people who have never signed in.", n: "{n} accounts", fix: "Deactivate the ones nobody will use, in Settings, Users." },
+      denied: { name: "Attempts without permission", help: "Times someone on the team tried to open something off limits, in 7 days.", n: "{n} attempts", fix: "See who it was in Log. It may be a missing permission or an account in other hands." },
+      age: { name: "Age of the keys", help: "The oldest key saved in the Hub. Best changed every 6 months.", n: "{n} days", fix: "Create a new key on that platform and change it in Settings, Keys." },
+      certificate: { name: "Encrypted connection of the domain", help: "The certificate behind the padlock next to the address. It renews by itself.", n: "Expires in {n} days", fix: "It hasn't renewed. Check it where the website is hosted." },
+      mail: { name: "Fake emails in your name", help: "Domain rule for handling anyone pretending to be you (DMARC).", fix: "The rule only watches or doesn't exist. Change it to send those emails to spam, after checking that yours arrive well." },
+    } as Record<AutoCheck, { name: string; help: string; fix: string; n?: string }>,
+    manual: "What a person confirms", manualNote: "The Hub can't see these accounts. Check them and confirm here; it asks again every 90 days.", pending: "To review", confirm: "I checked it", confirmed: "Noted.", failed: "It wasn't saved. Try again.",
+    byHand: {
+      two_steps: { name: "Two-step verification", help: "On in Google, GitHub, Supabase, Vercel, Cloudbeds, Resend and where the domain was bought." },
+      domain: { name: "Domain account", help: "Unique password, only the right people get in, and the domain is locked against transfers." },
+      backups: { name: "Database backups", help: "Supabase has a recent backup and you know how to restore it." },
+      team: { name: "People who left", help: "Nobody who left the team still has access to the Hub, Google or the other platforms." },
+      search: { name: "Google notices", help: "Search Console shows no security issues and no pages that aren't yours." },
+      code: { name: "Code notices", help: "GitHub watches for leaked keys and faulty libraries, and no notice is left unattended." },
+    } as Record<ManualCheck, { name: string; help: string }>,
+  },
   tech: {
     intro: "How stable, fast and clear the website is, month over month.", all: "All areas", allStates: "All lights", area: "Area", state: "Light", device: "Device", month: "Month", mobile: "Phone", desktop: "Computer", filter: "Filter", clear: "Clear filters", nothing: "No indicator matches those filters.",
     measure: "Measure the website", measuring: "Measuring… it takes about a minute", measured: "Done, the website was measured.", last: "Last measured", neverMeasured: "The website hasn't been measured yet.", target: "Target", previous: "Previous month", history: "Last 6 months",
@@ -105,7 +156,7 @@ const en: SystemStrings = {
     errors: { no_key: "The Google PageSpeed key is missing. Add it in Settings, Keys.", local: "Only the website that's already online can be measured.", bad_key: "Google didn't accept the key. Check that PageSpeed Insights API is enabled for it.", busy: "Google got too many requests. Try later.", failed: "We couldn't measure it. Try again." },
   },
   monitor: {
-    tabs: { status: "Status", kpis: "Indicators", outages: "Outages", log: "Log", alerts: "Alerts" },
+    tabs: { status: "Status", kpis: "Indicators", security: "Security", outages: "Outages", log: "Log", alerts: "Alerts" },
     services: { vercel: "Vercel (website and Hub servers)", github: "GitHub (code)", supabase: "Supabase (database)", claude: "Claude (reports)", cloudbeds: "Cloudbeds (bookings)" },
     states: { ok: "Working", issue: "Having issues", down: "Down", unknown: "No answer" }, impact: { none: "No impact", minor: "Minor", major: "Major", critical: "Critical" },
     platforms: "Platforms", platformsNote: "Read from each company's public status notices.", checkAll: "Check now", checking: "Checking…", never: "Not checked yet", whileOpen: "Today it's checked when you open this page. Round-the-clock monitoring starts when we publish, in phase 8.",

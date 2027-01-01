@@ -132,8 +132,8 @@ export async function saveAlerts(input: unknown): Promise<void> {
 }
 export type AuditView = Awaited<ReturnType<typeof getMonitoring>>["audit"][number];
 /** Lo que se dice de cada renglón del registro, con nombres de secciones y niveles traducidos. */
-export function describeAudit(a: { action: AuditEntry["action"]; target: string }, t: { settings: { audit: Record<AuditEntry["action"], string> }; levels: Record<string, string>; sections: Record<string, string>; pages: Record<string, string> }): string {
-  const target = a.action.startsWith("level_") ? t.levels[a.target] : a.action.startsWith("section_") || a.action === "denied" ? t.sections[a.target] : a.action === "report_created" ? t.pages[a.target] : undefined;
+export function describeAudit(a: { action: AuditEntry["action"]; target: string }, t: { security: { byHand: Record<string, { name: string }> }; settings: { audit: Record<AuditEntry["action"], string> }; levels: Record<string, string>; sections: Record<string, string>; pages: Record<string, string> }): string {
+  const target = a.action.startsWith("level_") ? t.levels[a.target] : a.action.startsWith("section_") || a.action === "denied" ? t.sections[a.target] : a.action === "report_created" ? t.pages[a.target]  : a.action === "security_confirmed" ? t.security.byHand[a.target]?.name : undefined;
   return `${t.settings.audit[a.action]} ${target ?? a.target}`.trim();
 }
 export type { HubLang };

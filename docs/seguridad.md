@@ -14,6 +14,8 @@ Qué protege la web y el Hub, y qué no hay que romper. Aquí no se escriben pen
 - **Archivos subidos**: se revisan por su contenido, no por su nombre.
 - **Tarjetas**: nunca pasan por aquí; las recibe solo Cloudbeds.
 
+El estado se ve en el Hub: Settings, Monitoreo, Seguridad.
+
 ## Reglas para quien trabaja aquí
 
 1. Verificación en dos pasos en todas las cuentas del proyecto y en la del dominio.
