@@ -187,6 +187,14 @@ export function Checkout({ code, url, lang, back, rules, names, t: all }: { /** 
     }, 500);
     return () => clearInterval(timer);
   }, [passed, chosen, names]);
+  // La tarjeta va en un marco de Cloudbeds y su letra chica no se puede cambiar: se le pide al iPhone que no acerque solo.
+  // Únicamente ahí (-webkit-touch-callout es suyo): en él los dedos siguen acercando; en Android esto lo impediría.
+  useEffect(() => {
+    const view = document.querySelector<HTMLMetaElement>('meta[name="viewport"]'), was = view?.content;
+    if (!view || !was || !CSS.supports("-webkit-touch-callout", "none")) return;
+    view.content = `${was}, maximum-scale=1`;
+    return () => { view.content = was; };
+  }, []);
   return (
     <>
       {/* Mientras se lleva al motor, sus ventanas no se ven. */}
