@@ -98,7 +98,8 @@
 | `BookingBar` · `RoomBooking` · `Guests` · `StayFields` | Barra de reserva, fechas y personas | `components/web/booking-bar.tsx` |
 | `postsOf` · `findPost` · `readRich` · `formatRich` · `PostPageView` · `PostTile` | Blog: cada entrada tiene su página en `/blog/<nombre>`. Las ocultas son borrador y las de fecha futura esperan su día | `lib/web/posts.ts` · `components/web/blog.tsx` |
 | `RateRows` · `CompareRates` | Ofertas de Cloudbeds por habitación y comparación de tarifas. Sin enlaces hacia afuera | `components/web/rates.tsx` |
-| `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas, habitación y resumen. Cloudbeds se abre solo para datos y tarjeta. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
+| `Checkout` | Último paso de la reserva: motor de Cloudbeds dentro de `/checkout`, con enlace de respaldo | `components/web/checkout.tsx` |
+| `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas, habitación y resumen. Datos y tarjeta: en `/checkout`, con el motor de Cloudbeds. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
 | `staySearch` · `joinOffers` · `matchRoom` | Limpia lo que se busca y une los cuartos de Cloudbeds con las fichas de la web | `lib/web/stay.ts` |
 | `Consent` · `track` · `TRACKING` | Permiso de cookies y medición: Google, Meta y TikTok. También avisa desde el servidor (`/{idioma}/track`) con el mismo número de evento, para no contar doble | `components/web/consent.tsx` · `lib/web/track.ts` · `lib/web/tracking.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |

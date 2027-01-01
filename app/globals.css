@@ -119,3 +119,12 @@
 .edit-canvas [data-block]:empty { padding: 2rem; background: var(--color-agua); text-align: center; }
 .edit-canvas [data-block]:empty::before { content: attr(data-name); }
 .edit-canvas .fx-hero { min-height: 36rem; }
+
+/* Motor de reservas de Cloudbeds dentro de /checkout: solo sus colores y sus letras, que él mismo declara. */
+.cb-bookingengine-root, .cb-portal {
+  --booking-engine-colors-primary-50: var(--color-noche) !important; --booking-engine-colors-primary-100: var(--color-noche) !important; --booking-engine-colors-primary-200: var(--color-noche) !important; --booking-engine-colors-primary-300: var(--color-noche) !important; --booking-engine-colors-primary-400: var(--color-noche) !important; --booking-engine-colors-primary-500: var(--color-noche) !important; --booking-engine-colors-primary-600: var(--color-noche) !important; --booking-engine-colors-primary-700: var(--color-noche) !important; --booking-engine-colors-primary-800: var(--color-noche) !important; --booking-engine-colors-primary-900: var(--color-noche) !important;
+  --booking-engine-colors-headerBackground-50: var(--color-noche) !important; --booking-engine-colors-headerBackground-100: var(--color-noche) !important; --booking-engine-colors-headerBackground-200: var(--color-noche) !important; --booking-engine-colors-headerBackground-300: var(--color-noche) !important; --booking-engine-colors-headerBackground-400: var(--color-noche) !important; --booking-engine-colors-headerBackground-500: var(--color-noche) !important; --booking-engine-colors-headerBackground-600: var(--color-noche) !important; --booking-engine-colors-headerBackground-700: var(--color-noche) !important; --booking-engine-colors-headerBackground-800: var(--color-noche) !important; --booking-engine-colors-headerBackground-900: var(--color-noche) !important;
+  --booking-engine-colors-mainPageBackground-50: var(--color-agua) !important; --booking-engine-colors-mainPageBackground-100: var(--color-agua) !important; --booking-engine-colors-mainPageBackground-200: var(--color-agua) !important; --booking-engine-colors-mainPageBackground-300: var(--color-agua) !important; --booking-engine-colors-mainPageBackground-400: var(--color-agua) !important; --booking-engine-colors-mainPageBackground-500: var(--color-agua) !important;
+  --booking-engine-fonts-body: var(--font-sans) !important; --booking-engine-fonts-heading: var(--font-heading) !important;
+}
+.cb-bookingengine-root .cb-header { background: var(--color-noche) !important; }

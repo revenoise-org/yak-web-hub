@@ -8,17 +8,17 @@ import { webButton } from "./button";
 
 const KEY = "yak_consent", EVENT = "yak-consent";
 
-function read() {
+export function readConsent() {
   try { return localStorage.getItem(KEY) ?? "ask"; } catch { return "no"; }
 }
 function save(value: "yes" | "no" | null) {
-  const before = read();
+  const before = readConsent();
   try { if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY); } catch { /* navegador sin almacenamiento */ }
   // Al retirar el permiso se recarga, para que lo ya encendido se apague.
   if (before === "yes" && value !== "yes") location.reload();
   window.dispatchEvent(new Event(EVENT));
 }
-const subscribe = (cb: () => void) => { window.addEventListener(EVENT, cb); return () => window.removeEventListener(EVENT, cb); };
+export const onConsent = (cb: () => void) => { window.addEventListener(EVENT, cb); return () => window.removeEventListener(EVENT, cb); };
 
 /** Los códigos de cada plataforma. Los identificadores llegan ya revisados del servidor (lib/web/tracking.ts). */
 function Tags({ ids }: { ids: TrackingIds }) {
@@ -37,7 +37,7 @@ function Tags({ ids }: { ids: TrackingIds }) {
 
 /** Nada de medición se carga hasta que la persona acepta. */
 export function Consent({ t, ids }: { t: WebStrings["consent"]; ids: TrackingIds }) {
-  const choice = useSyncExternalStore(subscribe, read, () => "server");
+  const choice = useSyncExternalStore(onConsent, readConsent, () => "server");
   return (
     <>
       {choice === "yes" && <Tags ids={ids} />}

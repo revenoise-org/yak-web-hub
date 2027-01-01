@@ -13,7 +13,7 @@ import { pickText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
 import { CardCarousel } from "@/components/ui/card-carousel";
 import { isRoomFeature, serviceIcon } from "@/lib/web/house";
-import { houseToday } from "@/lib/web/booking";
+import { houseToday, propertyCode } from "@/lib/web/booking";
 import { postsOf } from "@/lib/web/posts";
 import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { homeOf, pointsOf } from "@/lib/web/map";
@@ -477,7 +477,7 @@ function Engine({ block, ctx }: Props) {
       <div className={wrap}>
         {/* En el editor solo se cambian los textos del último paso. */}
         {ctx.edit ? <div className="max-w-md rounded-[22px] bg-agua p-6"><h3 className="text-2xl" {...mark(ctx, block, "cardTitle")}>{card.title}</h3><p className="mt-2" {...mark(ctx, block, "cardText")}>{card.text}</p><span className={webButton("primary", "mt-5 w-full")} {...mark(ctx, block, "button")}>{card.button}</span></div>
-          : <BookingFlow url={cloudbedsUrl(content, lang)} rules={`${ctx.root}/rules`} lang={lang} t={t} rooms={rooms} card={card} />}
+          : <BookingFlow url={cloudbedsUrl(content, lang)} checkout={!ctx.preview && propertyCode(cloudbedsUrl(content, lang)) ? `${ctx.root}/checkout` : undefined} rules={`${ctx.root}/rules`} lang={lang} t={t} rooms={rooms} card={card} />}
       </div>
     </section>
   );

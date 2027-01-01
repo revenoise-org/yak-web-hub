@@ -61,7 +61,7 @@ export async function terms(): Promise<string> {
 }
 
 /** `total`: la estancia completa de una habitación o de una cama, sin impuestos. Sin el detalle por noche no se adivina. */
-export interface CloudRate { /** Vacío: el precio normal, sin oferta. */ name: string; regular: boolean; total: number; left: number }
+export interface CloudRate { /** Vacío: el precio normal, sin oferta. */ name: string; /** Nombre interno de la tarifa: con él se abre ya elegida en el último paso. */ plan: string; regular: boolean; total: number; left: number }
 export interface CloudOffer { id: string; code: string; total?: number; currency: string; left: number; /** De la más baja a la más alta. */ rates: CloudRate[] }
 export async function offers({ checkIn, checkOut, adults, children, nights }: { checkIn: string; checkOut: string; adults: number; children: number; nights: number }): Promise<CloudOffer[]> {
   // Un minuto de memoria: varias visitas con las mismas fechas cuentan como una consulta.
@@ -75,7 +75,7 @@ export async function offers({ checkIn, checkOut, adults, children, nights }: { 
       const regular = r.rateBasis ? text(r.rateBasis) === "base_rate" : !text(r.ratePlanNamePublic), left = Number(r.roomsAvailable) || 0, name = regular ? "" : plainText(r.ratePlanNamePublic);
       const now = best.get(id), rates = now?.rates ?? [], same = rates.find((x) => x.name === name);
       // Una oferta sin nombre no se puede enseñar ni buscar después en Cloudbeds.
-      if (total !== undefined && currency && (regular || name) && (!same || total < same.total)) { if (same) rates.splice(rates.indexOf(same), 1); rates.push({ name, regular, total, left }); rates.sort((a, b) => a.total - b.total); }
+      if (total !== undefined && currency && (regular || name) && (!same || total < same.total)) { if (same) rates.splice(rates.indexOf(same), 1); rates.push({ name, plan: text(r.ratePlanNamePrivate), regular, total, left }); rates.sort((a, b) => a.total - b.total); }
       const offer = { id, code: text(r.roomTypeNameShort), currency, left, rates, ...(total !== undefined && currency && { total }) };
       // La misma habitación sale una vez por tarifa: se queda la más baja.
       if (id && (!now || (offer.total ?? Infinity) < (now.total ?? Infinity))) best.set(id, offer);

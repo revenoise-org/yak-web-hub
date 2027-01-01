@@ -6,7 +6,7 @@ import type { Amenity, RoomFeature } from "./house";
 export const MAX_NIGHTS = 60, MAX_ADULTS = 12, MAX_CHILDREN = 6;
 export interface StaySearch extends BookingRange { adults: number; children: number }
 /** `perBed`: el total ya multiplica el precio de una cama por las personas. */
-export interface RoomRate { /** Vacío: precio normal. */ name: string; regular: boolean; total: number }
+export interface RoomRate { /** Vacío: precio normal. */ name: string; /** Nombre interno en Cloudbeds, para abrirla ya elegida. */ plan?: string; regular: boolean; total: number }
 export interface RoomOffer { /** Tarifas con lugar para todos, de la más baja a la más alta. */ rates: RoomRate[]; item: string; name?: string; code: string; left: number; fits: boolean; total?: number; each?: number; currency: string; beds: number; shared: boolean }
 export type OffersResult = { status: "ok"; rooms: RoomOffer[]; /** Términos de Cloudbeds, tal como están allá. */ terms?: string } | { status: "off" | "failed" | "busy" };
 
@@ -35,7 +35,7 @@ export function joinOffers({ adults, children }: StaySearch, types: CloudRoom[],
     const rates = offer?.rates.filter((r) => r.left >= beds) ?? [], left = rates[0]?.left ?? offer?.left ?? 0, each = rates[0]?.total ?? offer?.total;
     return [{
       item: item?.id ?? `cb-${room.id}`, ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
-      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(each !== undefined && { each, total: each * beds }), rates: rates.map(({ name, regular, total }) => ({ name, regular, total: total * beds })),
+      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(each !== undefined && { each, total: each * beds }), rates: rates.map(({ name, plan, regular, total }) => ({ name, ...(plan && { plan }), regular, total: total * beds })),
     }];
   });
 }
