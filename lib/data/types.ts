@@ -67,7 +67,7 @@ export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle"
 export type BlockType =
   | "hero" | "page_title" | "direct" | "agenda_preview" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "agenda" | "amenities";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "site_map" | "agenda" | "amenities";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que falta confirmar. */
@@ -98,6 +98,8 @@ export interface WebPage {
   seoImage?: Id;
   /** Solo en "site": ícono de la pestaña del navegador. */
   icon?: Id;
+  /** Solo en "site": código de Search Console y permiso de salir en buscadores. */
+  google?: string; listed?: boolean;
 }
 export interface WebVersion { id: Id; page: WebPage; publishedAt: string; publishedBy?: Id }
 /** Una página con lo que ve el público, su borrador y las versiones anteriores. `rev` evita que dos personas se pisen. */

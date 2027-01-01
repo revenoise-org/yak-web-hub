@@ -7,11 +7,13 @@ import { fieldClass } from "@/components/ui/field";
 import type { SeoPage } from "@/lib/data/editor";
 import type { HubLang, Localized, MediaFile, WebLang } from "@/lib/data/types";
 import type { HubStrings } from "@/lib/i18n/hub";
+import { googleCode } from "@/lib/web/business";
+import { SITE_URL } from "@/lib/web/config";
 import { pagePath, type PageSlug } from "@/lib/web/content";
 import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import { pickText } from "@/lib/web/localized";
 import { seoTexts } from "@/lib/web/seo";
-import { TextField, type EditorContext } from "./block-fields";
+import { PlainField, TextField, type EditorContext } from "./block-fields";
 import { MediaPicker } from "./media-picker";
 import { TranslateButton } from "./translate-button";
 import { useLeaveGuard } from "./use-leave";
@@ -30,13 +32,14 @@ function GooglePreview({ title, description, url, label }: { title: string; desc
 }
 
 /** Buscadores: título, descripción e imagen de todas las páginas y habitaciones, en una sola pantalla. */
-export function SeoForm({ initial, initialMedia, hubLang, t: all, webUrl, canTranslate }: { /** Solo Super admin. */ canTranslate: boolean; initial: SeoPage[]; initialMedia: MediaFile[]; hubLang: HubLang; t: HubStrings; webUrl: string }) {
+export function SeoForm({ initial, initialMedia, hubLang, t: all, webUrl, canTranslate, brand, launched }: { /** Solo Super admin. */ canTranslate: boolean; /** Nombre del negocio, al final de los títulos. */ brand?: string; /** La web ya abre en su dominio. */ launched: boolean; initial: SeoPage[]; initialMedia: MediaFile[]; hubLang: HubLang; t: HubStrings; webUrl: string }) {
   const t = all.seo, e = all.editor;
   const [saved, setSaved] = useState(initial);
   const [pages, setPages] = useState(initial);
   const [media, setMedia] = useState(initialMedia);
   const [lang, setLang] = useState<WebLang>(hubLang);
   const [note, setNote] = useState<{ text: string; bad?: boolean; reload?: boolean }>();
+  const [invalid, setInvalid] = useState(false);
   const [busy, start] = useTransition();
   const before = (slug: string) => saved.find((p) => p.slug === slug)!;
   const changed = pages.filter((p) => JSON.stringify(p) !== JSON.stringify(before(p.slug)));
@@ -49,16 +52,19 @@ export function SeoForm({ initial, initialMedia, hubLang, t: all, webUrl, canTra
     try {
       // Una por una: si otra persona cambió alguna página, las demás sí se guardan.
       const clashes: string[] = [];
+      let badCode = false;
       for (const page of changed) {
         const result = await saveSeoAction(page.slug, page.rev, page);
-        if (result.ok) { setSaved((list) => put(list, result.page)); setPages((list) => put(list, result.page)); } else clashes.push(nameOf(page.slug));
+        if (result.ok) { setSaved((list) => put(list, result.page)); setPages((list) => put(list, result.page)); } else if (result.error === "invalid" && result.fields.includes("google")) badCode = true; else clashes.push(nameOf(page.slug));
       }
+      setInvalid(badCode);
+      if (badCode && !clashes.length) return setNote({ bad: true, text: t.badCode });
       setNote(clashes.length ? { bad: true, reload: true, text: `${t.clash} ${clashes.join(", ")}. ${e.conflict}` } : { text: all.house.saved });
     } catch { setNote({ bad: true, text: e.failed }); }
   });
 
   const nameOf = (slug: string) => e.pages[slug as PageSlug];
-  const ctx: EditorContext = { lang, hubLang, t: e, media, editPage: "", addMedia: (m) => setMedia((list) => [m, ...list]), errors: [] };
+  const ctx: EditorContext = { lang, hubLang, t: e, media, editPage: "", addMedia: (m) => setMedia((list) => [m, ...list]), errors: [], brand };
   const photo = (page: SeoPage, key: "seoImage" | "icon", label: string, hint: string) => <div><MediaPicker kind="image" label={label} hint={false} value={page[key]} media={media} onAdd={ctx.addMedia} t={e} onChange={(id) => edit({ ...page, [key]: id })} />
     <p className="mt-1 text-sm text-muted-foreground">{hint}</p></div>;
   const site = pages.find((p) => p.slug === "site");
@@ -81,16 +87,22 @@ export function SeoForm({ initial, initialMedia, hubLang, t: all, webUrl, canTra
         {photo(site, "seoImage", t.shareAll, t.shareAllHint)}
         {photo(site, "icon", t.icon, t.iconHint)}
       </section>}
+      {site && <section className="mb-8 flex flex-col gap-4 rounded-lg border p-4">
+        <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" checked={!!site.listed} onChange={(ev) => edit({ ...site, listed: ev.target.checked || undefined })} className="mt-0.5 size-5 shrink-0 accent-primary" />
+          <span><span className="font-medium">{t.listed}</span><span className="block text-muted-foreground">{t.listedHint}</span></span></label>
+        {!launched && <p className="rounded-lg bg-arena p-3 text-sm text-noche">{t.notLaunched} {new URL(SITE_URL).hostname}.</p>}
+        <div><PlainField field="google" t={e} type="text" label={t.google} value={site.google ?? ""} invalid={invalid} onChange={(v) => edit({ ...site, google: googleCode(v) || undefined })} /><p className="mt-1 text-sm text-muted-foreground">{t.googleHint}</p></div>
+      </section>}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><h3 className="text-lg">{t.pages}</h3>
         <div className="flex flex-wrap items-center gap-3">{canTranslate && <TranslateButton value={pages} fields={SEO_FIELDS} t={all} onChange={(update) => { setPages(update); setNote(undefined); }} />}
         <label><span className="sr-only">{e.language}</span><select value={lang} onChange={(ev) => setLang(ev.target.value as WebLang)} className={fieldClass}>{WEB_LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label></div></div>
       <ul className="divide-y rounded-lg border">
         {pages.filter((p) => p.slug !== "site").flatMap((page) => [
-          entry(page.slug, nameOf(page.slug), pagePath(page.slug), seoTexts(page, lang), <>
+          entry(page.slug, nameOf(page.slug), pagePath(page.slug), seoTexts(page, lang, undefined, brand), <>
             {fields(own(page), own(before(page.slug)), (k, v) => edit({ ...page, [k]: v }))}
             {photo(page, "seoImage", t.share, t.shareHint)}
           </>),
-          ...(page.rooms ?? []).map((room) => entry(`room-${room.id}`, `${nameOf("rooms")}: ${pickText(room.texts.name, hubLang) || e.untitled}`, `/${room.path}`, seoTexts(page, lang, room), <>
+          ...(page.rooms ?? []).map((room) => entry(`room-${room.id}`, `${nameOf("rooms")}: ${pickText(room.texts.name, hubLang) || e.untitled}`, `/${room.path}`, seoTexts(page, lang, room, brand), <>
             <p className="text-sm text-muted-foreground">{e.roomSeo}</p>
             {fields(room.texts, before(page.slug).rooms?.find((r) => r.id === room.id)?.texts ?? {}, (k, v) => edit({ ...page, rooms: page.rooms!.map((r) => (r.id === room.id ? { ...r, texts: { ...r.texts, [k]: v } } : r)) }))}
             <p className="text-sm text-muted-foreground">{t.roomPhoto}</p>

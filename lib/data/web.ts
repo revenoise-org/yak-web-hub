@@ -47,6 +47,10 @@ export interface SiteContent {
   services: WebItem[];
   /** Frases cambiadas en el Hub, y descripción de las fotos. Se aplican con `webTexts` y `withAlts`. */
   words?: WebBlock; photos?: WebBlock;
+  /** Mapa: dónde está la casa y los puntos. */
+  map?: WebBlock;
+  /** Los buscadores pueden guardar la web. */
+  listed: boolean;
   /** Si el formulario de mesa puede guardar solicitudes. */
   tables: boolean;
   /** Identificadores de medición. Son públicos: los tokens nunca salen del servidor. */
@@ -84,6 +88,8 @@ export async function composeContent(slug: string, pick: (record: WebRecord) => 
     services: general?.blocks.find((b) => b.type === "site_services")?.items ?? [],
     words: general?.blocks.find((b) => b.type === "site_words"),
     photos: general?.blocks.find((b) => b.type === "site_photos"),
+    map: general?.blocks.find((b) => b.type === "site_map"),
+    listed: !!general?.listed,
     tables: tablesOpen(),
     tracking,
     ...agenda,
@@ -97,6 +103,12 @@ export async function getSiteIcon(): Promise<MediaFile | undefined> {
   const [records, media] = await Promise.all([readRecords(), listMedia()]);
   const id = records.find((r) => r.slug === "site")?.published.icon;
   return id ? media.find((m) => m.id === id) : undefined;
+}
+
+/** Código de Search Console y si la web puede salir en buscadores. */
+export async function getSiteSearch(): Promise<{ google?: string; listed: boolean }> {
+  const site = (await readRecords()).find((r) => r.slug === "site")?.published;
+  return { google: site?.google, listed: !!site?.listed };
 }
 
 /** En internet no se guardan datos de visitantes hasta abrirlo: faltan respaldos y cerrar las pruebas de acceso. */
@@ -118,4 +130,4 @@ export async function createTableReservation(data: TableData): Promise<void> {
 }
 
 /** Vuelve a preparar las páginas públicas después de un cambio. */
-export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); revalidatePath("/web/icon.png"); };
+export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); revalidatePath("/web/icon.png"); revalidatePath("/web/robots.txt"); };

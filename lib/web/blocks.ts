@@ -13,7 +13,7 @@ export interface BlockDef {
   schedule?: boolean;
   /** Submarca que lleva la sección. "": puede llevar una, pero de entrada no. */
   badge?: Area | "";
-  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean; /** Con dibujo. */ icon?: boolean; /** Una ficha por foto de la biblioteca. */ photos?: boolean };
+  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean; /** Con dibujo. */ icon?: boolean; /** Una ficha por foto de la biblioteca. */ photos?: boolean; /** Puntos del mapa. */ map?: boolean };
 }
 
 export const WORD_GROUPS = {
@@ -48,13 +48,14 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   contact: { texts: ["title", "text"] },
   engine: { texts: ["cardTitle", "cardText", "button"] },
   legal: { texts: [], item: { texts: ["title", "text"] } },
-  site: { texts: [], links: ["whatsapp", ...SOCIALS.map((s) => s.id), "map", "booking"], facts: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "phone", "email"] },
+  site: { texts: [], links: ["whatsapp", ...SOCIALS.map((s) => s.id), "map", "booking"], facts: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "phone", "email", "businessName", "businessType", "priceRange", "geo"] },
   // Menú y pie de página, en todas las páginas.
   site_services: { texts: [], item: { texts: ["name"], icon: true } },
   // Frases de la reserva y del aviso de cookies: `lib/web/words.ts`.
   site_words: { texts: Object.values(WORD_GROUPS).flat() },
   // Descripción de cada foto, para Google y para quien no la ve.
   site_photos: { texts: [], item: { texts: ["alt"], photos: true } },
+  site_map: { texts: ["mapAlt"], facts: ["homeX", "homeY"], item: { texts: ["name"], map: true } },
   site_frame: { texts: ["title", "text"], item: { texts: ["name"], nav: true } },
 };
 
@@ -69,6 +70,8 @@ export const isTimeFact = (key: string) => /(Time|In|Out)$/.test(key);
 /** Lo que se llena en Configuración de la web. Cada pestaña es un bloque de una página: no hay copias. `only`: qué campos enseña, si el bloque se reparte en varias. */
 export const HOUSE_BLOCKS = [
   { id: "house", slug: "site", block: "links", type: "site", only: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "map", "booking"] },
+  { id: "business", slug: "site", block: "links", type: "site", only: ["businessName", "businessType", "priceRange", "geo"] },
+  { id: "map", slug: "site", block: "map", type: "site_map" },
   { id: "services", slug: "site", block: "services", type: "site_services" },
   { id: "contact", slug: "site", block: "links", type: "site", only: ["whatsapp", "phone", "email", ...SOCIALS.map((s) => s.id)] },
   { id: "rooms", slug: "rooms", block: "list", type: "rooms_list" }, { id: "experiences", slug: "experiences", block: "list", type: "tours_list" },

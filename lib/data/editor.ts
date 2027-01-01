@@ -107,20 +107,20 @@ export async function saveBlockData(slug: string, rev: number, input: unknown): 
 }
 
 /** Cómo sale una página en buscadores y al compartirla. `rooms` trae lo propio de cada habitación. */
-export interface SeoPage { slug: string; rev: number; hasDraft: boolean; seoTitle: Localized; seoDescription: Localized; seoImage?: string; icon?: string; rooms?: SeoRoom[] }
+export interface SeoPage { slug: string; rev: number; hasDraft: boolean; seoTitle: Localized; seoDescription: Localized; seoImage?: string; icon?: string; google?: string; listed?: boolean; rooms?: SeoRoom[] }
 export interface SeoRoom { id: string; texts: Record<string, Localized>; mediaId?: string; path: string }
 export type SeoResult = { ok: true; page: SeoPage } | Extract<EditorResult, { ok: false }>;
 
 function toSeo({ slug, rev, page, hasDraft }: Pick<EditorState, "slug" | "rev" | "page" | "hasDraft">): SeoPage {
   const list = page.blocks.flatMap((b) => (b.type === "rooms_list" ? (b.items ?? []) : []));
   const rooms = list.map((r) => ({ id: r.id, texts: r.texts, path: roomPath(r, list), ...(r.mediaId && { mediaId: r.mediaId }) }));
-  return { slug, rev, hasDraft, seoTitle: page.seoTitle, seoDescription: page.seoDescription, ...(page.seoImage && { seoImage: page.seoImage }), ...(page.icon && { icon: page.icon }), ...(rooms.length && { rooms }) };
+  return { slug, rev, hasDraft, seoTitle: page.seoTitle, seoDescription: page.seoDescription, ...(page.seoImage && { seoImage: page.seoImage }), ...(page.icon && { icon: page.icon }), ...(page.google && { google: page.google }), ...(page.listed && { listed: true }), ...(rooms.length && { rooms }) };
 }
 
-export async function getSeoPages(): Promise<{ pages: SeoPage[]; media: MediaFile[] }> {
+export async function getSeoPages(): Promise<{ pages: SeoPage[]; media: MediaFile[]; /** Nombre del negocio, al final de los títulos. */ brand?: string }> {
   await authorize("web_editor", "view");
   const [records, media] = await Promise.all([readRecords(), listMedia()]);
-  return { pages: records.map((r) => toSeo({ slug: r.slug, rev: r.rev, page: r.draft ?? r.published, hasDraft: !!r.draft })), media: media.reverse() };
+  return { pages: records.map((r) => toSeo({ slug: r.slug, rev: r.rev, page: r.draft ?? r.published, hasDraft: !!r.draft })), media: media.reverse(), brand: records.find((r) => r.slug === "site")?.published.blocks.find((b) => b.type === "site")?.facts?.businessName || undefined };
 }
 
 export async function saveSeo(slug: string, rev: number, input: unknown): Promise<SeoResult> {
@@ -129,12 +129,12 @@ export async function saveSeo(slug: string, rev: number, input: unknown): Promis
   if (!raw || typeof raw !== "object") return { ok: false, error: "invalid", fields: [] };
   const rooms = new Map((Array.isArray(raw.rooms) ? raw.rooms : []).map((r) => [r?.id, r?.texts] as const));
   const result = await publishPart(slug, rev, (page) => ({
-    ...page, seoTitle: raw.seoTitle, seoDescription: raw.seoDescription, seoImage: raw.seoImage, icon: raw.icon,
+    ...page, seoTitle: raw.seoTitle, seoDescription: raw.seoDescription, seoImage: raw.seoImage, icon: raw.icon, google: raw.google, listed: raw.listed,
     blocks: page.blocks.map((b) => (b.type !== "rooms_list" ? b : { ...b, items: b.items?.map((i) => {
       const own = rooms.get(i.id);
       return own ? { ...i, texts: { ...i.texts, seoTitle: own.seoTitle, seoDescription: own.seoDescription } } : i;
     }) })),
-  }), () => false);
+  }), (field) => field === "google");
   return result.ok ? { ok: true, page: toSeo(result.state) } : result;
 }
 

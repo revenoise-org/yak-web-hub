@@ -1,6 +1,7 @@
 import type { Localized, Scene, WebBlock, WebItem, WebLang, WebPage } from "@/lib/data/types";
 import { client } from "@/client";
 import { AMENITIES, type RoomFeature } from "@/lib/web/house";
+import { BARS, HOME, LEFT, RESTAURANTS, SIGHTS } from "@/client/map";
 import { houseTexts } from "@/client/web-texts";
 import { webStrings } from "@/lib/i18n/web";
 import { NAV_PAGES, NAV_PLACES } from "@/lib/web/content";
@@ -87,7 +88,7 @@ export const seedPages: WebPage[] = [
   titled("privacy", [block("legal", "legal", {}, { items: [clause("privacy.who"), clause("privacy.what"), clause("privacy.why"), clause("privacy.rights")] })]),
   titled("cookies", [block("legal", "legal", {}, { items: [clause("cookies.needed"), clause("cookies.stats"), clause("cookies.change")] })]),
   page("site", "home.seo.title", "home.seo.text", [block("links", "site", {}, {
-    facts: { checkIn: client.business.checkIn, checkOut: client.business.checkOut, street: client.address.street, postalCode: client.address.postalCode, city: client.address.city, region: client.address.region, phone: "", email: "" },
+    facts: { checkIn: client.business.checkIn, checkOut: client.business.checkOut, street: client.address.street, postalCode: client.address.postalCode, city: client.address.city, region: client.address.region, phone: "", email: "", businessName: client.name, businessType: client.business.type, priceRange: "", geo: "" },
     links: {
       whatsapp: "https://rsv.yakbacalar.com/hello",
       instagram: "https://www.instagram.com/theyaklakehouse/",
@@ -98,6 +99,13 @@ export const seedPages: WebPage[] = [
       booking: "https://hotels.cloudbeds.com/es/reservation/wIqNKR",
     },
   }), block("services", "site_services", {}, { items: AMENITIES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].amenities[id]) }, plain: { icon: id } })) }),
+  block("map", "site_map", {}, {
+    texts: { mapAlt: each((l) => houseTexts[l].mapAlt) }, facts: { homeX: String(HOME.x), homeY: String(HOME.y) },
+    items: [
+      ...SIGHTS.map(({ id, x, y }) => ({ id, visible: true, texts: { name: each((l) => houseTexts[l].places[id]) }, plain: { kind: "sight", x: String(x), y: String(y), ...(LEFT.includes(id) && { side: "left" }) } })),
+      ...([["restaurant", RESTAURANTS], ["bar", BARS]] as const).flatMap(([kind, list]) => list.map(([name, x, y], i) => ({ id: `${kind}-${i + 1}`, visible: true, texts: { name: each(() => name) }, plain: { kind, x: String(x), y: String(y) } }))),
+    ],
+  }),
   block("words", "site_words", {}, { texts: firstWords(each) }), block("photos", "site_photos", {}, { items: [] }),
   block("frame", "site_frame", {}, {
     texts: { title: each((l) => houseTexts[l].goodbye), text: each((l) => houseTexts[l].about) },
