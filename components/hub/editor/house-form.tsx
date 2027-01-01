@@ -10,9 +10,10 @@ import type { EditorState } from "@/lib/data/editor";
 import type { HubLang, MediaFile, WebBlock, WebLang } from "@/lib/data/types";
 import type { HubStrings } from "@/lib/i18n/hub";
 import { HOUSE_BLOCKS, type HouseTab } from "@/lib/web/blocks";
-import { pagePath } from "@/lib/web/content";
+import {  } from "@/lib/web/content";
 import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import { withPhotoItems } from "@/lib/web/words";
+import { webPath } from "@/lib/web/paths";
 import { BlockFields } from "./block-fields";
 import { CloudbedsPull } from "./cloudbeds-pull";
 import { TranslateButton } from "./translate-button";
@@ -62,7 +63,7 @@ export function HouseForm({ tab, blockId, initial, initialMedia, hubLang, t: all
       <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t bg-background px-4 py-3 sm:mx-0 sm:px-0">
         <Button type="button" disabled={!dirty || busy} onClick={save}>{busy ? e.saving : t.save}</Button>
         <p role="status" className={`min-w-0 flex-1 text-sm ${note?.bad ? "font-medium text-destructive" : "text-muted-foreground"}`}>{note?.text ?? (dirty ? e.unsaved : "")}{" "}
-          {note?.web && <a href={`${webUrl}/${lang}${pagePath(SHOWN[tab] ?? saved.slug)}`} target="_blank" rel="noopener" className="font-medium text-foreground underline underline-offset-4">{e.viewWeb}</a>}
+          {note?.web && <a href={`${webUrl}/${lang}${webPath(lang, SHOWN[tab] ?? saved.slug)}`} target="_blank" rel="noopener" className="font-medium text-foreground underline underline-offset-4">{e.viewWeb}</a>}
           {note?.reload && <button type="button" className="font-medium underline underline-offset-4" onClick={() => location.reload()}>{e.reload}</button>}</p>
       </div>
       {pull && canPull && <CloudbedsPull tab={tab} block={block} saved={find(saved)} lang={lang} hubLang={hubLang} t={all} keysLink={keys && <Link href="/settings/keys" className="font-medium underline underline-offset-4">{t.goKeys}</Link>}

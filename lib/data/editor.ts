@@ -108,12 +108,12 @@ export async function saveBlockData(slug: string, rev: number, input: unknown): 
 
 /** Cómo sale una página en buscadores y al compartirla. `rooms` trae lo propio de cada habitación. */
 export interface SeoPage { slug: string; rev: number; hasDraft: boolean; seoTitle: Localized; seoDescription: Localized; seoImage?: string; icon?: string; google?: string; listed?: boolean; rooms?: SeoRoom[] }
-export interface SeoRoom { id: string; texts: Record<string, Localized>; mediaId?: string; path: string }
+export interface SeoRoom { id: string; texts: Record<string, Localized>; mediaId?: string }
 export type SeoResult = { ok: true; page: SeoPage } | Extract<EditorResult, { ok: false }>;
 
 function toSeo({ slug, rev, page, hasDraft }: Pick<EditorState, "slug" | "rev" | "page" | "hasDraft">): SeoPage {
   const list = page.blocks.flatMap((b) => (b.type === "rooms_list" ? (b.items ?? []) : []));
-  const rooms = list.map((r) => ({ id: r.id, texts: r.texts, path: roomPath(r, list), ...(r.mediaId && { mediaId: r.mediaId }) }));
+  const rooms = list.map((r) => ({ id: r.id, texts: r.texts, ...(r.mediaId && { mediaId: r.mediaId }) }));
   return { slug, rev, hasDraft, seoTitle: page.seoTitle, seoDescription: page.seoDescription, ...(page.seoImage && { seoImage: page.seoImage }), ...(page.icon && { icon: page.icon }), ...(page.google && { google: page.google }), ...(page.listed && { listed: true }), ...(rooms.length && { rooms }) };
 }
 

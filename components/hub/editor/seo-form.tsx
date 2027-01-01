@@ -1,5 +1,6 @@
 "use client";
 
+import { client } from "@/client";
 import { useState, useTransition } from "react";
 import { saveSeoAction } from "@/app/hub/web-actions";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,8 @@ import { pagePath, type PageSlug } from "@/lib/web/content";
 import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import { pickText } from "@/lib/web/localized";
 import { seoTexts } from "@/lib/web/seo";
+import { webPath } from "@/lib/web/paths";
+import { roomPath } from "@/lib/web/rooms";
 import { PlainField, TextField, type EditorContext } from "./block-fields";
 import { MediaPicker } from "./media-picker";
 import { TranslateButton } from "./translate-button";
@@ -98,11 +101,11 @@ export function SeoForm({ initial, initialMedia, hubLang, t: all, webUrl, canTra
         <label><span className="sr-only">{e.language}</span><select value={lang} onChange={(ev) => setLang(ev.target.value as WebLang)} className={fieldClass}>{WEB_LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label></div></div>
       <ul className="divide-y rounded-lg border">
         {pages.filter((p) => p.slug !== "site").flatMap((page) => [
-          entry(page.slug, nameOf(page.slug), pagePath(page.slug), seoTexts(page, lang, undefined, brand), <>
+          entry(page.slug, nameOf(page.slug), webPath(lang, page.slug), seoTexts(page, lang, undefined, brand), <>
             {fields(own(page), own(before(page.slug)), (k, v) => edit({ ...page, [k]: v }))}
             {photo(page, "seoImage", t.share, t.shareHint)}
           </>),
-          ...(page.rooms ?? []).map((room) => entry(`room-${room.id}`, `${nameOf("rooms")}: ${pickText(room.texts.name, hubLang) || e.untitled}`, `/${room.path}`, seoTexts(page, lang, room, brand), <>
+          ...(page.rooms ?? []).map((room) => entry(`room-${room.id}`, `${nameOf("rooms")}: ${pickText(room.texts.name, hubLang) || e.untitled}`, webPath(lang, roomPath(room, page.rooms!, lang)), seoTexts(page, lang, room, brand, client.address.city), <>
             <p className="text-sm text-muted-foreground">{e.roomSeo}</p>
             {fields(room.texts, before(page.slug).rooms?.find((r) => r.id === room.id)?.texts ?? {}, (k, v) => edit({ ...page, rooms: page.rooms!.map((r) => (r.id === room.id ? { ...r, texts: { ...r.texts, [k]: v } } : r)) }))}
             <p className="text-sm text-muted-foreground">{t.roomPhoto}</p>

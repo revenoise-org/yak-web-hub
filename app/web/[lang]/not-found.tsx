@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { webButton } from "@/components/web/button";
 import { webStrings } from "@/lib/i18n/web";
 import { isWebLang } from "@/lib/web/langs";
+import { linkTo } from "@/lib/web/paths";
 
 export default function WebNotFound() {
   const parts = usePathname().split("/");
@@ -20,8 +21,8 @@ export default function WebNotFound() {
       <p aria-hidden className="pointer-events-none absolute -right-4 -bottom-[0.18em] font-heading text-[42vw] leading-none font-extrabold text-espuma/25 select-none lg:text-[34vw]">404</p>
       <div className="relative my-auto max-w-2xl py-10">
         <h1 className="text-5xl leading-none sm:text-7xl">{t.title}</h1><p className="mt-5 max-w-lg text-xl text-pretty">{t.text}</p>
-        <ul className="mt-4 flex flex-wrap gap-x-7">{(["rooms", "activities", "experiences", "contact"] as const).map((p) => <li key={p}><Link href={`/${lang}/${p}`} className={link}>{nav[p]}</Link></li>)}</ul>
-        <div className="mt-8 flex flex-wrap gap-3"><Link href={`/${lang}`} className={webButton("dark")}>{t.back}</Link><Link href={`/${lang}/book`} className={webButton("line")}>{nav.book}</Link></div>
+        <ul className="mt-4 flex flex-wrap gap-x-7">{(["rooms", "activities", "experiences", "contact"] as const).map((p) => <li key={p}><Link href={linkTo(`/${lang}`, p)} className={link}>{nav[p]}</Link></li>)}</ul>
+        <div className="mt-8 flex flex-wrap gap-3"><Link href={`/${lang}`} className={webButton("dark")}>{t.back}</Link><Link href={linkTo(`/${lang}`, "book")} className={webButton("line")}>{nav.book}</Link></div>
       </div>
     </main>
   );

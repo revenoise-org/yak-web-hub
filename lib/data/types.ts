@@ -67,7 +67,7 @@ export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle"
 export type BlockType =
   | "hero" | "page_title" | "direct" | "agenda_preview" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "site_map" | "site_look" | "agenda" | "amenities" | "posts_list" | "posts_preview";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "site_map" | "site_look" | "agenda" | "amenities" | "posts_list" | "posts_preview" | "reasons" | "faq_list";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que falta confirmar. */

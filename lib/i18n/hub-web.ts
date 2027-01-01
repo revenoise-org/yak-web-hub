@@ -77,10 +77,10 @@ const es = {
       link: "Enlace del botón", menu: "Enlace del menú", whatsapp: "WhatsApp de recepción", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", map: "Google Maps", booking: "Reservas de Cloudbeds",
     } as Record<string, string>,
     pages: {
-      home: "Inicio", activities: "Actividades", rooms: "Habitaciones", experiences: "Experiencias", gallery: "Galería", restaurant: "Restaurante", groups: "Grupos", contact: "Contacto", book: "Reservar", blog: "Blog", rules: "Reglamento", privacy: "Aviso de privacidad", cookies: "Cookies", site: "Enlaces generales",
+      home: "Inicio", activities: "Actividades", rooms: "Habitaciones", experiences: "Experiencias", gallery: "Galería", restaurant: "Restaurante", groups: "Grupos", contact: "Contacto", faq: "Preguntas frecuentes", book: "Reservar", blog: "Blog", rules: "Reglamento", privacy: "Aviso de privacidad", cookies: "Cookies", site: "Enlaces generales",
     } as Record<PageSlug | "site", string>,
     blocks: {
-      hero: "Portada", page_title: "Encabezado", direct: "Reserva directa", agenda_preview: "Lo que viene en la agenda", activities_preview: "Actividades", tours_preview: "Experiencias", rooms_preview: "Habitaciones", amenities: "Qué hay en la casa", lagoon: "La laguna", location: "Ubicación", reviews: "Reseñas", faq: "Preguntas frecuentes",
+      hero: "Portada", page_title: "Encabezado", direct: "Reserva directa", agenda_preview: "Lo que viene en la agenda", activities_preview: "Actividades", tours_preview: "Experiencias", rooms_preview: "Habitaciones", amenities: "Qué hay en la casa", lagoon: "La laguna", location: "Ubicación", reviews: "Reseñas", faq: "Preguntas frecuentes", faq_list: "Más preguntas (las de Inicio salen antes)", reasons: "Por qué quedarse aquí",
       activities_list: "Lista de actividades", rooms_list: "Lista de habitaciones", tours_list: "Lista de experiencias", gallery: "Fotos", promos: "Promos", menu: "Menú", table_form: "Formulario de mesa", groups: "Grupos", contact: "Escríbenos", engine: "Motor de reservas", legal: "Texto", posts_list: "Entradas del blog", posts_preview: "Lo último del blog", site_look: "Apariencia", site: "Enlaces", site_frame: "Menú y footer", site_services: "Servicios", site_words: "Textos", site_photos: "Fotos", site_map: "Mapa", agenda: "Agenda de la semana",
     } as Record<BlockType, string>,
     fromPage: "Las fichas se editan en su propia página.", fromAgenda: "El contenido sale de Agenda, en el menú. Aquí solo cambias estos textos.", scheduleNote: "Si esta actividad está ligada a la agenda, la web usa los días y la hora de la semana activa.",
@@ -165,10 +165,10 @@ const en: Strings = {
       link: "Button link", menu: "Menu link", whatsapp: "Reception WhatsApp", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", map: "Google Maps", booking: "Cloudbeds booking",
     },
     pages: {
-      home: "Home", activities: "Activities", rooms: "Rooms", experiences: "Experiences", gallery: "Gallery", restaurant: "Restaurant", groups: "Groups", contact: "Contact", book: "Book", blog: "Blog", rules: "House rules", privacy: "Privacy notice", cookies: "Cookies", site: "General links",
+      home: "Home", activities: "Activities", rooms: "Rooms", experiences: "Experiences", gallery: "Gallery", restaurant: "Restaurant", groups: "Groups", contact: "Contact", faq: "FAQ", book: "Book", blog: "Blog", rules: "House rules", privacy: "Privacy notice", cookies: "Cookies", site: "General links",
     },
     blocks: {
-      hero: "Cover", page_title: "Heading", direct: "Direct booking", agenda_preview: "Coming up in the agenda", activities_preview: "Activities", tours_preview: "Experiences", rooms_preview: "Rooms", amenities: "What's in the house", lagoon: "The lagoon", location: "Location", reviews: "Reviews", faq: "FAQ",
+      hero: "Cover", page_title: "Heading", direct: "Direct booking", agenda_preview: "Coming up in the agenda", activities_preview: "Activities", tours_preview: "Experiences", rooms_preview: "Rooms", amenities: "What's in the house", lagoon: "The lagoon", location: "Location", reviews: "Reviews", faq: "FAQ", faq_list: "More questions (the ones on Home come first)", reasons: "Why stay here",
       activities_list: "Activity list", rooms_list: "Room list", tours_list: "Experience list", gallery: "Photos", promos: "Deals", menu: "Menu", table_form: "Table form", groups: "Groups", contact: "Write to us", engine: "Booking engine", legal: "Text", posts_list: "Blog posts", posts_preview: "Latest from the blog", site_look: "Look", site: "Links", site_frame: "Menu and footer", site_services: "Amenities", site_words: "Texts", site_photos: "Photos", site_map: "Map", agenda: "This week's agenda",
     },
     fromPage: "The items are edited on their own page.", fromAgenda: "The content comes from Agenda, in the menu. Here you only change these texts.", scheduleNote: "If this activity is linked to the agenda, the website uses the days and time from the active week.",

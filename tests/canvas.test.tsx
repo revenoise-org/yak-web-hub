@@ -10,7 +10,7 @@ import { parseMark } from "@/lib/web/marks";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 const list = (slug: string, type: string) => seedPages.find((p) => p.slug === slug)?.blocks.filter((b) => b.type === type) ?? [];
-const content = { site: { whatsapp: "https://wa.me/0", map: "https://example.com/map" }, media: Object.fromEntries(media.map((m) => [m.id, m])), lists: { activities: list("activities", "activities_list"), rooms: list("rooms", "rooms_list"), experiences: list("experiences", "tours_list"), posts: [] }, services: list("site", "site_services")[0].items, map: list("site", "site_map")[0], tables: true, agenda: null, promos: [] } as unknown as SiteContent;
+const content = { site: { whatsapp: "https://wa.me/0", map: "https://example.com/map" }, media: Object.fromEntries(media.map((m) => [m.id, m])), lists: { faq: [], activities: list("activities", "activities_list"), rooms: list("rooms", "rooms_list"), experiences: list("experiences", "tours_list"), posts: [] }, services: list("site", "site_services")[0].items, map: list("site", "site_map")[0], tables: true, agenda: null, promos: [] } as unknown as SiteContent;
 const html = (slug: string, edit: boolean) => renderToStaticMarkup(<WebPageView lang="es" page={seedPages.find((p) => p.slug === slug)!} content={content} preview edit={edit ? {} : undefined} />);
 
 describe("editor sobre la página", () => {

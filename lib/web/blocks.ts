@@ -37,6 +37,10 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   location: { texts: ["title", "text", "button"] },
   reviews: { texts: ["title"], item: { texts: [], plain: ["quote", "author", "source", "url"] } },
   faq: { texts: ["title"], item: { texts: ["question", "answer"] } },
+  // Página de preguntas: primero salen las de Inicio y luego estas.
+  faq_list: { texts: [], item: { texts: ["question", "answer"] } },
+  // Por qué quedarse aquí: una foto y una promesa por ficha.
+  reasons: { texts: ["title"], item: { texts: ["name", "text"], media: true } },
   activities_list: { texts: [], item: { texts: ["name", "text"], media: true, price: true, schedule: true } },
   rooms_list: { texts: [], item: { texts: ["name", "text"], plain: ["people", "cloudbedsId", "code"], media: true, room: true, seo: true } },
   tours_list: { texts: [], item: { texts: ["name", "text", "priceNote", "button"], plain: ["link"], media: true, price: true } },

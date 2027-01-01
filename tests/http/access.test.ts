@@ -7,7 +7,10 @@ import { hubStrings } from "@/lib/i18n/hub";
 import { brandbook, brandIntro } from "@/client/brandbook";
 import { PUBLIC_BRAND_TABS } from "@/lib/hub/brandbook";
 import { SITE_URL } from "@/lib/web/config";
-import { PAGE_SLUGS, pagePath } from "@/lib/web/content";
+import { seedPages } from "@/client/content/pages";
+import { PAGE_SLUGS } from "@/lib/web/content";
+import { webPath } from "@/lib/web/paths";
+import { roomPath } from "@/lib/web/rooms";
 import { WEB_LANGS } from "@/lib/web/langs";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -74,7 +77,7 @@ test("el Hub no se abre desde el dominio de la web", async () => {
 test("la web abre y los buscadores están bloqueados", async () => {
   const r = await get(web, "/en");
   expect(r.status).toBe(200);
-  expect(r.body).toContain("Where stories begin.");
+  expect(r.body).toContain("Come for the lagoon.");
   expect(r.headers["x-robots-tag"]).toContain("noindex");
   expect((await get(web, "/robots.txt")).body).toContain("Disallow: /");
   // En el dominio propio decide el interruptor de Buscadores, que empieza apagado.
@@ -102,7 +105,7 @@ test("la raíz de la web elige idioma por dispositivo, respeta lo elegido y no m
 });
 test("todas las páginas abren en los 7 idiomas, con su idioma, sus alternativas y sin reseñas de ejemplo", async () => {
   await Promise.all(WEB_LANGS.flatMap((lang) => PAGE_SLUGS.map(async (slug) => {
-    const { status, body } = await get(web, `/${lang}${pagePath(slug)}`);
+    const { status, body } = await get(web, `/${lang}${webPath(lang, slug)}`);
     expect(status, `${lang}/${slug}`).toBe(200);
     expect(body.includes(`<html lang="${lang}"`)).toBe(true);
     expect(body.match(/rel="alternate" hrefLang=/gi)).toHaveLength(8);
@@ -110,7 +113,7 @@ test("todas las páginas abren en los 7 idiomas, con su idioma, sus alternativas
   })));
 }, 60_000);
 test("una dirección desconocida de la web da error 404", async () => {
-  for (const path of ["/es/nada", "/nada/x", "/es/home", "/es/site"]) expect((await get(web, path)).status, path).toBe(404);
+  for (const path of ["/es/nada", "/nada/x", "/es/site"]) expect((await get(web, path)).status, path).toBe(404);
 });
 
 test("el editor, su vista previa y los adjuntos no se abren sin permiso", async () => {
@@ -119,7 +122,7 @@ test("el editor, su vista previa y los adjuntos no se abren sin permiso", async 
     expect((await get(hub, path, "u-admin")).body.includes(blocked), path).toBe(true);
     expect((await get(hub, path, "u-super")).body.includes(blocked), path).toBe(false);
   }
-  expect((await get(hub, "/preview/es")).body).not.toContain("Donde empiezan");
+  expect((await get(hub, "/preview/es")).body).not.toContain("Ven por la laguna");
   for (const user of [undefined, "u-reader", "u-super"]) expect((await get(hub, "/files/no-existe", user)).status).toBe(404);
   expect((await get(web, "/preview/es", "u-super")).status).toBe(404);
   expect((await get(web, "/media/..%2Fweb.json")).status).toBe(404);
@@ -136,17 +139,40 @@ test("cada quien ve solo sus avisos", async () => {
 });
 
 test("cada habitación tiene su página, con su dirección en los 7 idiomas y en el mapa del sitio", async () => {
-  const map = (await get(web, "/sitemap.xml")).body;
+  const map = (await get(web, "/sitemap.xml")).body, rooms = seedPages.find((p) => p.slug === "rooms")!.blocks.flatMap((b) => b.items ?? []), suite = rooms.find((r) => r.id === "suite")!;
   await Promise.all(WEB_LANGS.map(async (lang) => {
-    const { status, body } = await get(web, `/${lang}/rooms/lagoon-suite`);
+    const path = `/${lang}${webPath(lang, roomPath(suite, rooms, lang))}`, { status, body } = await get(web, path);
+    const old = await get(web, `/${lang}${webPath(lang, "rooms/lagoon-suite")}`);
+    if (lang !== "en") expect([old.status, old.headers.location], lang).toEqual([308, path]);
     expect(status, lang).toBe(200);
-    expect(body).toMatch(new RegExp(`rel="canonical" href="[^"]+/${lang}/rooms/lagoon-suite"`));
+    expect(body).toMatch(new RegExp(`rel="canonical" href="[^"]+${path}"`));
     expect(body.match(/rel="alternate" hrefLang=/gi)).toHaveLength(8);
     expect(body).toContain('"@type":"BreadcrumbList"');
-    expect(map).toContain(`/${lang}/rooms/lagoon-suite</loc>`);
+    expect(map).toContain(`${path}</loc>`);
   }));
-  for (const path of ["/es/rooms/nada", "/es/rooms/lagoon-suite/x", "/es/activities/yoga"]) expect((await get(web, path)).status, path).toBe(404);
+  for (const path of ["/es/habitaciones/nada", "/es/habitaciones/lagoon-suite/x", "/es/actividades/yoga"]) expect((await get(web, path)).status, path).toBe(404);
   expect((await get(hub, "/preview/es/rooms/lagoon-suite", "u-super")).body).toContain("Suite Laguna");
+});
+test("la web y el Hub llevan sus candados de seguridad", async () => {
+  const home = await get(web, "/es"), login = await get(hub, "/login"), pay = await get(web, "/es/checkout"), csp = (r: typeof home) => String(r.headers["content-security-policy"]);
+  for (const r of [home, login]) {
+    expect(r.headers).toMatchObject({ "x-content-type-options": "nosniff", "x-frame-options": "SAMEORIGIN", "referrer-policy": "strict-origin-when-cross-origin" });
+    expect(csp(r)).toContain("frame-ancestors 'self'");
+  }
+  // En el Hub cada código lleva el sello de esa visita, y cambia en la siguiente.
+  const seal = /'nonce-(\w+)'/.exec(csp(login))![1];
+  expect(csp(login)).not.toMatch(/script-src[^;]*unsafe-inline/);
+  for (const tag of login.body.match(/<script\b[^>]*>/g)!) expect(tag).toContain(`nonce="${seal}"`);
+  expect(csp(await get(hub, "/login"))).not.toContain(seal);
+  // El motor de la reserva trae sus propias piezas.
+  expect(csp(pay)).not.toContain("script-src");
+  expect((await get(web, "/wp-login.php")).status).toBe(410);
+});
+test("la guía para las IAs trae datos reales y nada interno", async () => {
+  const { status, body } = await get(web, "/llms.txt");
+  expect(status).toBe(200);
+  for (const part of ["## Rooms", "## Questions and answers", "/en/house-rules", "Check-in: "]) expect(body).toContain(part);
+  expect(body).not.toMatch(/undefined|Reseña de ejemplo/);
 });
 test("el listón sale en la web sin datos internos", async () => {
   const { body } = await get(web, "/es");

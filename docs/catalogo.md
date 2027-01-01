@@ -27,7 +27,7 @@
 
 | Carpeta | Qué hay |
 |---|---|
-| `app/web/` | Web pública. `[lang]/[[...slug]]` arma todas las páginas en los 7 idiomas; también están el sitemap, robots y la imagen para compartir. |
+| `app/web/` | Web pública. `[lang]/[[...slug]]` arma todas las páginas en los 7 idiomas; también están el sitemap, robots, `llms.txt` (guía para las IAs) y la imagen para compartir. |
 | `app/hub/` | Hub. `(app)/` son las pantallas con sesión; `login/`, la entrada simulada; `preview/`, la vista previa de la web; `files/`, los adjuntos privados. |
 | `app/media/` | Fotos y videos públicos de la web. |
 | `proxy.ts` · `lib/routing.ts` | La dirección decide si se muestra la web o el Hub. |
@@ -74,7 +74,9 @@
 | `BrandLogo` | Logo oficial en SVG (`public/brand/`) | `components/brand-logo.tsx` |
 | `brandLogos` | Logos descargables: mismo nombre en SVG, PNG y PDF de imprenta. Salen de las curvas originales del diseñador | `client/brandbook.ts` · `public/brand/` |
 | `brandFiles` · `groupLogos` · `groupSubBrands` | Logos, sub-marcas y tipografías de Branding leídos de la carpeta oficial de Drive: usa la carpeta `NN_Marca…` con el número más alto y sus carpetas `SVG`, `PNG`, `PDF_imprenta`, `Submarcas` y `Tipografia`. Si no está conectada o falla, salen los de `public/brand/`. La web pública no cambia sola | `lib/integrations/drive.ts` · `lib/hub/brand-files.ts` · `app/hub/files/brand/` |
-| `routeRequest` | Decide superficie, idioma y redirección de la raíz | `lib/routing.ts` |
+| `routeRequest` | Decide superficie, idioma, la página según su nombre en cada idioma, y qué direcciones se mandan a otra o ya no existen | `lib/routing.ts` |
+| `webPath` · `pageAt` · `linkTo` | Dirección de cada página en cada idioma (`/es/habitaciones`, `/de/zimmer`). Para enlazar dentro de la web usa siempre `linkTo`. Los nombres están en `client/content/paths.ts` | `lib/web/paths.ts` |
+| `BASE_HEADERS` · `webPolicy` · `hubPolicy` | Candados del navegador. Explicados en `docs/seguridad.md` | `lib/security.ts` |
 | `blockDefs` | Campos de cada bloque de la web | `lib/web/blocks.ts` |
 | `publicPage` | Quita lo oculto y las reseñas de ejemplo | `lib/web/content.ts` |
 | `oneText` · `asOneText` | El texto único de actividades, eventos, promos y catálogos: se ve igual en todos los idiomas | `lib/web/localized.ts` |
@@ -105,6 +107,8 @@
 | `staySearch` · `joinOffers` · `matchRoom` | Limpia lo que se busca y une los cuartos de Cloudbeds con las fichas de la web | `lib/web/stay.ts` |
 | `Consent` · `track` · `TRACKING` | Permiso de cookies y medición: Google, Meta y TikTok. También avisa desde el servidor (`/{idioma}/track`) con el mismo número de evento, para no contar doble | `components/web/consent.tsx` · `lib/web/track.ts` · `lib/web/tracking.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
+| `aiGuide` | Texto de `/llms.txt`: la casa resumida para las IAs, con lo mismo que enseña la web | `lib/web/ai-guide.ts` |
+| Bloques `reasons` · `faq_list` | Por qué quedarse aquí (Inicio) y la página de preguntas, que suma las de Inicio a las suyas | `components/web/blocks.tsx` |
 | `openPage` | Primera línea de cada pantalla del Hub: sesión, idioma y permiso | `components/hub/open-page.tsx` |
 | `authorize` | Exige permiso en acciones y archivos | `lib/data/index.ts` |
 | `editText` · `confirmText` · `pendingByLang` | Traducciones pendientes de las páginas de la web | `lib/web/edit.ts` |
@@ -174,7 +178,7 @@
 | `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
 | `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques y campos nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
-| `refreshed` | Cambia un texto inicial retirado por el nuevo en páginas guardadas; respeta lo escrito a mano | `lib/web/retired.ts` |
+| `refreshed` · `arranged` | Cambia un texto inicial retirado por el nuevo en páginas guardadas; respeta lo escrito a mano. Igual con el orden inicial de los bloques. Lo retirado está en `client/content/retired.ts` | `lib/web/retired.ts` |
 
 ## Acceso y base de datos
 

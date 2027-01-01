@@ -17,6 +17,7 @@ import { countToConfirm, isFixed, pendingByLang } from "@/lib/web/edit";
 import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import type { FromCanvas, Mark, ToCanvas } from "@/lib/web/marks";
 import { cn } from "@/lib/utils";
+import { webPath } from "@/lib/web/paths";
 import { TranslateButton } from "./translate-button";
 import { BlockFields, moveBy, RowButtons, TextField, type EditorContext } from "./block-fields";
 
@@ -142,7 +143,7 @@ export function PageEditor({ initial, initialMedia, t: all, canTranslate, hubLan
         <h2 className="text-base">{name}</h2>
         <div role="status" className={`flex min-w-0 flex-wrap items-center gap-x-3 text-sm ${note?.bad ? "font-medium text-destructive" : "text-muted-foreground"}`}>
           <span>{note?.text ?? (dirty ? t.unsaved : saved.hasDraft ? t.draft : t.noChanges)}</span>
-          {note?.web && <a href={`${webUrl}/${lang}${pagePath(viewSlug)}`} target="_blank" rel="noopener" className="font-medium text-foreground underline underline-offset-4">{t.viewWeb}</a>}
+          {note?.web && <a href={`${webUrl}/${lang}${webPath(lang, viewSlug)}`} target="_blank" rel="noopener" className="font-medium text-foreground underline underline-offset-4">{t.viewWeb}</a>}
           {note?.reload && <button type="button" className="min-h-9 underline underline-offset-4" onClick={() => { dirtyRef.current = false; location.reload(); }}>{t.reload}</button>}
           {!note?.bad && saved.hasDraft && !dirty && <button type="button" disabled={busy} className="min-h-9 underline underline-offset-4" onClick={() => setAsk({ kind: "discard" })}>{t.discard}</button>}
         </div>
