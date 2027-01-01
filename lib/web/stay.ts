@@ -7,7 +7,7 @@ export const MAX_NIGHTS = 60, MAX_ADULTS = 12, MAX_CHILDREN = 6;
 export interface StaySearch extends BookingRange { adults: number; children: number }
 /** `perBed`: el total ya multiplica el precio de una cama por las personas. */
 export interface RoomRate { /** Vacío: precio normal. */ name: string; /** Nombre interno en Cloudbeds, para abrirla ya elegida. */ plan?: string; regular: boolean; total: number }
-export interface RoomOffer { /** Tarifas con lugar para todos, de la más baja a la más alta. */ rates: RoomRate[]; item: string; name?: string; code: string; left: number; fits: boolean; total?: number; each?: number; currency: string; beds: number; shared: boolean }
+export interface RoomOffer { /** Tarifas con lugar para todos, de la más baja a la más alta. */ rates: RoomRate[]; /** Precio normal, para tacharlo junto a una oferta. */ was?: number; item: string; /** Número de la habitación en Cloudbeds. */ type: string; name?: string; code: string; left: number; fits: boolean; total?: number; each?: number; currency: string; beds: number; shared: boolean }
 export type OffersResult = { status: "ok"; rooms: RoomOffer[]; /** Términos de Cloudbeds, tal como están allá. */ terms?: string } | { status: "off" | "failed" | "busy" };
 
 export const nightsOf = ({ checkIn, checkOut }: BookingRange) => Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
@@ -32,9 +32,11 @@ export function joinOffers({ adults, children }: StaySearch, types: CloudRoom[],
     // Escondida en la web: tampoco sale al reservar.
     if (item && !item.visible) return [];
     const offer = (room.shared ? forOne : forGroup).find((o) => o.id === room.id), beds = room.shared ? people : 1;
-    const rates = offer?.rates.filter((r) => r.left >= beds) ?? [], left = rates[0]?.left ?? offer?.left ?? 0, each = rates[0]?.total ?? offer?.total;
+    const all = offer?.rates.filter((r) => r.left >= beds) ?? [], named = all.filter((r) => !r.regular), was = all.find((r) => r.regular)?.total;
+    // El motor de Cloudbeds no vende el precio normal cuando hay ofertas: aquí tampoco se puede elegir.
+    const rates = named.length ? named : all, left = rates[0]?.left ?? offer?.left ?? 0, each = rates[0]?.total ?? offer?.total;
     return [{
-      item: item?.id ?? `cb-${room.id}`, ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
+      item: item?.id ?? `cb-${room.id}`, type: room.id, ...(was !== undefined && { was: was * beds }), ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
       fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(each !== undefined && { each, total: each * beds }), rates: rates.map(({ name, plan, regular, total }) => ({ name, ...(plan && { plan }), regular, total: total * beds })),
     }];
   });

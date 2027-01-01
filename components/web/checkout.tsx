@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { findRooms } from "@/app/web/actions";
 import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
 import { bookingUrl, isDate } from "@/lib/web/booking";
+import { findRate } from "@/lib/web/engine";
+import { LOCALES } from "@/lib/web/langs";
+import { nightsOf } from "@/lib/web/stay";
 import { webButton } from "./button";
 import { onConsent, readConsent } from "./consent";
 
@@ -20,6 +24,82 @@ function holdTracking() {
   const layer = (w.beDataLayer ??= []) as unknown[];
   // Google solo entiende la lista de argumentos tal cual, no un arreglo.
   (function (...args: unknown[]) { void args; layer.push(arguments); })("consent", "default", { ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }); // eslint-disable-line prefer-rest-params
+}
+
+interface Chosen { /** Número de la habitación en Cloudbeds. */ type: string; name: string; night: number; total: number; currency: string }
+
+/** La tarifa elegida en el paso anterior. El nombre y el precio se vuelven a pedir: de la dirección no se pinta nada. */
+function useChosen() {
+  const [chosen, setChosen] = useState<Chosen>();
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), checkIn = q.get("checkin"), checkOut = q.get("checkout"), code = q.get("room_type"), plan = q.get("rate_plan");
+    if (!isDate(checkIn) || !isDate(checkOut) || !code || !plan) return;
+    let live = true;
+    findRooms({ checkIn, checkOut, adults: q.get("adults") ?? "", children: q.get("kids") ?? "" }).then((result) => {
+      const offer = result.status === "ok" ? result.rooms.find((r) => r.code === code) : undefined, rate = offer?.rates.find((r) => r.plan === plan);
+      if (live && offer && rate?.name) setChosen({ type: offer.type, name: rate.name, night: rate.total / offer.beds / nightsOf({ checkIn, checkOut }), total: rate.total, currency: offer.currency });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return chosen;
+}
+
+/** La tarifa elegida, a la vista y marcada en la lista del motor. Solo mira nombres y precios de tarifas, nunca lo que escribe el huésped. */
+function ChosenRate({ engine, lang, t }: { engine: React.RefObject<HTMLDivElement | null>; lang: WebLang; t: WebStrings["flow"] }) {
+  const chosen = useChosen(), [found, setFound] = useState<{ id: string; name: string }>(), [shown, setShown] = useState(true), opened = useRef(false), dates = useRef<string>(undefined);
+  const card = () => (chosen && /^\d+$/.test(chosen.type) ? engine.current?.querySelector<HTMLElement>(`.cb-accommodation-card-${chosen.type}`) : null);
+  const unfold = () => { const fold = card()?.querySelector<HTMLElement>('[id^="accordion-button"]'); if (fold?.getAttribute("aria-expanded") === "false") fold.click(); };
+  useEffect(() => {
+    if (!chosen) return;
+    // El motor vuelve a pintar su lista cuando quiere: se busca cada segundo.
+    const look = () => {
+      const box = card();
+      // El motor no cambia la dirección al cambiar de fechas: se nota en su encabezado.
+      const now = [...(engine.current?.querySelectorAll('[data-testid^="header-search-panel-date-picker-"][data-testid$="-input"]') ?? [])].map((d) => d.textContent).join("|");
+      if (box) dates.current ??= now;
+      // Fuera de la lista de habitaciones (datos, tarjeta) o con otras fechas, el aviso estorba.
+      setShown(!!box && dates.current === now);
+      if (!box) return;
+      const list = [...box.querySelectorAll<HTMLElement>('[data-testid^="rate-plan-"].cb-rate-plan')].map((r) => ({ id: r.dataset.testid!, name: r.querySelector(".cb-rate-plan-title-text")?.textContent ?? "", price: r.querySelector(".cb-rate-plan-price")?.textContent ?? "" }));
+      const rate = findRate(list, chosen);
+      setFound((old) => (old?.id === rate?.id && old?.name === rate?.name ? old : rate && { id: rate.id, name: rate.name }));
+      if (rate && !opened.current) { opened.current = true; unfold(); }
+    };
+    look();
+    const timer = setInterval(look, 1000);
+    return () => clearInterval(timer);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!chosen || !shown) return null;
+  const total = new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency: chosen.currency, currencyDisplay: "code", maximumFractionDigits: 0 }).format(chosen.total);
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-agua px-4 py-3">
+        <p className="min-w-0 flex-1 basis-60 break-words">{found ? `${t.rate}:` : t.pickRate} <strong>{found?.name || chosen.name}</strong><span className="block text-sm">{t.total}: {total}</span></p>
+        {found && <button type="button" className={webButton("line", "min-h-11 px-4")} onClick={() => { unfold(); engine.current?.querySelector(`[data-testid="${found.id}"]`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>{t.seeRate}</button>}
+      </div>
+      {/* Con una regla y no con una clase: el motor borraría la clase al volver a pintar. */}
+      {found && /^rate-plan-[\d-]+$/.test(found.id) && <style>{`[data-testid="${found.id}"]{outline:3px solid var(--color-laguna);outline-offset:-3px;border-radius:14px}`}</style>}
+    </div>
+  );
+}
+
+/** El motor recuerda unos minutos lo agregado en otra visita. Se avisa solo si ya estaba al abrir. */
+function Leftover({ engine, t }: { engine: React.RefObject<HTMLDivElement | null>; t: WebStrings["flow"] }) {
+  const [left, setLeft] = useState(false);
+  useEffect(() => {
+    let checked = false;
+    const look = () => {
+      const box = engine.current;
+      // Antes de pintar las habitaciones, el resumen todavía no dice si está vacío.
+      if (!box?.querySelector(".cb-accommodation-card")) return;
+      const cart = box.querySelector(".cb-shopping-cart"), has = !!box.querySelector('[data-testid="shopping-cart-summary"]') || (!!cart && !cart.querySelector('[data-testid="shopping-cart-card-empty"]'));
+      if (!checked) { checked = true; setLeft(has); } else if (!has) setLeft(false);
+      if (!has) clearInterval(timer);
+    };
+    const timer = setInterval(look, 700);
+    return () => clearInterval(timer);
+  }, [engine]);
+  return left ? <p role="status" className="mx-auto max-w-7xl px-4 pb-3 sm:px-6"><span className="block rounded-2xl bg-arena px-4 py-3">{t.leftover}</span></p> : null;
 }
 
 /** El último paso: el motor de Cloudbeds dentro de la página. Los datos y la tarjeta los recibe solo Cloudbeds; aquí no se leen ni se guardan. */
@@ -59,6 +139,7 @@ export function Checkout({ code, url, lang, back, t }: { code: string; url: stri
       {state !== "ready" && <div aria-live="polite" className="mx-auto max-w-xl px-5 py-16 text-center">
         {state === "loading" ? <p className="text-lg">{t.loading}</p> : <><p className="text-lg">{t.stuck}</p><a href={links.there} className={webButton("primary", "mt-5")}>{t.finishThere}</a></>}
       </div>}
+      {state === "ready" && <><Leftover engine={box} t={t} /><ChosenRate engine={box} lang={lang} t={t} /></>}
       <div ref={box} className={state === "ready" ? undefined : "h-0 overflow-hidden"} inert={state !== "ready"} />
     </>
   );

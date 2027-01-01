@@ -120,7 +120,7 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
           <section className="rounded-[22px] bg-agua p-6 lg:sticky lg:top-6">
             <div className="min-h-16" aria-live="polite">{!result ? t.loading : price(offer, total) || <p>{t.noPrice}</p>}</div>
             {total !== undefined && <p className="mt-1 text-sm">{t.note}</p>}
-            {rate?.name && offer!.rates.length > 1 && <p className="mt-4 rounded-xl bg-espuma p-3 text-sm">{t.pickRate} <strong className="break-words">{rate.name}</strong></p>}
+            {!checkout && rate?.name && offer!.rates.length > 1 && <p className="mt-4 rounded-xl bg-espuma p-3 text-sm">{t.pickRate} <strong className="break-words">{rate.name}</strong></p>}
             <h3 className="mt-6 text-2xl">{card.title}</h3><p className="mt-2 text-pretty">{card.text}</p>
             <a href={checkout ? checkoutUrl(checkout, search, { adults: search.adults, children: search.children, code, plan: rate?.plan }) : bookingUrl(url, search, { adults: search.adults, children: search.children, code })} onClick={() => track("begin_checkout", { content_name: room.name, ...(offer && total !== undefined && { value: String(total), currency: offer.currency }) })} className={webButton("primary", "mt-5 w-full gap-2 px-4")}>{card.button}{checkout ? <ArrowRight aria-hidden className="size-5 shrink-0" /> : <ArrowUpRight aria-hidden className="size-5 shrink-0" />}</a>
             <p className="mt-4 text-sm font-bold">{all.booking.payOnArrival}</p>
