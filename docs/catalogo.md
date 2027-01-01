@@ -79,7 +79,7 @@
 | `publicPage` | Quita lo oculto y las reseñas de ejemplo | `lib/web/content.ts` |
 | `oneText` · `asOneText` | El texto único de actividades, eventos, promos y catálogos: se ve igual en todos los idiomas | `lib/web/localized.ts` |
 | `pickText` | Texto en el idioma pedido o, si falta, en inglés | `lib/web/localized.ts` |
-| `getPublicContent` · `createTableReservation` | Lectura pública y solicitud de mesa | `lib/data/web.ts` |
+| `getPublicContent` · `createTableReservation` · `getTableRules` · `tablesOpen` | Lectura pública, solicitud de mesa y si el formulario está abierto, con qué días, horario y máximo | `lib/data/web.ts` |
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
 | `parseMark` · `data-edit` | Qué texto o foto se eligió en la página. Todo campo nuevo de un bloque lleva `mark()` | `lib/web/marks.ts` · `components/web/blocks.tsx` |
 | Efectos `fx-*` · `Reveal` | Lo marcado con `fx-rise` aparece una vez al entrar en pantalla, a su propio ritmo; `fx-drift` (portada) y `fx-zoom` (laguna) siguen el desplazamiento; `fx-faq` abre preguntas. Se apaga con "reducir movimiento" | `app/globals.css` · `components/web/reveal.tsx` |
@@ -88,8 +88,8 @@
 | `PromoRibbon` · `publicRibbon` · `RibbonSettings` | Listón de promociones de la web, qué sale en él y sus ajustes en el Hub | `components/web/promo-ribbon.tsx` · `lib/hub/ribbon.ts` · `components/hub/ribbon-settings.tsx` |
 | `RoomsBrowser` · `RoomTile` · `RoomPageView` | Habitaciones privadas o compartidas, y la página propia de cada una | `components/web/rooms.tsx` · `components/web/room-page.tsx` |
 | `roomPath` · `findRoom` · `roomData` | Dirección de cada habitación y sus datos para buscadores | `lib/web/rooms.ts` · `lib/web/seo.ts` |
-| `SubBrand` · `WithBadge` · `badgeOf` · `amenityIcons` · `featureIcons` | Sticker de la submarca a un lado del título de su sección (cuál, lado y tamaño se cambian en el editor) e íconos de servicios | `components/web/icons.tsx` · `lib/web/blocks.ts` |
-| `AMENITIES` · `ROOM_FEATURES` | Qué hay en la casa y en cada cuarto; se eligen en Configuración de la web | `lib/web/house.ts` |
+| `SubBrand` · `WithBadge` · `badgeOf` · `serviceIcons` · `featureIcons` | Sticker de la submarca a un lado del título de su sección (cuál, lado y tamaño se cambian en el editor) e íconos de servicios | `components/web/icons.tsx` · `lib/web/blocks.ts` |
+| `AMENITIES` · `SERVICE_ICONS` · `ROOM_FEATURES` | Servicios con los que empieza la casa, dibujos para los que se agreguen y qué hay en cada cuarto | `lib/web/house.ts` |
 | `HouseMap` | Mapa propio con datos de OpenStreetMap; su crédito debe verse siempre | `components/web/house-map.tsx` · `client/map.ts` |
 | `MEDIA_RULES` · `mediaTopic` | Límites de fotos y videos, y nombres numerados para buscadores | `lib/web/media-rules.ts` |
 | `shadow-lift` | Sombra del brandbook | `app/globals.css` |
@@ -135,6 +135,7 @@
 | `HouseForm` · `CloudbedsPull` · `saveBlockData` · `HOUSE_BLOCKS` | Configuración de la web (`/web/info`): campos que llenan la web, con botón para traerlos de Cloudbeds. Guarda en el mismo bloque que usa el editor y publica solo ese. `only` reparte un bloque en varias pestañas | `components/hub/editor/` · `lib/data/editor.ts` · `lib/web/blocks.ts` |
 | `SeoForm` · `getSeoPages` · `saveSeo` · `seoTexts` | Pestaña Buscadores: metatítulo, metadescripción e imagen al compartir de cada página y habitación, y el ícono de la web (`/icon.png`) | `components/hub/editor/seo-form.tsx` · `lib/data/editor.ts` · `lib/web/seo.ts` |
 | `TranslateButton` · `translateWeb` · `findPending` | Traducir con IA lo marcado "Falta traducir", en el editor y en Configuración de la web. Solo Super admin, con su llave. Llena los campos; no guarda ni publica. El tono y los nombres que no se traducen están en `client.translation` | `components/hub/editor/translate-button.tsx` · `lib/data/translate.ts` · `lib/web/translate.ts` |
+| `webTexts` · `withAlts` · `withPhotoItems` · `WORD_GROUPS` | Textos de la reserva y de cookies cambiados en el Hub (vacío = el original) y descripción de cada foto. Todo se guarda en la página `site` | `lib/web/words.ts` · `lib/web/blocks.ts` |
 | `site_frame` · `NAV_PAGES` · `NavFields` | Menú y footer: orden, nombre y dónde sale cada página, y sus textos | `lib/web/blocks.ts` · `lib/web/content.ts` |
 | `SOCIALS` · `socialLinks` · `isPhone` · `isEmail` | Redes que se pueden poner en la web, y revisión de teléfono y correo | `lib/web/social.ts` |
 | `useLeaveGuard` · `WebTabs` | Aviso al salir sin guardar; pestañas que en celular dejan a la vista la abierta | `components/hub/editor/` |

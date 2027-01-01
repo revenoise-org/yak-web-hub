@@ -23,7 +23,9 @@ export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
   initial.blocks.forEach((b, i) => {
     if (blocks.some((x) => x.id === b.id)) return;
     const before = blocks.findIndex((x) => x.id === initial.blocks[i - 1]?.id);
-    blocks.splice(before + 1, 0, b);
+    // Los servicios eran una lista fija: se respeta lo que estaba quitado.
+    const old = b.type === "site_services" ? page.blocks.find((x) => x.type === "site")?.features : undefined;
+    blocks.splice(before + 1, 0, old ? { ...b, items: b.items?.map((i) => ({ ...i, visible: old.includes(i.id) })) } : b);
   });
   return blocks.length === page.blocks.length && blocks.every((b, i) => b === page.blocks[i]) ? page : { ...page, blocks };
 }

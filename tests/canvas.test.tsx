@@ -4,14 +4,13 @@ import { WebPageView } from "@/components/web/page-view";
 import { media } from "@/client/content/media";
 import { seedPages } from "@/client/content/pages";
 import type { SiteContent } from "@/lib/data/web";
-import { AMENITIES } from "@/lib/web/house";
 import { blockDefs } from "@/lib/web/blocks";
 import type { WebBlock } from "@/lib/data/types";
 import { parseMark } from "@/lib/web/marks";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 const list = (slug: string, type: string) => seedPages.find((p) => p.slug === slug)?.blocks.filter((b) => b.type === type) ?? [];
-const content = { site: { whatsapp: "https://wa.me/0", map: "https://example.com/map" }, media: Object.fromEntries(media.map((m) => [m.id, m])), lists: { activities: list("activities", "activities_list"), rooms: list("rooms", "rooms_list"), experiences: list("experiences", "tours_list") }, amenities: [...AMENITIES], agenda: null, promos: [] } as unknown as SiteContent;
+const content = { site: { whatsapp: "https://wa.me/0", map: "https://example.com/map" }, media: Object.fromEntries(media.map((m) => [m.id, m])), lists: { activities: list("activities", "activities_list"), rooms: list("rooms", "rooms_list"), experiences: list("experiences", "tours_list") }, services: list("site", "site_services")[0].items, tables: true, agenda: null, promos: [] } as unknown as SiteContent;
 const html = (slug: string, edit: boolean) => renderToStaticMarkup(<WebPageView lang="es" page={seedPages.find((p) => p.slug === slug)!} content={content} preview edit={edit ? {} : undefined} />);
 
 describe("editor sobre la página", () => {

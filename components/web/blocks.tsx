@@ -7,16 +7,18 @@ import { socialLinks } from "@/lib/web/social";
 import { webStrings } from "@/lib/i18n/web";
 import { addressLine } from "@/lib/web/config";
 import { LOCALES } from "@/lib/web/langs";
+import { tableRules } from "@/lib/web/table-form";
+import { webTexts } from "@/lib/web/words";
 import { pickText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
 import { CardCarousel } from "@/components/ui/card-carousel";
-import { isRoomFeature } from "@/lib/web/house";
+import { isRoomFeature, serviceIcon } from "@/lib/web/house";
 import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { MAIN_ROADS, STREETS, WATER } from "@/client/map";
 import { webButton } from "./button";
 import { HouseMap } from "./house-map";
 import { BookingFlow } from "./booking-flow";
-import { amenityIcons, WithBadge } from "./icons";
+import { serviceIcons, WithBadge } from "./icons";
 import { Picture } from "./media";
 import { RoomsBrowser, type RoomCard } from "./rooms";
 import { TableForm } from "./table-form";
@@ -184,12 +186,12 @@ function RoomsPreview({ block, ctx }: Props) {
 /** Lo que hay en la casa. La lista viene de Configuración de la web. */
 function Amenities({ block, ctx }: Props) {
   const { lang, content } = ctx;
-  const { amenities: names, rooms: t } = webStrings[lang];
+  const { rooms: t } = webStrings[lang];
   return (
     <section className={cn(section, "overflow-x-clip bg-agua")}>
       <WithBadge block={block} className={cn(wrap, "justify-center text-center has-[svg]:text-left")}><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-3 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></WithBadge>
-      <div className="mt-6 lg:mt-1"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.amenities.map((a, i) => { const Icon = amenityIcons[a]; return { id: a, content: (
-        <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-lift", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{names[a]}</span></div>) }; })} /></div>
+      <div className="mt-6 lg:mt-1"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.services.filter((s) => s.visible).map((s, i) => { const Icon = serviceIcons[serviceIcon(s.plain.icon)]; return { id: s.id, content: (
+        <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-lift", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{say(s, "name", lang)}</span></div>) }; })} /></div>
     </section>
   );
 }
@@ -415,12 +417,15 @@ function MenuBlock({ block, ctx }: Props) {
 }
 
 function TableBlock({ block, ctx }: Props) {
-  const { lang, preview } = ctx;
+  const { lang, preview, content } = ctx, t = webStrings[lang], { whatsapp } = content.site;
+  const open = !block.off && content.tables;
+  // Cerrado, se pide por WhatsApp: nunca un formulario que no se puede enviar.
+  if (!open && !whatsapp && !ctx.edit) return null;
   return (
     <section className={cn(section, "bg-agua")}>
       <div className={cn(wrap, "grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-20")}>
         <div><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
-        <TableForm t={webStrings[lang].form} preview={preview} />
+        {open ? <TableForm t={t.form} preview={preview} rules={tableRules(block)} /> : whatsapp && <a href={whatsapp} {...external} className={webButton("dark", "self-center justify-self-start")}>{t.whatsapp}</a>}
       </div>
     </section>
   );
@@ -458,7 +463,7 @@ function ContactBlock({ block, ctx }: Props) {
 }
 
 function Engine({ block, ctx }: Props) {
-  const { lang, content } = ctx, t = webStrings[lang];
+  const { lang, content } = ctx, t = webTexts(lang, content.words);
   const card = { title: say(block, "cardTitle", lang), text: say(block, "cardText", lang), button: say(block, "button", lang) };
   const items = roomsOf(content).filter((i) => i.visible), rooms = roomCards(items, ctx).map((r, i) => ({ ...r, people: Number(items[i].plain.people) || 0, code: items[i].plain.code ?? "" }));
   return (
@@ -484,7 +489,7 @@ function Legal({ block, ctx }: Props) {
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
   hero: Hero, page_title: PageTitle, direct: Direct, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
   reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
-  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
+  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
 };
 
 export function Block({ block, ctx }: Props) {

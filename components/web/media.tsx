@@ -10,7 +10,7 @@ export function Picture({ file, scene = "lagoon", alt = "", sizes, priority, dri
   return (
     <div data-edit={edit} className={cn("relative overflow-hidden bg-laguna", drift && "fx-drift", className)}>
       {file?.kind === "image"
-        ? <Image src={file.url} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        ? <Image src={file.url} alt={file.alt || alt} fill sizes={sizes} priority={priority} className="object-cover" />
         : <Scene name={scene} />}
     </div>
   );

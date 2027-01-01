@@ -1,9 +1,9 @@
-import { AirVent, Bath, CalendarHeart, ConciergeBell, Sailboat, ShipWheel, ShowerHead, Sparkles, Venus, Waves, Wifi, Wine, type LucideIcon } from "lucide-react";
+import { AirVent, Bath, Bike, Bus, CalendarHeart, Coffee, EggFried, ConciergeBell, Sailboat, ShipWheel, ShowerHead, Sparkles, Laptop, Lock, Music, PawPrint, SquareParking, Star, TreePalm, Utensils, Venus, WashingMachine, Waves, Wifi, Wine, type LucideIcon } from "lucide-react";
 import { client } from "@/client";
 import { areaColors, areaDrawings, type Area } from "@/client/areas";
 import type { BlockBadge, WebBlock } from "@/lib/data/types";
 import { badgeOf } from "@/lib/web/blocks";
-import type { Amenity, RoomFeature } from "@/lib/web/house";
+import type { RoomFeature, ServiceIcon } from "@/lib/web/house";
 import { cn } from "@/lib/utils";
 
 const stickerSizes = { s: "size-14 text-[0.55rem] sm:size-16 sm:text-[0.6rem]", m: "size-18 text-[0.65rem] sm:size-24 sm:text-sm", l: "size-20 text-xs sm:size-32 sm:text-lg" };
@@ -22,5 +22,8 @@ export function WithBadge({ block, className, children }: { block: WebBlock; cla
   return <div className={cn("flex items-center gap-4 sm:gap-6", badge?.side === "right" && "flex-row-reverse justify-end", className)}>{badge && <SubBrand name={badge.area} size={badge.size} />}<div className="min-w-0">{children}</div></div>;
 }
 
-export const amenityIcons: Record<Amenity, LucideIcon> = { bar: Wine, dock: Waves, activities: CalendarHeart, tours: ShipWheel, rental: Sailboat, ac: AirVent, wifi: Wifi, reception: ConciergeBell, cleaning: Sparkles };
+export const serviceIcons: Record<ServiceIcon, LucideIcon> = {
+  breakfast: EggFried, coffee: Coffee, kitchen: Utensils, garden: TreePalm, music: Music, laptop: Laptop, bikes: Bike, parking: SquareParking, transport: Bus, lockers: Lock, laundry: WashingMachine, pets: PawPrint, star: Star,
+  bar: Wine, dock: Waves, activities: CalendarHeart, tours: ShipWheel, rental: Sailboat, ac: AirVent, wifi: Wifi, reception: ConciergeBell, cleaning: Sparkles,
+};
 export const featureIcons: Record<RoomFeature, LucideIcon> = { lagoon: Waves, private_bath: Bath, shared_bath: ShowerHead, women: Venus, ac: AirVent, cleaning: Sparkles };

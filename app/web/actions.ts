@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { readOffers } from "@/lib/data/house";
-import { createTableReservation } from "@/lib/data/web";
+import { createTableReservation, getTableRules } from "@/lib/data/web";
 import { staySearch, type OffersResult } from "@/lib/web/stay";
 import { createLimiter } from "@/lib/rate-limit";
 import { houseToday } from "@/lib/web/booking";
@@ -17,10 +17,10 @@ export async function requestTable(_: TableState, form: FormData): Promise<Table
   const values = Object.fromEntries([...form].filter((e): e is [string, string] => typeof e[1] === "string" && !e[0].startsWith("$")));
   // Campo invisible para personas: si viene lleno, es un robot.
   if (form.get("website")) return { status: "ok" };
-  const { data, errors } = readTableForm(form, houseToday());
+  const rules = await getTableRules();
+  if (!rules) return { status: "failed", values };
+  const { data, errors } = readTableForm(form, houseToday(), rules);
   if (!data) return { status: "invalid", errors, values };
-  // En internet no se guardan datos de visitantes hasta abrirlo: faltan respaldos y cerrar las pruebas de acceso.
-  if (process.env.VERCEL && process.env.YAK_TABLES_OPEN !== "true") return { status: "failed", values };
   if (!allow(await visitor())) return { status: "busy", values };
   try {
     await createTableReservation(data);

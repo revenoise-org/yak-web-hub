@@ -15,7 +15,7 @@ const block = (p: WebPage, type: string) => p.blocks.find((b) => b.type === type
 
 test("cada dato general de la casa sale en una pestaña, y solo en una", () => {
   const shown = HOUSE_BLOCKS.flatMap((h) => ("only" in h ? h.only : [])) as string[];
-  expect([...shown].sort()).toEqual([...blockDefs.site.links!, ...blockDefs.site.facts!, "amenities"].sort());
+  expect([...shown].sort()).toEqual([...blockDefs.site.links!, ...blockDefs.site.facts!].sort());
 });
 test("el menú guarda orden, nombre y lugar, sin perder ni inventar páginas", () => {
   const site = page("site"), frame = block(site, "site_frame"), [home, rooms] = frame.items!;

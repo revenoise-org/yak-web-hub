@@ -2,8 +2,9 @@ import type { Localized, MediaFile, WebBlock, WebItem, WebLang, WebPage } from "
 import { areaDrawings } from "@/client/areas";
 import { BADGE_SIDES, BADGE_SIZES, blockDefs, isTimeFact } from "./blocks";
 import { NAV_PAGES, NAV_PLACES } from "./content";
-import { AMENITIES, ROOM_FEATURES } from "./house";
+import { ROOM_FEATURES, serviceIcon } from "./house";
 import { WEB_LANGS } from "./langs";
+import { MAX_PEOPLE, WEEK } from "./table-form";
 import { isEmail, isPhone } from "./social";
 
 const withPending = (values: Localized["values"], pending: readonly WebLang[]): Localized => ({ values, ...(pending.length && { pending: [...pending] }) });
@@ -81,6 +82,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     for (const key of def.plain ?? []) plain[key] = key === "url" || key === "link" ? url(obj(raw.plain)[key], `${path}.${key}`) : String(obj(raw.plain)[key] ?? "").trim().slice(0, 2000);
     const item: WebItem = { id, visible: raw.visible !== false, texts: Object.fromEntries(def.texts.map((k) => [k, cleanText(obj(raw.texts)[k])])), plain };
     if (def.seo) for (const k of ["seoTitle", "seoDescription"]) { const t = cleanText(obj(raw.texts)[k]); if (Object.keys(t.values).length) item.texts[k] = t; }
+    if (def.icon) plain.icon = serviceIcon(obj(raw.plain).icon);
     if (def.nav) return { ...item, visible: true, features: NAV_PLACES.filter((p) => Array.isArray(raw.features) && raw.features.includes(p)) };
     if (old?.toConfirm && raw.toConfirm) item.toConfirm = true;
     if (block.type === "reviews" && isPlaceholderReview(plain)) item.example = true;
@@ -117,18 +119,19 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     }
     if (def.facts) out.facts = Object.fromEntries(def.facts.map((key) => {
       const v = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200);
-      if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)))) errors.push(`${block.id}.${key}`);
+      if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)) || (key === "maxPeople" && !(/^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= MAX_PEOPLE)))) errors.push(`${block.id}.${key}`);
       return [key, v];
     }));
-    if (def.amenities) out.features = AMENITIES.filter((a) => Array.isArray(raw.features) && raw.features.includes(a));
+    if (def.schedule) { out.features = WEEK.map(String).filter((d) => Array.isArray(raw.features) && raw.features.includes(d)); if (raw.off === true) out.off = true; }
     if (def.item) {
       const seen = new Set<string>();
-      out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, 100).flatMap((i) => {
+      out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, def.item.photos ? 2000 : 100).flatMap((i) => {
         const id = String(i.id ?? "");
-        if (!/^[\w-]{1,60}$/.test(id) || seen.has(id)) return [];
+        if (!/^[\w-]{1,60}$/.test(id) || seen.has(id) || (def.item!.photos && !has(id, "image"))) return [];
         seen.add(id);
         return [cleanItem(i, block, id)];
       });
+      if (def.item.photos) out.items = out.items.filter((i) => Object.keys(i.texts.alt.values).length);
       // El menú siempre tiene las mismas páginas.
       if (def.item.nav) out.items = [...out.items, ...(block.items ?? []).filter((i) => !seen.has(i.id))].filter((i) => (NAV_PAGES as readonly string[]).includes(i.id));
     }

@@ -10,7 +10,7 @@ import type { HubLang, MediaFile, WebBlock, WebItem, WebLang } from "@/lib/data/
 import type { HubStrings } from "@/lib/i18n/hub";
 import { webStrings } from "@/lib/i18n/web";
 import { editText } from "@/lib/web/edit";
-import { LANG_NAMES } from "@/lib/web/langs";
+import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import { pickText } from "@/lib/web/localized";
 import { matchRoom } from "@/lib/web/stay";
 
@@ -21,7 +21,7 @@ const NEW = "new", SKIP = "skip", EMPTY = { values: {} };
 const partsFor = (isNew: boolean): Choice["parts"] => ({ name: isNew, text: isNew, details: true, photos: false });
 
 /** Enseña lo que hay en Cloudbeds y llena los campos elegidos. No guarda ni publica. */
-export function CloudbedsPull({ tab, block, saved, lang, hubLang, t: all, keysLink, onApply, onClose }: { tab: "house" | "rooms"; block: WebBlock; saved: WebBlock; lang: WebLang; hubLang: HubLang; t: HubStrings; keysLink: React.ReactNode; onApply: (b: WebBlock, media: MediaFile[], failed: number) => void; onClose: () => void }) {
+export function CloudbedsPull({ tab, block, saved, lang, hubLang, t: all, keysLink, onApply, onClose }: { tab: "house" | "services" | "rooms"; block: WebBlock; saved: WebBlock; lang: WebLang; hubLang: HubLang; t: HubStrings; keysLink: React.ReactNode; onApply: (b: WebBlock, media: MediaFile[], failed: number) => void; onClose: () => void }) {
   const t = all.house, f = all.editor.fields, items = block.items ?? [];
   const [data, setData] = useState<Pulled>();
   const [rooms, setRooms] = useState<Record<string, Choice>>({});
@@ -35,7 +35,7 @@ export function CloudbedsPull({ tab, block, saved, lang, hubLang, t: all, keysLi
       setData(d);
       if (!d.ok) return;
       setRooms(Object.fromEntries(d.rooms.map((r) => { const to = matchRoom(r, items)?.id ?? NEW; return [r.id, { to, parts: partsFor(to === NEW) }]; })));
-      setFacts([...Object.keys(d.facts).filter((k) => d.facts[k] && d.facts[k] !== block.facts?.[k]), ...(d.amenities.length ? ["amenities"] : [])]);
+      setFacts([...Object.keys(d.facts).filter((k) => d.facts[k] && d.facts[k] !== block.facts?.[k]), ...d.amenities]);
     });
     return () => { live = false; };
     // Se consulta una vez, al abrir.
@@ -55,7 +55,12 @@ export function CloudbedsPull({ tab, block, saved, lang, hubLang, t: all, keysLi
     if (!data?.ok) return;
     setFailed(false);
     try {
-      if (tab === "house") return onApply({ ...block, facts: { ...block.facts, ...Object.fromEntries(Object.entries(data.facts).filter(([k]) => facts.includes(k))) }, features: facts.includes("amenities") ? [...new Set([...(block.features ?? []), ...data.amenities])] : block.features }, [], 0);
+      if (tab === "house") return onApply({ ...block, facts: { ...block.facts, ...Object.fromEntries(Object.entries(data.facts).filter(([k]) => facts.includes(k))) } }, [], 0);
+      if (tab === "services") {
+        // Muestra los que ya están y agrega los que se habían quitado. Nunca oculta ninguno.
+        const found = data.amenities.filter((a) => facts.includes(a));
+        return onApply({ ...block, items: [...items.map((i) => (found.some((a) => a === i.id) ? { ...i, visible: true } : i)), ...found.filter((a) => !items.some((i) => i.id === a)).map((a) => ({ id: a, visible: true, plain: { icon: a }, texts: { name: { values: Object.fromEntries(WEB_LANGS.map((l) => [l, webStrings[l].amenities[a]])) } } }))] }, [], 0);
+      }
       let next = items, missed = 0;
       const added: MediaFile[] = [];
       for (const r of data.rooms) {
@@ -72,7 +77,7 @@ export function CloudbedsPull({ tab, block, saved, lang, hubLang, t: all, keysLi
   const check = (label: string, on: boolean, onChange: () => void, note?: string) => <label className="flex min-h-9 items-start gap-2 py-1.5 text-sm"><input type="checkbox" checked={on} onChange={onChange} className="mt-0.5 size-4 shrink-0 accent-primary" /><span className="min-w-0"><span className="font-medium">{label}</span>{note && <span className="block break-words text-muted-foreground">{note}</span>}</span></label>;
   const toggleFact = (k: string) => setFacts((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]));
   const set = (id: string, c: Partial<Choice>) => setRooms((all) => ({ ...all, [id]: { ...all[id], ...c } }));
-  const nothing = data?.ok && (tab === "rooms" ? !data.rooms.length : !Object.values(data.facts).some(Boolean) && !data.amenities.length);
+  const nothing = data?.ok && (tab === "rooms" ? !data.rooms.length : tab === "services" ? !data.amenities.length : !Object.values(data.facts).some(Boolean));
 
   return (
     <Dialog open onOpenChange={() => !busy && onClose()} title={t.pullTitle} description={t.pullText} closeLabel={all.close} wide>
@@ -81,8 +86,8 @@ export function CloudbedsPull({ tab, block, saved, lang, hubLang, t: all, keysLi
       {nothing && <p>{t.empty}</p>}
       {data?.ok && tab === "house" && <div className="divide-y">
         {Object.entries(data.facts).filter(([, v]) => v).map(([k, v]) => <div key={k}>{check(`${f[k]}: ${v}`, facts.includes(k), () => toggleFact(k), `${t.now}: ${block.facts?.[k] || t.blank}`)}</div>)}
-        {data.amenities.length > 0 && check(t.fill.amenities, facts.includes("amenities"), () => toggleFact("amenities"), data.amenities.map((a) => webStrings[hubLang].amenities[a]).join(", "))}
       </div>}
+      {data?.ok && tab === "services" && <div className="divide-y">{data.amenities.map((a) => <div key={a}>{check(webStrings[hubLang].amenities[a], facts.includes(a), () => toggleFact(a))}</div>)}</div>}
       {data?.ok && data.rooms.length > 0 && <>
         <p className="mb-3 text-sm text-muted-foreground">{t.language} {LANG_NAMES[lang]}.</p>
         <ul className="flex flex-col gap-3">{data.rooms.map((r) => {

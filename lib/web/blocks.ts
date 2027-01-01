@@ -9,12 +9,17 @@ export interface BlockDef {
   links?: readonly string[];
   /** Datos sin traducir. Los que terminan en "Time", "In" u "Out" son horas. */
   facts?: readonly string[];
-  /** Lista de servicios de la casa. */
-  amenities?: boolean;
+  /** Se puede apagar y elegir qué días funciona. */
+  schedule?: boolean;
   /** Submarca que lleva la sección. "": puede llevar una, pero de entrada no. */
   badge?: Area | "";
-  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean };
+  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean; /** Con dibujo. */ icon?: boolean; /** Una ficha por foto de la biblioteca. */ photos?: boolean };
 }
+
+export const WORD_GROUPS = {
+  booking: ["payText", "roomTitle", "roomNote", "roomButton", "totalNote", "noPriceText", "noRoomsText"],
+  cookies: ["cookieText", "cookieAccept", "cookieReject", "cookieSettings"],
+} as const;
 
 export const blockDefs: Record<BlockType, BlockDef> = {
   hero: { texts: ["title", "text"], media: ["image", "video"] },
@@ -38,13 +43,18 @@ export const blockDefs: Record<BlockType, BlockDef> = {
   agenda: { texts: ["title", "text"], badge: "" },
   agenda_preview: { texts: ["title", "button"] },
   menu: { texts: ["title", "text", "button"], media: ["image"], links: ["menu"], facts: ["openTime", "closeTime"], badge: "kitchen", item: { texts: ["name", "text"], price: true } },
-  table_form: { texts: ["title", "text"] },
+  table_form: { texts: ["title", "text"], facts: ["fromTime", "untilTime", "maxPeople"], schedule: true },
   groups: { texts: ["title", "text", "button"], media: ["image"], links: ["button"] },
   contact: { texts: ["title", "text"] },
   engine: { texts: ["cardTitle", "cardText", "button"] },
   legal: { texts: [], item: { texts: ["title", "text"] } },
-  site: { texts: [], links: ["whatsapp", ...SOCIALS.map((s) => s.id), "map", "booking"], facts: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "phone", "email"], amenities: true },
+  site: { texts: [], links: ["whatsapp", ...SOCIALS.map((s) => s.id), "map", "booking"], facts: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "phone", "email"] },
   // Menú y pie de página, en todas las páginas.
+  site_services: { texts: [], item: { texts: ["name"], icon: true } },
+  // Frases de la reserva y del aviso de cookies: `lib/web/words.ts`.
+  site_words: { texts: Object.values(WORD_GROUPS).flat() },
+  // Descripción de cada foto, para Google y para quien no la ve.
+  site_photos: { texts: [], item: { texts: ["alt"], photos: true } },
   site_frame: { texts: ["title", "text"], item: { texts: ["name"], nav: true } },
 };
 
@@ -58,10 +68,12 @@ export const isTimeFact = (key: string) => /(Time|In|Out)$/.test(key);
 
 /** Lo que se llena en Configuración de la web. Cada pestaña es un bloque de una página: no hay copias. `only`: qué campos enseña, si el bloque se reparte en varias. */
 export const HOUSE_BLOCKS = [
-  { id: "house", slug: "site", block: "links", type: "site", only: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "amenities", "map", "booking"] },
+  { id: "house", slug: "site", block: "links", type: "site", only: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "map", "booking"] },
+  { id: "services", slug: "site", block: "services", type: "site_services" },
   { id: "contact", slug: "site", block: "links", type: "site", only: ["whatsapp", "phone", "email", ...SOCIALS.map((s) => s.id)] },
   { id: "rooms", slug: "rooms", block: "list", type: "rooms_list" }, { id: "experiences", slug: "experiences", block: "list", type: "tours_list" },
-  { id: "activities", slug: "activities", block: "list", type: "activities_list" }, { id: "restaurant", slug: "restaurant", block: "menu", type: "menu" },
+  { id: "activities", slug: "activities", block: "list", type: "activities_list" }, { id: "restaurant", slug: "restaurant", block: "menu", type: "menu" }, { id: "tables", slug: "restaurant", block: "table", type: "table_form" },
+  { id: "words", slug: "site", block: "words", type: "site_words" }, { id: "photos", slug: "site", block: "photos", type: "site_photos" },
   { id: "frame", slug: "site", block: "frame", type: "site_frame" },
 ] as const satisfies readonly { id: string; slug: string; block: string; type: BlockType; only?: readonly string[] }[];
 export type HouseTab = (typeof HOUSE_BLOCKS)[number]["id"];

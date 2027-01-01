@@ -24,11 +24,11 @@ const go = (params: URLSearchParams) => { window.history.pushState(null, "", `?$
 
 function Steps({ now, t }: { now: number; t: WebStrings["flow"] }) {
   return (
-    <ol className="flex items-center gap-2 text-sm sm:gap-4 sm:text-base">
+    <ol className="flex items-center gap-1.5 text-sm sm:gap-4 sm:text-base">
       {[t.dates, t.room, t.confirm].map((name, i) => (
-        <li key={name} aria-current={i === now ? "step" : undefined} className={cn("flex items-center gap-2 font-medium not-last:flex-1 sm:gap-3", i > now && "opacity-60")}>
+        <li key={name} aria-current={i === now ? "step" : undefined} className={cn("flex items-center gap-1.5 font-medium not-last:flex-1 sm:gap-3", i > now && "opacity-60")}>
           <span className={cn("grid size-7 shrink-0 place-items-center rounded-full font-heading text-sm font-bold", i <= now ? "bg-noche text-espuma" : "ring-1 ring-noche")}>{i < now ? <Check aria-hidden className="size-4" /> : i + 1}</span>{name}
-          {i < 2 && <span aria-hidden className="h-px min-w-3 flex-1 bg-noche/25" />}
+          {i < 2 && <span aria-hidden className="h-px min-w-1 flex-1 bg-noche/25" />}
         </li>))}
     </ol>
   );

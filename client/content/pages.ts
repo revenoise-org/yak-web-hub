@@ -4,6 +4,8 @@ import { AMENITIES, type RoomFeature } from "@/lib/web/house";
 import { houseTexts } from "@/client/web-texts";
 import { webStrings } from "@/lib/i18n/web";
 import { NAV_PAGES, NAV_PLACES } from "@/lib/web/content";
+import { WEEK } from "@/lib/web/table-form";
+import { firstWords } from "@/lib/web/words";
 import { WEB_LANGS } from "@/lib/web/langs";
 import de from "./de";
 import en, { type SeedTexts } from "./en";
@@ -74,7 +76,7 @@ export const seedPages: WebPage[] = [
   titled("restaurant", [
     block("promos", "promos", { title: "promos.title" }),
     block("menu", "menu", { title: "menu.title", text: "menu.text", button: "menu.button" }, { scene: "table", media: { image: "foto-bar" }, toConfirm: true, items: [], facts: { openTime: "", closeTime: "" }, links: { menu: "https://toteat.app/r/mx/The-Yak-Lake-House/9910/checkin/menu" } }),
-    block("table", "table_form", { title: "table.title", text: "table.text" }),
+    block("table", "table_form", { title: "table.title", text: "table.text" }, { facts: { fromTime: "", untilTime: "", maxPeople: "" }, features: WEEK.map(String) }),
   ]),
   titled("groups", [block("groups", "groups", { title: "groups.block.title", text: "groups.block.text", button: "groups.block.button" }, { scene: "night", media: { image: "foto-lounge" }, links: { button: "https://rsv.yakbacalar.com/hello" } })]),
   titled("contact", [
@@ -86,7 +88,6 @@ export const seedPages: WebPage[] = [
   titled("cookies", [block("legal", "legal", {}, { items: [clause("cookies.needed"), clause("cookies.stats"), clause("cookies.change")] })]),
   page("site", "home.seo.title", "home.seo.text", [block("links", "site", {}, {
     facts: { checkIn: client.business.checkIn, checkOut: client.business.checkOut, street: client.address.street, postalCode: client.address.postalCode, city: client.address.city, region: client.address.region, phone: "", email: "" },
-    features: [...AMENITIES],
     links: {
       whatsapp: "https://rsv.yakbacalar.com/hello",
       instagram: "https://www.instagram.com/theyaklakehouse/",
@@ -96,7 +97,9 @@ export const seedPages: WebPage[] = [
       map: "https://www.google.com/maps/search/?api=1&query=The+Yak+Lake+House+Bacalar",
       booking: "https://hotels.cloudbeds.com/es/reservation/wIqNKR",
     },
-  }), block("frame", "site_frame", {}, {
+  }), block("services", "site_services", {}, { items: AMENITIES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].amenities[id]) }, plain: { icon: id } })) }),
+  block("words", "site_words", {}, { texts: firstWords(each) }), block("photos", "site_photos", {}, { items: [] }),
+  block("frame", "site_frame", {}, {
     texts: { title: each((l) => houseTexts[l].goodbye), text: each((l) => houseTexts[l].about) },
     items: NAV_PAGES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].nav[id]) }, plain: {}, features: [...NAV_PLACES] })),
   })]),

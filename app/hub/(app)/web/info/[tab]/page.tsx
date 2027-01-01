@@ -7,6 +7,7 @@ import { WebTabs } from "@/components/hub/editor/web-tabs";
 import { openPage } from "@/components/hub/open-page";
 import { getEditorPage, getSeoPages } from "@/lib/data/editor";
 import { canTranslate } from "@/lib/data/translate";
+import { tablesOpen } from "@/lib/data/web";
 import { canOpenPage } from "@/lib/hub/pages";
 import { webOrigin } from "@/lib/routing";
 import { HOUSE_BLOCKS, WEB_TABS } from "@/lib/web/blocks";
@@ -26,7 +27,7 @@ export default async function HouseTabPage({ params }: { params: Promise<{ tab?:
       <p className="mb-4 max-w-prose text-sm text-muted-foreground">{t.house.intro}</p>
       <WebTabs label={t.pages.web_info} tabs={WEB_TABS.map((id) => ({ id, name: t.house.tabs[id] }))} current={tab} />
       {seo && <SeoForm initial={seo.pages} initialMedia={seo.media} canTranslate={canTranslate(viewer)} hubLang={lang} t={t} webUrl={webUrl} />}
-      {source && data && <HouseForm key={source.id} tab={source.id} blockId={source.block} initial={data.state} initialMedia={data.media} canTranslate={canTranslate(viewer)} hubLang={lang} t={t} webUrl={webUrl} keys={canOpenPage(viewer, "settings_keys")} />}
+      {source && data && <HouseForm key={source.id} tab={source.id} blockId={source.block} initial={data.state} initialMedia={data.media} canTranslate={canTranslate(viewer)} tablesOpen={tablesOpen()} hubLang={lang} t={t} webUrl={webUrl} keys={canOpenPage(viewer, "settings_keys")} />}
     </div>
   );
 }
