@@ -3,6 +3,8 @@ import type { WebBlock, WebItem } from "@/lib/data/types";
 import { badgeOf } from "@/lib/web/blocks";
 import { bookingUrl, checkoutUrl, propertyCode } from "@/lib/web/booking";
 import { findRate, isStale, readPrice } from "@/lib/web/engine";
+import { heardOptions } from "@/lib/web/heard";
+import { webStrings } from "@/lib/i18n/web";
 import { taxOn, type TaxRule } from "@/lib/web/taxes";
 import { amenitiesFrom, joinOffers, matchRoom, roomFeaturesFrom, staySearch } from "@/lib/web/stay";
 import { as, freshData } from "./setup";
@@ -234,4 +236,12 @@ test("el sticker sale del bloque, y se puede cambiar o quitar", () => {
   expect(badgeOf(block)).toEqual({ area: "rooms", side: "left", size: "m" });
   expect(badgeOf({ ...block, badge: { area: "", side: "left", size: "m" } })).toBeNull();
   expect(badgeOf({ ...block, badge: { area: "bar", side: "right", size: "l" } })).toEqual({ area: "bar", side: "right", size: "l" });
+});
+
+test("cómo nos conocieron guarda lo mismo en todos los idiomas y cabe en Cloudbeds", () => {
+  const lists = Object.values(webStrings).map((t) => heardOptions(t.flow));
+  for (const list of lists) {
+    expect(list.map((o) => o.value)).toEqual(["Instagram", "Facebook", "Tiktok", "Google", "Recommendation", "Online Travel Agency", "Traditional Travel Agency", "Trip Advisor", "AI"]);
+    for (const o of list) { expect(o.value.length).toBeLessThanOrEqual(40); expect(o.text.trim()).not.toBe(""); }
+  }
 });
