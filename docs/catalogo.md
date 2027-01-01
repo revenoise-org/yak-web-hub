@@ -104,6 +104,7 @@
 | `RateRows` · `CompareRates` | Ofertas de Cloudbeds por habitación y comparación de tarifas. Sin enlaces hacia afuera | `components/web/rates.tsx` |
 | `Checkout` | Datos y tarjeta: motor de Cloudbeds dentro de `/checkout`. Llega solo al formulario con lo elegido; si no puede, enseña la lista del motor con la tarifa marcada (`findRate`) y, si no abre, un enlace de respaldo. Cada elección nueva empieza de cero | `components/web/checkout.tsx` |
 | `passRoom` | Lleva el motor de su lista al formulario tocando sus mismos botones. Se detiene si falta la tarifa, no cabe la gente o el total no es el prometido. Depende de los nombres internos del motor: si Cloudbeds los cambia, entra el respaldo | `components/web/engine-pass.ts` |
+| `HeardList` · `heardOptions` | "¿Cómo nos conociste?" como lista, encima del cuadro de texto de Cloudbeds. Guarda el mismo valor en los 7 idiomas. El campo se nombra en `client/` | `components/web/heard-list.tsx` · `lib/web/heard.ts` |
 | `Steps` | Fechas, habitación y tus datos | `components/web/booking-steps.tsx` |
 | `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas y habitación con precio final; "Elegir" va directo a `/checkout`. El resumen solo sale sin precios. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
 | `staySearch` · `joinOffers` · `matchRoom` | Limpia lo que se busca y une los cuartos de Cloudbeds con las fichas de la web | `lib/web/stay.ts` |

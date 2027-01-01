@@ -12,6 +12,7 @@ import { nightsOf, payable } from "@/lib/web/stay";
 import { track } from "@/lib/web/track";
 import { Steps } from "./booking-steps";
 import { webButton } from "./button";
+import { HeardList } from "./heard-list";
 import { onConsent, readConsent } from "./consent";
 import { guestForm, passRoom, ratesIn, roomCard, unfold, type Pick } from "./engine-pass";
 
@@ -202,6 +203,7 @@ export function Checkout({ code, url, lang, back, rules, names, t: all }: { /** 
       </div>}
       {show && passed === "list" && <Leftover engine={box} t={t} />}
       {show && chosen && <>{passed === "form" && <Picked engine={box} chosen={chosen} name={names[chosen.item] ?? chosen.room ?? ""} back={links.back} rules={rules} t={all} />}<ChosenRate engine={box} chosen={chosen} lang={lang} t={t} /></>}
+      {state === "ready" && <HeardList engine={box} t={t} />}
       <div ref={box} className={show ? undefined : "h-0 overflow-hidden"} inert={!show} />
     </>
   );
