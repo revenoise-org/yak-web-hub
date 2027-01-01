@@ -130,6 +130,8 @@
   --booking-engine-fonts-body: var(--font-sans) !important; --booking-engine-fonts-heading: var(--font-heading) !important;
 }
 .cb-bookingengine-root .cb-header { background: var(--color-noche) !important; }
+/* Al dejar sus datos y su tarjeta, la persona ya decidió: fotos, descripción, servicios y contacto distraen. Se quedan horarios, cancelaciones y términos. En la lista y en la confirmación sale todo. */
+.cb-bookingengine-root #content-layout:has(.cb-guests-page, .cb-addons-page, .cb-payment-page) .cb-property-info :is(div > h2, .cb-imagelist, .cb-cb-description, .cb-amenities, .cb-address-and-contact, .cb-policies > hr:first-child) { display: none !important; }
 
 /* La web en celular: títulos más chicos para que todo respire. El texto normal se queda en 16: más chico cuesta leerlo y el iPhone acerca la pantalla al tocar un campo. */
 @media (width < 40rem) {
