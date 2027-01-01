@@ -27,3 +27,10 @@ export function restoreVersion(record: WebRecord, rev: number, versionId: string
   const page = versionId === "initial" ? initial : record.versions.find((v) => v.id === versionId)?.page;
   return page ? saveDraft(record, rev, page, stamp) : null;
 }
+
+/** Un cambio de datos sale a la web al momento. Si la página tiene borrador, sigue siendo borrador y también lo recibe. */
+export function publishData(record: WebRecord, rev: number, published: WebPage, draft: WebPage | undefined, { by, at }: Stamp): WebRecord | null {
+  if (record.rev !== rev) return null;
+  const done = publishDraft({ ...record, draft: published }, rev, { by, at });
+  return done && { ...done, ...(draft && { draft, ...(record.draftAt && { draftAt: record.draftAt }), ...(record.draftBy && { draftBy: record.draftBy }) }) };
+}

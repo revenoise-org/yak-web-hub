@@ -1,13 +1,12 @@
 import "server-only";
 import type { Provider } from "@/lib/data/types";
 import { houseToday } from "@/lib/web/booking";
-import type { Amenity } from "@/lib/web/house";
 import { brandFiles } from "./drive";
 import * as sample from "./sample";
 import type { DateRange } from "./types";
 
 /**
- * Conexiones externas. Google Drive ya es real (./drive). Las demás entregan datos de ejemplo; en la fase 7 cada función llama al servicio real.
+ * Conexiones externas. Google Drive ya es real (./drive), y Cloudbeds lo es para la web (./cloudbeds). Lo de aquí, para Operación y Métricas, da datos de ejemplo; en la fase 7 cada función llama al servicio real.
  * Ninguna recibe la marca de Metricool: se toma de YAK_METRICOOL_BRAND_ID, aquí en el servidor.
  */
 export const isSample = (provider: Provider) => provider !== "google_drive";
@@ -16,7 +15,6 @@ export const metricool = { ads: async (range: DateRange) => sample.adsReport(ran
 export const cloudbeds = {
   stays: async (range: DateRange) => sample.stayReport(range),
   rooms: async () => sample.rooms,
-  amenities: async (): Promise<Amenity[]> => sample.amenities,
   promotions: async () => sample.promotions,
   availability: async (days: string[]) => sample.rooms.map((r) => ({ id: r.id, name: r.name, units: r.units, free: days.map((d) => sample.freeOn(r, d)) })),
 };

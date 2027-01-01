@@ -2,8 +2,10 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { discardPage, publishPage, restorePage, saveMedia, savePage, type EditorResult } from "@/lib/data/editor";
+import { discardPage, publishPage, restorePage, saveBlockData, saveMedia, savePage, saveSeo, type EditorResult, type SeoResult } from "@/lib/data/editor";
 import { addComment, createRequest, markRead, REQUEST_STATUSES, setRequestStatus, setTableStatus, TABLE_STATUSES } from "@/lib/data/hub-web";
+import { pullFromCloudbeds, pullRoomPhotos } from "@/lib/data/house";
+import { translateWeb, type TranslateResult } from "@/lib/data/translate";
 import { filesFrom, startUploads, type UploadFor } from "@/lib/data/uploads";
 import type { MediaFile } from "@/lib/data/types";
 import type { MediaError } from "@/lib/web/media-rules";
@@ -59,3 +61,9 @@ export async function uploadMedia(form: FormData): Promise<MediaFile | { error: 
   const [file] = await filesFrom(form, "file");
   return file ? saveMedia(file, String(form.get("about") ?? "").slice(0, 120)) : { error: "type" };
 }
+
+export const saveHouseAction = async (slug: string, rev: number, block: unknown): Promise<EditorResult> => saveBlockData(String(slug), rev, block);
+export const saveSeoAction = async (slug: string, rev: number, page: unknown): Promise<SeoResult> => saveSeo(String(slug), rev, page);
+export const pullAction = async (tab: string) => pullFromCloudbeds(tab === "house" ? "house" : "rooms");
+export const pullPhotosAction = async (roomId: string) => pullRoomPhotos(String(roomId));
+export const translateAction = async (texts: unknown): Promise<TranslateResult> => translateWeb(texts);

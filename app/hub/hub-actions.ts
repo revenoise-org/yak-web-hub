@@ -2,7 +2,7 @@
 
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
-import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, reorderSlot, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
+import { deleteGoals, deleteSlot, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveSlot, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
 import { filesFrom } from "@/lib/data/uploads";
 import { addOption, deleteRecord, getBank, saveField, saveRecord } from "@/lib/data/records";
@@ -24,7 +24,6 @@ export const loadBankAction = async (id: string) => getBank(String(id));
 
 export const saveSlotAction = async (id: string | null, slot: unknown, result?: unknown) => then(saveSlot(idOrNull(id), slot, result));
 export const deleteSlotAction = async (id: string) => then(deleteSlot(String(id)));
-export const reorderSlotAction = async (id: string, to: number) => then(reorderSlot(String(id), to));
 export const publishWeekAction = async (startsOn: string) => then(publishWeek(startsOn));
 export const duplicateWeekAction = async (from: string, to: string, replace: boolean) => then(duplicateWeek(from, to, replace === true));
 export async function publicSettingAction(key: "showPrices" | "showStatus" | "showPromos" | "showRibbon", value: boolean) {

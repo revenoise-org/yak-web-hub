@@ -1,5 +1,10 @@
-import type { Localized, Scene, WebBlock, WebItem, WebPage } from "@/lib/data/types";
-import type { RoomFeature } from "@/lib/web/house";
+import type { Localized, Scene, WebBlock, WebItem, WebLang, WebPage } from "@/lib/data/types";
+import { client } from "@/client";
+import { AMENITIES, type RoomFeature } from "@/lib/web/house";
+import { houseTexts } from "@/client/web-texts";
+import { webStrings } from "@/lib/i18n/web";
+import { NAV_PAGES, NAV_PLACES } from "@/lib/web/content";
+import { WEB_LANGS } from "@/lib/web/langs";
 import de from "./de";
 import en, { type SeedTexts } from "./en";
 import es from "./es";
@@ -10,6 +15,7 @@ import pt from "./pt";
 
 type Key = keyof SeedTexts;
 const text = (key: Key): Localized => ({ values: { en: en[key], es: es[key], fr: fr[key], de: de[key], nl: nl[key], pt: pt[key], it: it[key] } });
+const each = (get: (lang: WebLang) => string): Localized => ({ values: Object.fromEntries(WEB_LANGS.map((l) => [l, get(l)])) });
 /** También lo usan los ejemplos de la agenda. */
 export const seedText = text;
 const texts = (map: Record<string, Key>) => Object.fromEntries(Object.entries(map).map(([k, key]) => [k, text(key)]));
@@ -27,7 +33,7 @@ const pic = (id: string) => ({ mediaId: `foto-${id}` });
 const activity = (id: "talent" | "mixology" | "party" | "karaoke" | "dance" | "dinner" | "yoga" | "pilates", extra: Partial<WebItem> = {}) =>
   item(id, { name: `act.${id}.n`, text: `act.${id}.t` }, { toConfirm: true, ...extra });
 const room = (id: "mixed" | "female" | "private" | "suite", scene: Scene, photo: string, roomKind: "private" | "shared", features: RoomFeature[], more?: string) =>
-  item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene, ...pic(photo), roomKind, features: [...features, "ac", "cleaning"], ...(more && { mediaIds: [`foto-${more}`] }) });
+  item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene, plain: { people: "", cloudbedsId: "", code: "" }, ...pic(photo), roomKind, features: [...features, "ac", "cleaning"], ...(more && { mediaIds: [`foto-${more}`] }) });
 const tour = (id: "sunrise" | "sunset" | "private" | "sail" | "boat" | "rental", scene: Scene, price?: number) =>
   item(id, { name: `tour.${id}.n`, text: `tour.${id}.t`, priceNote: `tour.${id}.p`, button: "tour.button" }, { toConfirm: true, scene, plain: { link: "" }, ...(price && { price }) });
 const question = (id: "vibe" | "solo" | "lagoon" | "times" | "age" | "pay" | "wifi" | "visit") =>
@@ -40,6 +46,7 @@ export const seedPages: WebPage[] = [
   page("home", "home.seo.title", "home.seo.text", [
     block("hero", "hero", { title: "home.hero.title", text: "home.hero.text" }, { scene: "sunrise", media: { image: "foto-baile" } }),
     block("direct", "direct", { title: "home.direct.title", text: "home.direct.text", button: "home.direct.button" }),
+    block("agenda", "agenda_preview", { title: "home.agenda.title", button: "home.agenda.button" }),
     block("activities", "activities_preview", { title: "home.activities.title", text: "home.activities.text", button: "home.activities.button" }),
     block("tours", "tours_preview", { title: "home.tours.title", text: "home.tours.text", button: "home.tours.button" }),
     block("rooms", "rooms_preview", { title: "home.rooms.title", text: "home.rooms.text", button: "home.rooms.button" }, { toConfirm: true }),
@@ -66,7 +73,7 @@ export const seedPages: WebPage[] = [
   })]),
   titled("restaurant", [
     block("promos", "promos", { title: "promos.title" }),
-    block("menu", "menu", { title: "menu.title", text: "menu.text", button: "menu.button" }, { scene: "table", media: { image: "foto-bar" }, toConfirm: true, items: [], links: { menu: "https://toteat.app/r/mx/The-Yak-Lake-House/9910/checkin/menu" } }),
+    block("menu", "menu", { title: "menu.title", text: "menu.text", button: "menu.button" }, { scene: "table", media: { image: "foto-bar" }, toConfirm: true, items: [], facts: { openTime: "", closeTime: "" }, links: { menu: "https://toteat.app/r/mx/The-Yak-Lake-House/9910/checkin/menu" } }),
     block("table", "table_form", { title: "table.title", text: "table.text" }),
   ]),
   titled("groups", [block("groups", "groups", { title: "groups.block.title", text: "groups.block.text", button: "groups.block.button" }, { scene: "night", media: { image: "foto-lounge" }, links: { button: "https://rsv.yakbacalar.com/hello" } })]),
@@ -74,17 +81,23 @@ export const seedPages: WebPage[] = [
     block("contact", "contact", { title: "contact.block.title", text: "contact.block.text" }),
     block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
   ]),
-  titled("book", [block("engine", "engine", { title: "engine.title", text: "engine.text", button: "engine.button" })]),
+  titled("book", [block("engine", "engine", { cardTitle: "engine.title", cardText: "engine.text", button: "engine.button" })]),
   titled("privacy", [block("legal", "legal", {}, { items: [clause("privacy.who"), clause("privacy.what"), clause("privacy.why"), clause("privacy.rights")] })]),
   titled("cookies", [block("legal", "legal", {}, { items: [clause("cookies.needed"), clause("cookies.stats"), clause("cookies.change")] })]),
   page("site", "home.seo.title", "home.seo.text", [block("links", "site", {}, {
+    facts: { checkIn: client.business.checkIn, checkOut: client.business.checkOut, street: client.address.street, postalCode: client.address.postalCode, city: client.address.city, region: client.address.region, phone: "", email: "" },
+    features: [...AMENITIES],
     links: {
       whatsapp: "https://rsv.yakbacalar.com/hello",
       instagram: "https://www.instagram.com/theyaklakehouse/",
       facebook: "https://www.facebook.com/theyaklakehouse/",
       tiktok: "https://www.tiktok.com/@theyaklakehouse",
+      youtube: "", tripadvisor: "", google: "",
       map: "https://www.google.com/maps/search/?api=1&query=The+Yak+Lake+House+Bacalar",
       booking: "https://hotels.cloudbeds.com/es/reservation/wIqNKR",
     },
+  }), block("frame", "site_frame", {}, {
+    texts: { title: each((l) => houseTexts[l].goodbye), text: each((l) => houseTexts[l].about) },
+    items: NAV_PAGES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].nav[id]) }, plain: {}, features: [...NAV_PLACES] })),
   })]),
 ];

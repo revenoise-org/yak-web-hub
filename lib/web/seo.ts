@@ -2,13 +2,14 @@ import { client } from "@/client";
 import type { WebItem, WebLang, WebPage } from "@/lib/data/types";
 import type { SiteContent } from "@/lib/data/web";
 import { addDays } from "./booking";
-import { ADDRESS, SITE_URL } from "./config";
+import { ADDRESS, brandTitle, SITE_URL } from "./config";
 import { pagePath } from "./content";
 import { WEB_LANGS } from "./langs";
 import { webStrings } from "@/lib/i18n/web";
 import { isRoomFeature } from "./house";
 import { pickText } from "./localized";
 import { ROOMS_PAGE, roomPath, roomsOf } from "./rooms";
+import { socialLinks } from "./social";
 
 export const absolute = (lang: WebLang, slug: string) => `${SITE_URL}/${lang}${pagePath(slug)}`;
 
@@ -17,9 +18,11 @@ export function languageAlternates(slug: string): Record<string, string> {
   return { ...Object.fromEntries(WEB_LANGS.map((l) => [l, absolute(l, slug)])), "x-default": slug === "home" ? `${SITE_URL}/` : absolute("en", slug) };
 }
 
-export function pageTitle(page: WebPage, lang: WebLang) {
-  const title = pickText(page.seoTitle, lang);
-  return title.includes(client.titleWord) ? title : `${title} | ${client.name}`;
+/** Título y descripción para buscadores. Una habitación usa los suyos o, si no tiene en ese idioma, su nombre y su texto. */
+export function seoTexts(page: Pick<WebPage, "seoTitle" | "seoDescription">, lang: WebLang, room?: Pick<WebItem, "texts">) {
+  if (!room) return { title: brandTitle(pickText(page.seoTitle, lang)), description: pickText(page.seoDescription, lang) };
+  const own = (k: string) => room.texts[k]?.values[lang]?.trim();
+  return { title: brandTitle(own("seoTitle") || pickText(room.texts.name, lang)), description: own("seoDescription") || pickText(room.texts.text, lang) };
 }
 
 /** Datos para buscadores. No incluye reseñas: faltan reales. */
@@ -27,8 +30,8 @@ export function structuredData(page: WebPage, content: SiteContent, lang: WebLan
   const { site } = content;
   const hostel = {
     "@context": "https://schema.org", "@type": client.business.type, "@id": `${SITE_URL}/#hostel`, name: client.name, url: absolute(lang, "home"),
-    address: { "@type": "PostalAddress", streetAddress: ADDRESS.street, postalCode: ADDRESS.postalCode, addressLocality: ADDRESS.city, addressRegion: ADDRESS.regionName, addressCountry: ADDRESS.country },
-    checkinTime: client.business.checkIn, checkoutTime: client.business.checkOut, hasMap: site.map, sameAs: [site.instagram, site.facebook, site.tiktok].filter(Boolean),
+    address: { "@type": "PostalAddress", streetAddress: site.street, postalCode: site.postalCode, addressLocality: site.city, addressRegion: site.region, addressCountry: ADDRESS.country },
+    checkinTime: site.checkIn || undefined, checkoutTime: site.checkOut || undefined, hasMap: site.map, telephone: site.phone || undefined, email: site.email || undefined, sameAs: socialLinks(site).map((s) => s.url),
   };
   const out: object[] = page.slug === "home" || page.slug === "contact" ? [hostel] : [];
   for (const block of page.blocks) {

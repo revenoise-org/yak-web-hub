@@ -20,10 +20,18 @@ async function write(id: string, value: string, by: Id) {
   const row = { id, value: await encrypt(id, value), last4: tail(value), updatedAt: new Date().toISOString(), updatedBy: by };
   await systemStore.update("keys", (rows) => [...rows.filter((r) => r.id !== id), row]);
 }
+/** Solo para tracking.ts, después de revisar el permiso. */
+export const writeKey = write;
+export const dropKey = (id: string) => systemStore.update("keys", (rows) => rows.filter((k) => k.id !== id));
 /** Solo para lib/data y lib/integrations: el valor completo. */
 export async function readKey(id: string): Promise<string | undefined> {
   const row = (await systemStore.read("keys")).find((k) => k.id === id);
   return row ? decrypt(id, row.value) : process.env[id]?.trim() || undefined;
+}
+/** Varias de una vez, con una sola lectura. Las que no están guardadas quedan fuera. */
+export async function readKeys(ids: readonly string[]): Promise<Record<string, string>> {
+  const rows = (await systemStore.read("keys")).filter((k) => ids.includes(k.id));
+  return Object.fromEntries(await Promise.all(rows.map(async (r) => [r.id, await decrypt(r.id, r.value)] as const)));
 }
 
 const VARS = providers.flatMap((p) => p.vars);
@@ -84,5 +92,5 @@ export async function testOwnKey(): Promise<{ ok: true } | { ok: false; reason: 
   const key = await readKey(mine(user.id));
   return key ? testClaudeKey(key) : { ok: false, reason: "no_key" };
 }
-/** Solo para reports.ts, después de revisar el permiso. */
+/** Solo para reports.ts y translate.ts, después de revisar el permiso. */
 export const claudeKeyOf = (userId: Id) => readKey(mine(userId));

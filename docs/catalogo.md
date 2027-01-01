@@ -82,21 +82,23 @@
 | `getPublicContent` · `createTableReservation` | Lectura pública y solicitud de mesa | `lib/data/web.ts` |
 | `WebPageView` · `Block` | Página completa y cada bloque | `components/web/` |
 | `parseMark` · `data-edit` | Qué texto o foto se eligió en la página. Todo campo nuevo de un bloque lleva `mark()` | `lib/web/marks.ts` · `components/web/blocks.tsx` |
-| Efectos `fx-*` | Movimiento al bajar (`fx-rise`, `fx-drift`, `fx-zoom`) y al abrir preguntas (`fx-faq`); se apaga con "reducir movimiento" | `app/globals.css` |
+| Efectos `fx-*` · `Reveal` | Lo marcado con `fx-rise` aparece una vez al entrar en pantalla, a su propio ritmo; `fx-drift` (portada) y `fx-zoom` (laguna) siguen el desplazamiento; `fx-faq` abre preguntas. Se apaga con "reducir movimiento" | `app/globals.css` · `components/web/reveal.tsx` |
 | `CardCarousel` | Fila sin fin con flechas a los lados (Swiper); con `depth`, la del centro va al frente y su foto llena el fondo. No avanza sola, por brandbook | `components/ui/card-carousel.tsx` |
 | `DatePicker` | Calendario con el diseño de la web | `components/web/date-picker.tsx` |
 | `PromoRibbon` · `publicRibbon` · `RibbonSettings` | Listón de promociones de la web, qué sale en él y sus ajustes en el Hub | `components/web/promo-ribbon.tsx` · `lib/hub/ribbon.ts` · `components/hub/ribbon-settings.tsx` |
 | `RoomsBrowser` · `RoomTile` · `RoomPageView` | Habitaciones privadas o compartidas, y la página propia de cada una | `components/web/rooms.tsx` · `components/web/room-page.tsx` |
 | `roomPath` · `findRoom` · `roomData` | Dirección de cada habitación y sus datos para buscadores | `lib/web/rooms.ts` · `lib/web/seo.ts` |
-| `SubBrand` · `amenityIcons` · `featureIcons` | Stickers de submarcas (van encima, sin ocupar renglón) e íconos de servicios | `components/web/icons.tsx` |
-| `AMENITIES` · `ROOM_FEATURES` | Qué hay en la casa y en cada cuarto; los servicios llegan por `cloudbeds.amenities()` | `lib/web/house.ts` |
+| `SubBrand` · `WithBadge` · `badgeOf` · `amenityIcons` · `featureIcons` | Sticker de la submarca a un lado del título de su sección (cuál, lado y tamaño se cambian en el editor) e íconos de servicios | `components/web/icons.tsx` · `lib/web/blocks.ts` |
+| `AMENITIES` · `ROOM_FEATURES` | Qué hay en la casa y en cada cuarto; se eligen en Configuración de la web | `lib/web/house.ts` |
 | `HouseMap` | Mapa propio con datos de OpenStreetMap; su crédito debe verse siempre | `components/web/house-map.tsx` · `client/map.ts` |
 | `MEDIA_RULES` · `mediaTopic` | Límites de fotos y videos, y nombres numerados para buscadores | `lib/web/media-rules.ts` |
 | `shadow-lift` | Sombra del brandbook | `app/globals.css` |
 | Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `client/content/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
-| `BookingBar` · `RoomBooking` · `ContinueBooking` | Barra de reserva, sus fechas y marcador del motor de Cloudbeds | `components/web/` |
-| `Consent` · `track` | Permiso de cookies y medición | `components/web/consent.tsx` · `lib/web/track.ts` |
+| `BookingBar` · `RoomBooking` · `Guests` · `StayFields` | Barra de reserva, fechas y personas | `components/web/booking-bar.tsx` |
+| `BookingFlow` · `findRooms` · `readOffers` | Reserva en nuestro sitio: fechas, habitación y resumen. Cloudbeds se abre solo para datos y tarjeta. Sin llave, sin precios: nunca inventa | `components/web/booking-flow.tsx` · `app/web/actions.ts` · `lib/data/house.ts` |
+| `staySearch` · `joinOffers` · `matchRoom` | Limpia lo que se busca y une los cuartos de Cloudbeds con las fichas de la web | `lib/web/stay.ts` |
+| `Consent` · `track` · `TRACKING` | Permiso de cookies y medición: Google, Meta y TikTok. También avisa desde el servidor (`/{idioma}/track`) con el mismo número de evento, para no contar doble | `components/web/consent.tsx` · `lib/web/track.ts` · `lib/web/tracking.ts` |
 | `structuredData` · `languageAlternates` | Datos para buscadores | `lib/web/seo.ts` |
 | `openPage` | Primera línea de cada pantalla del Hub: sesión, idioma y permiso | `components/hub/open-page.tsx` |
 | `authorize` | Exige permiso en acciones y archivos | `lib/data/index.ts` |
@@ -113,20 +115,30 @@
 | `createLimiter` | Freno a envíos repetidos | `lib/rate-limit.ts` |
 | Reglas de la semana | Topes por día, mover, copiar y zona horaria de Cancún | `lib/agenda/week.ts` |
 | `publicAgenda` · `publicPromos` | Lo único de la agenda que sale a la web | `lib/agenda/public.ts` |
+| `upcoming` · `openingDay` | Lo que falta por terminar y con qué día abre la agenda | `lib/agenda/public.ts` |
+| `WeekAgenda` · `ComingUp` | Agenda de la web por día y resumen de Inicio | `components/web/week-agenda.tsx` |
 | `summarize` · `goalProgress` · `light` | Resultados, avance de objetivos y semáforo | `lib/agenda/results.ts` |
 | `forms` · `readForm` | Campos de cada formulario y su revisión en el servidor | `lib/hub/forms.ts` |
 | `saveRecord` · `deleteRecord` | Guardar y borrar catálogos y contactos con permisos | `lib/data/records.ts` |
 | Agenda y resultados | Leer y guardar con alcance e ingresos protegidos | `lib/data/agenda.ts` · `lib/data/catalogs.ts` |
 | `RecordManager` · `FieldInput` | Tabla o tarjetas con buscador, filtros y ventana de edición para cualquier formulario | `components/hub/records/` |
 | `SheetCell` · `saveField` | Cambiar un dato en su celda. En `RecordManager` se activa con `field` en la columna; `duplicate`, `sort` y `old` agregan Duplicar, ordenar y el grupo plegado | `components/hub/records/sheet-cell.tsx` · `lib/data/records.ts` |
-| `WeekBoard` · `SlotDialog` | Tablero de 7 días y su ficha | `components/hub/agenda/` |
+| `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |
 | `Bars` · `DataTable` · `Stats` · `Light` | Barras simples, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
 | `getWall` · `Wall` | Muro de los dos equipos | `lib/data/wall.ts` · `components/hub/wall.tsx` |
 | `listMinutes` · `listLinks` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
-| Conexiones | Cloudbeds, Metricool y GA4. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
+| Conexiones | Cloudbeds, Metricool y GA4 para Operación y Métricas. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
+| `roomTypes` · `hotel` · `offers` | Cloudbeds de verdad, solo lectura: cuartos, datos públicos del hotel y lugares con precio | `lib/integrations/cloudbeds.ts` |
+| `HouseForm` · `CloudbedsPull` · `saveBlockData` · `HOUSE_BLOCKS` | Configuración de la web (`/web/info`): campos que llenan la web, con botón para traerlos de Cloudbeds. Guarda en el mismo bloque que usa el editor y publica solo ese. `only` reparte un bloque en varias pestañas | `components/hub/editor/` · `lib/data/editor.ts` · `lib/web/blocks.ts` |
+| `SeoForm` · `getSeoPages` · `saveSeo` · `seoTexts` | Pestaña Buscadores: metatítulo, metadescripción e imagen al compartir de cada página y habitación, y el ícono de la web (`/icon.png`) | `components/hub/editor/seo-form.tsx` · `lib/data/editor.ts` · `lib/web/seo.ts` |
+| `TranslateButton` · `translateWeb` · `findPending` | Traducir con IA lo marcado "Falta traducir", en el editor y en Configuración de la web. Solo Super admin, con su llave. Llena los campos; no guarda ni publica. El tono y los nombres que no se traducen están en `client.translation` | `components/hub/editor/translate-button.tsx` · `lib/data/translate.ts` · `lib/web/translate.ts` |
+| `site_frame` · `NAV_PAGES` · `NavFields` | Menú y footer: orden, nombre y dónde sale cada página, y sus textos | `lib/web/blocks.ts` · `lib/web/content.ts` |
+| `SOCIALS` · `socialLinks` · `isPhone` · `isEmail` | Redes que se pueden poner en la web, y revisión de teléfono y correo | `lib/web/social.ts` |
+| `useLeaveGuard` · `WebTabs` | Aviso al salir sin guardar; pestañas que en celular dejan a la vista la abierta | `components/hub/editor/` |
+| `getTracking` · `saveTracking` · `sendEvent` | Píxeles y conversiones: se guardan cifrados junto a las llaves; los tokens no salen del servidor | `lib/data/tracking.ts` · `lib/integrations/conversions.ts` |
 | Métricas y Operación | Periodos de 7, 28 y 90 días o fechas libres (hasta un año), comparación e ingresos protegidos | `lib/data/metrics.ts` |
 | `Board` | Tablero con módulos que se mueven y cambian de tamaño arrastrando o desde su menú; cada persona guarda el suyo | `components/hub/charts/board.tsx` |
 | `Chart` · `typesFor` · `cleanBoard` | Barras horizontales, verticales, pastel, 100% y línea; qué tipos tienen sentido para cada dato | `components/hub/charts/chart.tsx` · `lib/hub/charts.ts` |
@@ -148,7 +160,7 @@
 | Settings | Usuarios, invitaciones simuladas y niveles | `lib/data/settings.ts` · `components/hub/settings/` |
 | `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
 | `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
-| `withNewBlocks` · `refreshWeb` | Suma bloques nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
+| `withNewBlocks` · `refreshWeb` | Suma bloques y campos nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
 
 ## Acceso y base de datos
 
@@ -169,7 +181,7 @@ Sin ellos, la app usa archivos locales y el acceso simulado: una cookie dice qu�
 | `YAK_SITE_URL` | Dominio que usan los buscadores. Por omisión, https://yakbacalar.com |
 | `YAK_INDEXABLE` | `true` permite que los buscadores guarden la web. Solo al publicar, junto con quitar `X-Robots-Tag` de `next.config.ts` |
 | `YAK_TABLES_OPEN` | `true` permite que el formulario de mesas guarde en internet. Solo con respaldos y la 8C cerrada |
-| `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Medición. Sin esto no se carga nada |
+| `NEXT_PUBLIC_GA4_ID` · `NEXT_PUBLIC_META_PIXEL_ID` | Respaldo de la medición. Lo normal es llenarla en Configuración, Píxeles y conversiones |
 
 ## Llaves de las conexiones (se usan desde la fase 7)
 

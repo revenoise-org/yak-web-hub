@@ -7,6 +7,7 @@ const es: SeedTexts = {
   "home.direct.title": "El mejor precio es reservando directo.",
   "home.direct.text": "Aparta aquí y paga al llegar.",
   "home.direct.button": "Elegir fechas",
+  "home.agenda.title": "Lo que viene", "home.agenda.button": "Ver toda la agenda",
   "home.activities.title": "Cada semana pasa algo",
   "home.activities.text": "Llega por tu cuenta y vete con un grupo de WhatsApp nuevo.",
   "home.activities.button": "Ver todas las actividades",
@@ -68,7 +69,7 @@ const es: SeedTexts = {
   "contact.title": "Contacto", "contact.text": "La recepción está abierta las 24 horas.",
   "contact.block.title": "Escríbenos", "contact.block.text": "Lo más rápido es por WhatsApp.",
   "book.title": "Reserva tu estancia", "book.text": "Reserva directo y paga al llegar.",
-  "engine.title": "Tu reserva sigue en Cloudbeds", "engine.text": "Es nuestro sistema seguro de reservas. Ahí eliges habitación y dejas una tarjeta como garantía.", "engine.button": "Continuar la reserva",
+  "engine.title": "Último paso: tu tarjeta como garantía", "engine.text": "Se abre Cloudbeds, nuestro sistema seguro de reservas, con tus fechas y tu habitación ya puestas. Ahí dejas tus datos y una tarjeta. No se cobra nada hasta que llegues.", "engine.button": "Ir a poner mi tarjeta",
   "privacy.title": "Aviso de privacidad", "privacy.text": "Qué datos pedimos, para qué y cómo contactarnos sobre ellos.",
   "privacy.who.n": "Quién es responsable", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, entre Calle 24 y 26, Centro, 77930 Bacalar, Q.R., México.",
   "privacy.what.n": "Qué datos pedimos", "privacy.what.t": "Al pedir una mesa: tu nombre, teléfono o correo, fecha, hora, número de personas y tus notas. Las reservas de habitación y los datos de tarjeta los maneja Cloudbeds. Este sitio nunca pide ni guarda datos de tarjeta.",
@@ -76,7 +77,7 @@ const es: SeedTexts = {
   "privacy.rights.n": "Tus derechos", "privacy.rights.t": "Puedes pedir ver, corregir o borrar tus datos, u oponerte a su uso. Escribe a recepción por WhatsApp o ven a vernos.",
   "cookies.title": "Cookies", "cookies.text": "Cuáles usamos y cómo cambiar de opinión.",
   "cookies.needed.n": "Necesarias", "cookies.needed.t": "Recuerdan tu idioma y lo que elegiste sobre las cookies. El sitio las necesita para funcionar.",
-  "cookies.stats.n": "De medición", "cookies.stats.t": "Google Analytics y el píxel de Meta nos dicen cómo se usa el sitio. Solo se activan si aceptas.",
+  "cookies.stats.n": "De medición", "cookies.stats.t": "Google, Meta y TikTok nos ayudan a saber cómo se usa el sitio y qué anuncios funcionan. Solo se activan si aceptas.",
   "cookies.change.n": "Cambiar tu elección", "cookies.change.t": "Usa “Configurar cookies” al final de cualquier página.",
 };
 export default es;

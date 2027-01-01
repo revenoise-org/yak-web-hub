@@ -20,7 +20,7 @@ describe("editor sobre la página", () => {
     for (const b of seedPages.find((p) => p.slug === slug)!.blocks) {
       expect(out, b.type).toContain(`data-block="${b.id}"`);
       // La agenda, las promos y el botón del menú solo salen cuando hay datos; se eligen desde la lista de secciones.
-      const later = (x: WebBlock, k: string) => x.type === "agenda" || x.type === "promos" || (x.type === "menu" && k === "button" && !x.links.menu) || (x.type === "groups" && k === "button" && !x.links.button);
+      const later = (x: WebBlock, k: string) => ["agenda", "agenda_preview"].includes(x.type) || x.type === "promos" || (x.type === "menu" && k === "button" && !x.links.menu) || (x.type === "groups" && k === "button" && !x.links.button);
       for (const k of blockDefs[b.type].texts) if (b.texts[k]?.values.es && !later(b, k)) expect(out, `${b.type}.${k}`).toContain(`data-edit="${b.id}||${k}"`);
       for (const i of b.items ?? []) if (i.visible && !i.example) expect(out, `${b.type}/${i.id}`).toContain(`data-edit="${b.id}|${i.id}|`);
     }

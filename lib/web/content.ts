@@ -4,18 +4,28 @@ import type { WebPage } from "@/lib/data/types";
 export const PAGE_SLUGS = ["home", "activities", "rooms", "experiences", "gallery", "restaurant", "groups", "contact", "book", "privacy", "cookies"] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 
+/** Páginas que pueden salir en el menú y en el pie. Reservar tiene su propio botón y las legales van aparte. */
+export const NAV_PAGES = ["home", "rooms", "activities", "experiences", "restaurant", "gallery", "groups", "contact"] as const satisfies readonly PageSlug[];
+export type NavPage = (typeof NAV_PAGES)[number];
+export const NAV_PLACES = ["menu", "footer"] as const;
+
 export const isPageSlug = (slug: string): slug is PageSlug => (PAGE_SLUGS as readonly string[]).includes(slug);
 export const pagePath = (slug: string) => (slug === "home" ? "" : `/${slug}`);
 
-/** Agrega a una página guardada los bloques que el proyecto sumó después, en su lugar original. */
+/** Agrega a una página guardada los bloques y los campos que el proyecto sumó después, en su lugar original. */
 export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
-  const blocks = [...page.blocks];
+  const blocks = page.blocks.map((b) => {
+    const first = initial.blocks.find((x) => x.id === b.id && x.type === b.type);
+    const lacks = (k: "texts" | "facts") => Object.keys(first?.[k] ?? {}).some((key) => !(key in (b[k] ?? {})));
+    if (!first || (!lacks("texts") && !lacks("facts") && !(first.features && !b.features))) return b;
+    return { ...b, texts: { ...first.texts, ...b.texts }, ...(first.facts && { facts: { ...first.facts, ...b.facts } }), ...(first.features && { features: b.features ?? first.features }) };
+  });
   initial.blocks.forEach((b, i) => {
     if (blocks.some((x) => x.id === b.id)) return;
     const before = blocks.findIndex((x) => x.id === initial.blocks[i - 1]?.id);
     blocks.splice(before + 1, 0, b);
   });
-  return blocks.length === page.blocks.length ? page : { ...page, blocks };
+  return blocks.length === page.blocks.length && blocks.every((b, i) => b === page.blocks[i]) ? page : { ...page, blocks };
 }
 
 /** Lo que puede salir al público: sin bloques ni fichas ocultas, y nunca reseñas de ejemplo. */

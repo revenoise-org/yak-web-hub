@@ -7,6 +7,7 @@ const de: SeedTexts = {
   "home.direct.title": "Den besten Preis gibt's direkt bei uns.",
   "home.direct.text": "Hier reservieren und bei der Ankunft zahlen.",
   "home.direct.button": "Daten wählen",
+  "home.agenda.title": "Als Nächstes", "home.agenda.button": "Ganzes Programm ansehen",
   "home.activities.title": "Jede Woche ist was los",
   "home.activities.text": "Komm allein und geh mit einer neuen Gruppe.",
   "home.activities.button": "Alle Aktivitäten ansehen",
@@ -68,7 +69,7 @@ const de: SeedTexts = {
   "contact.title": "Kontakt", "contact.text": "Die Rezeption ist rund um die Uhr besetzt.",
   "contact.block.title": "Schreib uns", "contact.block.text": "Am schnellsten geht es über WhatsApp.",
   "book.title": "Buche deinen Aufenthalt", "book.text": "Direkt buchen und bei der Ankunft zahlen.",
-  "engine.title": "Deine Buchung geht bei Cloudbeds weiter", "engine.text": "Das ist unser sicheres Buchungssystem. Dort wählst du dein Zimmer und hinterlegst eine Karte als Garantie.", "engine.button": "Weiter zur Buchung",
+  "engine.title": "Letzter Schritt: deine Karte als Garantie", "engine.text": "Cloudbeds, unser sicheres Buchungssystem, öffnet sich mit deinen Daten und deinem Zimmer. Dort gibst du deine Angaben und eine Karte ein. Bis zur Ankunft wird nichts abgebucht.", "engine.button": "Karte hinterlegen",
   "privacy.title": "Datenschutz", "privacy.text": "Welche Daten wir abfragen, wofür und wie du uns dazu erreichst.",
   "privacy.who.n": "Wer verantwortlich ist", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, zwischen Calle 24 und 26, Centro, 77930 Bacalar, Q.R., Mexiko.",
   "privacy.what.n": "Was wir erheben", "privacy.what.t": "Bei einer Tischanfrage: Name, Telefon oder E-Mail, Datum, Uhrzeit, Personenzahl und deine Anmerkungen. Zimmerbuchungen und Kartendaten verarbeitet Cloudbeds. Diese Website fragt nie nach Kartendaten und speichert keine.",
@@ -76,7 +77,7 @@ const de: SeedTexts = {
   "privacy.rights.n": "Deine Rechte", "privacy.rights.t": "Du kannst deine Daten einsehen, berichtigen oder löschen lassen oder ihrer Nutzung widersprechen. Schreib der Rezeption per WhatsApp oder komm vorbei.",
   "cookies.title": "Cookies", "cookies.text": "Welche wir nutzen und wie du deine Meinung änderst.",
   "cookies.needed.n": "Notwendig", "cookies.needed.t": "Sie merken sich deine Sprache und deine Cookie-Auswahl. Die Website braucht sie, um zu funktionieren.",
-  "cookies.stats.n": "Messung", "cookies.stats.t": "Google Analytics und das Meta-Pixel zeigen uns, wie die Website genutzt wird. Sie starten nur, wenn du zustimmst.",
+  "cookies.stats.n": "Messung", "cookies.stats.t": "Google, Meta und TikTok zeigen uns, wie die Website genutzt wird und welche Anzeigen funktionieren. Sie starten nur, wenn du zustimmst.",
   "cookies.change.n": "Auswahl ändern", "cookies.change.t": "Nutze „Cookie-Einstellungen“ unten auf jeder Seite.",
 };
 export default de;

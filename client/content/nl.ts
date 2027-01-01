@@ -7,6 +7,7 @@ const nl: SeedTexts = {
   "home.direct.title": "De beste prijs krijg je als je direct boekt.",
   "home.direct.text": "Reserveer hier en betaal bij aankomst.",
   "home.direct.button": "Kies je data",
+  "home.agenda.title": "Binnenkort", "home.agenda.button": "Bekijk het hele programma",
   "home.activities.title": "Elke week iets te doen",
   "home.activities.text": "Kom alleen en vertrek met een nieuwe groepsapp.",
   "home.activities.button": "Bekijk alle activiteiten",
@@ -68,7 +69,7 @@ const nl: SeedTexts = {
   "contact.title": "Contact", "contact.text": "De receptie is 24 uur per dag open.",
   "contact.block.title": "Stuur ons een bericht", "contact.block.text": "Via WhatsApp gaat het het snelst.",
   "book.title": "Boek je verblijf", "book.text": "Boek direct en betaal bij aankomst.",
-  "engine.title": "Je boeking gaat verder bij Cloudbeds", "engine.text": "Dat is ons beveiligde boekingssysteem. Daar kies je je kamer en laat je een kaart achter als garantie.", "engine.button": "Verder met boeken",
+  "engine.title": "Laatste stap: je kaart als garantie", "engine.text": "Cloudbeds, ons veilige boekingssysteem, opent met je data en kamer al ingevuld. Daar vul je je gegevens en een kaart in. Er wordt niets afgeschreven tot je aankomt.", "engine.button": "Mijn kaart toevoegen",
   "privacy.title": "Privacyverklaring", "privacy.text": "Welke gegevens we vragen, waarom, en hoe je ons daarover bereikt.",
   "privacy.who.n": "Wie verantwoordelijk is", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, tussen Calle 24 en 26, Centro, 77930 Bacalar, Q.R., Mexico.",
   "privacy.what.n": "Wat we verzamelen", "privacy.what.t": "Bij een tafelaanvraag: je naam, telefoon of e-mail, datum, tijd, aantal personen en je opmerkingen. Kamerboekingen en kaartgegevens lopen via Cloudbeds. Deze site vraagt nooit om kaartgegevens en bewaart ze niet.",
@@ -76,7 +77,7 @@ const nl: SeedTexts = {
   "privacy.rights.n": "Je rechten", "privacy.rights.t": "Je kunt vragen om je gegevens in te zien, te corrigeren of te verwijderen, of bezwaar maken tegen het gebruik. App de receptie of kom langs.",
   "cookies.title": "Cookies", "cookies.text": "Welke we gebruiken en hoe je van gedachten verandert.",
   "cookies.needed.n": "Noodzakelijk", "cookies.needed.t": "Ze onthouden je taal en je cookiekeuze. De site heeft ze nodig om te werken.",
-  "cookies.stats.n": "Meting", "cookies.stats.t": "Google Analytics en de Meta-pixel laten ons zien hoe de site wordt gebruikt. Ze gaan alleen aan als je akkoord gaat.",
+  "cookies.stats.n": "Meting", "cookies.stats.t": "Google, Meta en TikTok laten ons zien hoe de site wordt gebruikt en welke advertenties werken. Ze gaan alleen aan als je akkoord gaat.",
   "cookies.change.n": "Je keuze wijzigen", "cookies.change.t": "Gebruik “Cookie-instellingen” onderaan elke pagina.",
 };
 export default nl;

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { ArrowUpRight, Clock, Plus } from "lucide-react";
 import type { WebBlock, WebItem, WebLang } from "@/lib/data/types";
 import type { PublicSlot } from "@/lib/agenda/public";
 import type { SiteContent } from "@/lib/data/web";
+import { socialLinks } from "@/lib/web/social";
 import { webStrings } from "@/lib/i18n/web";
-import { ADDRESS } from "@/lib/web/config";
+import { addressLine } from "@/lib/web/config";
 import { LOCALES } from "@/lib/web/langs";
 import { pickText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
@@ -14,18 +15,23 @@ import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { MAIN_ROADS, STREETS, WATER } from "@/client/map";
 import { webButton } from "./button";
 import { HouseMap } from "./house-map";
-import { ContinueBooking } from "./continue-booking";
-import { amenityIcons, SubBrand } from "./icons";
+import { BookingFlow } from "./booking-flow";
+import { amenityIcons, WithBadge } from "./icons";
 import { Picture } from "./media";
 import { RoomsBrowser, type RoomCard } from "./rooms";
 import { TableForm } from "./table-form";
+import { ComingUp, WeekAgenda, type AgendaDay } from "./week-agenda";
 
 export interface BlockContext { lang: WebLang; /** "/es" en la web, "/preview/es" en la vista previa. */ root: string; content: SiteContent; preview: boolean; /** En el editor cada texto y foto se puede elegir con un clic. */ edit?: boolean }
 type Props = { block: WebBlock; ctx: BlockContext };
 
 const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-8";
-const section = "py-16 sm:py-24";
-const h2 = "text-4xl leading-[1.05] sm:text-5xl";
+/**
+ * En computadora cada sección cabe completa en la ventana, debajo de la barra de reserva: espacios, títulos y fotos
+ * se miden con el alto (`svh`), entre un mínimo legible y el tamaño original. En celular y tableta no cambia.
+ */
+const section = "py-16 sm:py-24 lg:py-[clamp(1.5rem,5svh,6rem)]";
+const h2 = "text-4xl leading-[1.05] sm:text-5xl lg:text-[clamp(2.25rem,6svh,3rem)]";
 /** Inclinación ligera del brandbook; se endereza al pasar encima. */
 const tilt = (i: number) => cn("transition-transform duration-300 hover:rotate-0", i % 2 ? "rotate-[1.2deg]" : "-rotate-[1.2deg]");
 const say = (b: { texts: WebBlock["texts"] }, key: string, lang: WebLang) => pickText(b.texts[key], lang);
@@ -54,7 +60,7 @@ function Hero({ block, ctx }: Props) {
   const video = block.media.video ? content.media[block.media.video] : undefined;
   return (
     <section className="fx-hero relative flex min-h-[max(22rem,calc(100svh-20rem))] items-end overflow-clip bg-laguna sm:min-h-[max(26rem,calc(100svh-15rem))]">
-      <Picture {...mark(ctx, block, "image")} file={image} scene={block.scene} sizes="100vw" priority className="absolute inset-0" />
+      <Picture {...mark(ctx, block, "image")} file={image} scene={block.scene} sizes="100vw" priority drift className="absolute inset-0" />
       {video && <video src={video.url} poster={image?.url} autoPlay muted loop playsInline aria-hidden className="absolute inset-0 size-full object-cover motion-reduce:hidden" />}
       <div className={cn(wrap, "fx-hero-text pointer-events-none relative pt-40 pb-10 text-espuma [text-shadow:0_2px_4px_rgb(61_44_94/0.6),0_2px_26px_rgb(61_44_94/0.9)] *:pointer-events-auto sm:pb-16")}>
         <h1 className="max-w-4xl text-5xl leading-none sm:text-7xl lg:text-8xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h1>
@@ -68,8 +74,8 @@ function PageTitle({ block, ctx }: Props) {
   const { lang } = ctx;
   return (
     <section className="bg-agua">
-      <div className={cn(wrap, "py-12 sm:py-20")}>
-        <h1 className="text-5xl leading-none sm:text-7xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h1>
+      <div className={cn(wrap, "py-12 sm:py-20 lg:py-[clamp(1.5rem,5svh,5rem)]")}>
+        <h1 className="text-5xl leading-none sm:text-7xl lg:text-[clamp(3rem,9svh,4.5rem)]" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h1>
         <p className="mt-4 max-w-2xl text-lg text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
       </div>
     </section>
@@ -80,7 +86,7 @@ function Direct({ block, ctx }: Props) {
   const { lang, root } = ctx;
   return (
     <section className="bg-arena">
-      <div className={cn(wrap, "flex flex-wrap items-center justify-between gap-x-10 gap-y-5 py-8")}>
+      <div className={cn(wrap, "flex flex-wrap items-center justify-between gap-x-10 gap-y-5 py-8 lg:py-[clamp(1.25rem,3.5svh,2rem)]")}>
         <div><h2 className="text-2xl sm:text-3xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-1 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
         <Link href={`${root}/book`} className={webButton("dark")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link>
       </div>
@@ -95,7 +101,7 @@ function Heading({ block, ctx, href }: Props & { href?: string }) {
   const { lang } = ctx;
   return (
     <div className="flex flex-wrap items-end justify-between gap-6">
-      <div className="max-w-2xl"><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
+      <WithBadge block={block} className="max-w-2xl lg:max-w-[38rem] xl:max-w-[50rem]"><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-3 text-lg lg:mt-2" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></WithBadge>
       {href && <Link href={href} className={webButton("line", "border-current text-current")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link>}
     </div>
   );
@@ -106,12 +112,11 @@ function ActivitiesPreview({ block, ctx }: Props) {
   const t = webStrings[lang].rooms;
   return (
     <section className={cn(section, "relative overflow-x-clip")}>
-      <SubBrand name="days" />
       <div className={cn(wrap, "fx-rise")}><Heading block={block} ctx={ctx} href={`${root}/activities`} /></div>
-      <div className="mt-6"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(17rem,72vw)]"
+      <div className="mt-6 lg:mt-1"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(17rem,72vw)]"
         slides={itemsOf(content.lists.activities).map((item, i) => ({ id: item.id, content: (
           <article className={cn("h-full rounded-[22px] bg-espuma p-2.5 pb-5 shadow-lift", tilt(i))}>
-            <Picture file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="17rem" className="aspect-[4/5] rounded-[14px]" />
+            <Picture file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="17rem" className="aspect-[4/5] rounded-[14px] lg:aspect-auto lg:h-[clamp(9rem,calc(100svh-33rem),20rem)]" />
             <div className="px-2"><h3 className="mt-4 text-2xl leading-tight">{say(item, "name", lang)}</h3>
               <p className="mt-1"><Schedule item={item} ctx={ctx} /></p>
               <p className="mt-1 text-pretty">{say(item, "text", lang)}</p></div>
@@ -136,19 +141,18 @@ function ToursPreview({ block, ctx }: Props) {
   const { lang, root, content } = ctx;
   const t = webStrings[lang].rooms;
   const photo = (item: WebItem) => (item.mediaId ? content.media[item.mediaId] : undefined);
-  const slides = itemsOf(content.lists.experiences).map((item) => ({ id: item.id, backdrop: <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="fx-still size-full" />, content: (
-    <article className="flex h-full flex-col rounded-[22px] bg-espuma p-2.5 pb-5 text-noche shadow-lift">
-      <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="aspect-square rounded-[14px]" />
-      <div className="flex flex-1 flex-col items-start px-2"><h3 className="mt-4 text-2xl">{say(item, "name", lang)}</h3>
+  const slides = itemsOf(content.lists.experiences).map((item) => ({ id: item.id, backdrop: <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="size-full" />, content: (
+    <article className="flex h-full flex-col rounded-[22px] bg-espuma p-2.5 pb-5 text-noche shadow-lift lg:min-h-[clamp(17rem,calc(100svh-24rem),26rem)] lg:flex-row lg:pb-2.5">
+      <Picture file={photo(item)} scene={item.scene} sizes="20rem" className="aspect-square rounded-[14px] lg:aspect-auto lg:w-[46%] lg:shrink-0" />
+      <div className="flex flex-1 flex-col items-start px-2 lg:px-6 lg:pb-4"><h3 className="mt-4 text-2xl">{say(item, "name", lang)}</h3>
         <p className="mt-1 mb-3 flex-1 text-pretty">{say(item, "text", lang)}</p>
         <TourPrice item={item} lang={lang} />
         <TourButton item={item} ctx={ctx} className={webButton("primary", "mt-4 w-full px-4 tracking-[0.06em]")} /></div>
     </article>) }));
   return (
     <section className={cn(section, "relative overflow-x-clip bg-noche text-espuma")}>
-      <SubBrand name="tours" />
-      <div className={cn(wrap, "relative z-[1]")}><Heading block={block} ctx={ctx} href={`${root}/experiences`} /></div>
-      <div className="mt-6"><CardCarousel depth gap={36} slides={slides} slideClass="!w-[min(20rem,74vw)]" label={say(block, "title", lang)} previous={t.previous} next={t.next} /></div>
+      <div className={cn(wrap, "fx-rise relative z-[1]")}><Heading block={block} ctx={ctx} href={`${root}/experiences`} /></div>
+      <div className="mt-6 lg:mt-1"><CardCarousel depth gap={36} slides={slides} slideClass="!w-[min(20rem,74vw)] lg:!w-[40rem]" label={say(block, "title", lang)} previous={t.previous} next={t.next} /></div>
     </section>
   );
 }
@@ -169,25 +173,22 @@ function RoomsPreview({ block, ctx }: Props) {
   const t = webStrings[lang];
   return (
     <section className={cn(section, "relative")}>
-      <SubBrand name="rooms" />
       <div className={wrap}>
-        <Heading block={block} ctx={ctx} href={`${root}/rooms`} />
-        <div className="mt-10 rounded-[22px] bg-agua px-3 py-8 sm:p-10"><RoomsBrowser rooms={roomCards(itemsOf(content.lists.rooms), ctx)} t={t.rooms} /></div>
+        <div className="fx-rise"><Heading block={block} ctx={ctx} href={`${root}/rooms`} /></div>
+        <div className="fx-rise mt-10 rounded-[22px] bg-agua px-3 py-8 sm:p-10 lg:mt-[clamp(0.75rem,2.5svh,2.5rem)] lg:p-[clamp(0.75rem,2.5svh,2.5rem)]"><RoomsBrowser rooms={roomCards(itemsOf(content.lists.rooms), ctx)} t={t.rooms} tile="lg:min-h-[clamp(16.5rem,calc(78svh-16.4rem),34rem)]" /></div>
       </div>
     </section>
   );
 }
 
-/** Lo que hay en la casa. La lista viene de Cloudbeds. */
+/** Lo que hay en la casa. La lista viene de Configuración de la web. */
 function Amenities({ block, ctx }: Props) {
   const { lang, content } = ctx;
   const { amenities: names, rooms: t } = webStrings[lang];
   return (
     <section className={cn(section, "overflow-x-clip bg-agua")}>
-      <div className={cn(wrap, "text-center")}>
-        <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
-      </div>
-      <div className="mt-6"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.amenities.map((a, i) => { const Icon = amenityIcons[a]; return { id: a, content: (
+      <WithBadge block={block} className={cn(wrap, "justify-center text-center has-[svg]:text-left")}><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-3 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></WithBadge>
+      <div className="mt-6 lg:mt-1"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.amenities.map((a, i) => { const Icon = amenityIcons[a]; return { id: a, content: (
         <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-lift", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{names[a]}</span></div>) }; })} /></div>
     </section>
   );
@@ -198,12 +199,11 @@ function Lagoon({ block, ctx }: Props) {
   const { lang, content } = ctx;
   return (
     <section className="fx-zoom relative">
-      <SubBrand name="dock" />
       <div className="fx-zoom-view relative min-h-[34rem] overflow-clip">
-        <div className="fx-zoom-photo absolute inset-0"><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="100vw" className="fx-still !absolute inset-0" /></div>
+        <div className="fx-zoom-photo absolute inset-0"><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="100vw" className="!absolute inset-0" /></div>
         <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-noche/50 to-transparent to-50%" />
         <div className={cn(wrap, "pointer-events-none relative pt-28 text-espuma [text-shadow:0_1px_14px_rgb(61_44_94/0.75)] *:pointer-events-auto sm:pt-32")}>
-          <h2 className="max-w-4xl text-5xl leading-none sm:text-7xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-5 max-w-2xl text-xl font-medium text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
+          <WithBadge block={block} className="[&_p]:[text-shadow:none] max-sm:items-start"><h2 className="max-w-4xl text-4xl leading-none sm:text-7xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2></WithBadge><p className="mt-5 max-w-2xl text-xl font-medium text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
         </div>
       </div>
     </section>
@@ -214,11 +214,12 @@ function Location({ block, ctx }: Props) {
   const { lang, content } = ctx;
   const t = webStrings[lang];
   return (
-    <section className="relative overflow-clip bg-agua py-10 lg:flex lg:min-h-[44rem] lg:items-center">
+    <section className="relative overflow-clip bg-agua py-10 lg:flex lg:min-h-[clamp(30rem,calc(100svh-5.5rem),44rem)] lg:items-center">
       <div className={cn(wrap, "pointer-events-none relative z-10")}>
         <div className="pointer-events-auto -rotate-1 rounded-[22px] bg-espuma p-6 shadow-lift sm:p-8 lg:max-w-[23rem]">
           <h2 className="text-3xl leading-[1.05] sm:text-4xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
-          <address className="mt-4 text-lg not-italic">{ADDRESS.street}, {ADDRESS.postalCode} {ADDRESS.city}, {ADDRESS.region}</address>
+          <address className="mt-4 text-lg not-italic">{addressLine(content.site)}</address>
+          {content.site.checkIn && content.site.checkOut && <p className="mt-3">{t.flow.arrive} <strong>{content.site.checkIn}</strong>. {t.flow.leave} <strong>{content.site.checkOut}</strong>.</p>}
           <p className="mt-3 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
           {content.site.map && <a href={content.site.map} {...external} className={webButton("dark", "mt-6")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></a>}
         </div>
@@ -262,7 +263,7 @@ function Faq({ block, ctx }: Props) {
         <div className="divide-y divide-noche/20 border-y border-noche/20">
           {block.items?.map((item) => (
             <details key={item.id} name={ctx.edit ? undefined : block.id} open={ctx.edit || undefined} className="fx-faq fx-rise group">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-bold [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-14 cursor-pointer lg:min-h-[clamp(2.75rem,7svh,3.5rem)] lg:py-1.5 list-none items-center justify-between gap-4 py-3 text-lg font-bold [&::-webkit-details-marker]:hidden">
                 <span {...mark(ctx, block, "question", item)}>{say(item, "question", lang)}</span><Plus aria-hidden className="size-9 shrink-0 rounded-full p-2 transition group-open:rotate-45 group-open:bg-atardecer group-hover:bg-arena" />
               </summary>
               <p className="max-w-prose pb-5 text-lg text-pretty" {...mark(ctx, block, "answer", item)}>{say(item, "answer", lang)}</p>
@@ -296,7 +297,7 @@ function ActivitiesList({ block, ctx }: Props) {
 function RoomsList({ block, ctx }: Props) {
   return (
     <section className={section}>
-      <div className={wrap}><RoomsBrowser rooms={roomCards(block.items ?? [], ctx, block)} t={webStrings[ctx.lang].rooms} all={ctx.edit} level="h2" /></div>
+      <div className={wrap}><RoomsBrowser rooms={roomCards(block.items ?? [], ctx, block)} t={webStrings[ctx.lang].rooms} all={ctx.edit} level="h2" tile="lg:min-h-[clamp(20rem,calc(100svh-17rem),34rem)]" /></div>
     </section>
   );
 }
@@ -335,45 +336,38 @@ function Gallery({ block, ctx }: Props) {
   );
 }
 
-function SlotPrice({ slot, lang }: { slot: PublicSlot; lang: WebLang }) {
+const slotPrice = ({ guestPrice: a, externalPrice: b }: PublicSlot, lang: WebLang) => {
   const t = webStrings[lang];
-  const { guestPrice: a, externalPrice: b } = slot;
-  if (a === undefined || b === undefined) return null;
-  const say = (n: number) => (n === 0 ? t.free : money(n, lang));
-  return <p className="mt-1">{a === b ? say(a) : `${t.agenda.guests}: ${say(a)}. ${t.agenda.visitors}: ${say(b)}.`}</p>;
-}
+  if (a === undefined || b === undefined) return "";
+  const amount = (n: number) => (n === 0 ? t.free : money(n, lang));
+  return a === b ? amount(a) : `${t.agenda.guests}: ${amount(a)}. ${t.agenda.visitors}: ${amount(b)}.`;
+};
+const agendaDays = ({ content, lang }: BlockContext): AgendaDay[] => (content.agenda?.days ?? []).map(({ date, slots }) => ({ date, slots: slots.map((s) => ({
+  id: s.id, night: s.kind === "night", startTime: s.startTime, endTime: s.endTime, name: pickText(s.name, lang), text: pickText(s.description, lang), talent: s.talent ?? "", who: [s.talent, ...s.details].filter(Boolean).join(", "), price: slotPrice(s, lang),
+  status: s.status && s.status !== "cancelled" ? webStrings[lang].agenda.status[s.status] : "",
+})) }));
 
 function Agenda({ block, ctx }: Props) {
-  const { lang, content } = ctx;
-  const t = webStrings[lang].agenda;
-  if (!content.agenda?.days.some((d) => d.slots.length)) return null;
-  const day = new Intl.DateTimeFormat(LOCALES[lang], { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const { lang } = ctx, days = agendaDays(ctx);
+  if (!days.some((d) => d.slots.length)) return null;
   return (
-    <section className={cn(section, "bg-noche text-espuma")}>
+    <section id="agenda" className={cn(section, "scroll-mt-20 bg-noche text-espuma")}>
       <div className={wrap}>
-        <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
-        <ol className="mt-10 divide-y divide-espuma/25 border-y border-espuma/25">
-          {content.agenda.days.map(({ date, slots }) => (
-            <li key={date} className="fx-rise grid gap-x-10 gap-y-3 py-6 md:grid-cols-[14rem_1fr]">
-              <h3 className="text-2xl first-letter:uppercase"><time dateTime={date}>{day.format(new Date(`${date}T00:00:00Z`))}</time></h3>
-              {!slots.length && <p className="self-center">{t.empty}</p>}
-              <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                {slots.map((s) => (
-                  <li key={s.id} className={cn("border-l-4 pl-4", s.kind === "night" ? "border-atardecer" : "border-laguna")}>
-                    <p className="tabular-nums">{s.startTime} – {s.endTime}</p>
-                    <h4 className="font-heading text-xl font-bold">{pickText(s.name, lang)}</h4>
-                    {(s.talent || s.details.length > 0) && <p className="font-medium text-arena">{[s.talent, ...s.details].filter(Boolean).join(", ")}</p>}
-                    <p className="text-pretty">{pickText(s.description, lang)}</p>
-                    <SlotPrice slot={s} lang={lang} />
-                    {s.status && s.status !== "cancelled" && <p className="mt-1 text-sm">{t.status[s.status]}</p>}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
+        <WithBadge block={block}><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-2 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></WithBadge>
+        <WeekAgenda days={days} lang={lang} label={say(block, "title", lang)} empty={webStrings[lang].agenda.empty} />
       </div>
     </section>
+  );
+}
+
+function AgendaPreview({ block, ctx }: Props) {
+  const { lang, root } = ctx, days = agendaDays(ctx);
+  if (!days.some((d) => d.slots.length)) return null;
+  return (
+    <ComingUp days={days} lang={lang}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:flex-col lg:items-start"><h2 className="text-3xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
+        <Link href={`${root}/activities#agenda`} className={webButton("line", "min-h-11 border-current px-5 text-current")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link></div>
+    </ComingUp>
   );
 }
 
@@ -384,8 +378,8 @@ function Promos({ block, ctx }: Props) {
   return (
     <section className="bg-arena">
       <div className={cn(wrap, "relative py-12")}>
-        <SubBrand name="bar" className="top-3 translate-y-0" /><h2 className="pr-24 text-3xl sm:pr-32" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
-        <ul className="mt-10 divide-y divide-noche/25">
+        <WithBadge block={block}><h2 className="text-3xl sm:text-4xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2></WithBadge>
+        <ul className="mt-6 divide-y divide-noche/25">
           {content.promos.map((p) => (
             <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-8 py-3">
               <div><h3 className="text-xl">{pickText(p.name, lang)}</h3><p>{pickText(p.description, lang)}</p>
@@ -406,9 +400,10 @@ function MenuBlock({ block, ctx }: Props) {
   return (
     <section className={section}>
       <div className={cn(wrap, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
-        <div className="relative"><SubBrand name="kitchen" className="right-3 text-[0.6rem] sm:-right-5 sm:text-sm" /><Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-lift" /></div>
-        <div>
-          <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
+        <Picture {...mark(ctx, block, "image")} file={block.media.image ? content.media[block.media.image] : undefined} scene={block.scene} sizes="(min-width:1024px) 50vw, 100vw" className="aspect-[4/3] rounded-[22px] shadow-lift" />
+        <div className="fx-rise">
+          <WithBadge block={block}><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2></WithBadge><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
+          {block.facts?.openTime && block.facts.closeTime && <p className="mt-4 flex items-center gap-2 font-bold"><Clock aria-hidden className="size-5" />{webStrings[lang].flow.hours}: {block.facts.openTime} – {block.facts.closeTime}</p>}
           {!!block.items?.length && <ul className="mt-6 divide-y divide-noche/20">{block.items.map((item) => (
             <li key={item.id} className="flex items-baseline justify-between gap-6 py-3"><div><h3 className="text-lg" {...mark(ctx, block, "name", item)}>{say(item, "name", lang)}</h3><p {...mark(ctx, block, "text", item)}>{say(item, "text", lang)}</p></div>{item.price !== undefined && <p className="font-bold">{money(item.price, lang)}</p>}</li>
           ))}</ul>}
@@ -446,15 +441,16 @@ function Groups({ block, ctx }: Props) {
 
 function ContactBlock({ block, ctx }: Props) {
   const { lang, content } = ctx;
-  const { site } = content;
-  const socials = [["Instagram", site.instagram], ["Facebook", site.facebook], ["TikTok", site.tiktok]].filter(([, url]) => url);
+  const { site } = content, link = "py-2 text-lg font-bold underline underline-offset-4";
   return (
     <section className="pt-16 sm:pt-24">
       <div className={wrap}>
         <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
           {site.whatsapp && <a href={site.whatsapp} {...external} className={webButton("dark")}>{webStrings[lang].whatsapp}</a>}
-          {socials.map(([name, url]) => <a key={name} href={url} {...external} className="py-2 text-lg font-bold underline underline-offset-4">{name}</a>)}
+          {site.phone && <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className={link}>{site.phone}</a>}
+          {site.email && <a href={`mailto:${site.email}`} className={link}>{site.email}</a>}
+          {socialLinks(site).map(({ name, url }) => <a key={name} href={url} {...external} className={link}>{name}</a>)}
         </div>
       </div>
     </section>
@@ -462,17 +458,15 @@ function ContactBlock({ block, ctx }: Props) {
 }
 
 function Engine({ block, ctx }: Props) {
-  const { lang, content } = ctx;
-  const t = webStrings[lang];
+  const { lang, content } = ctx, t = webStrings[lang];
+  const card = { title: say(block, "cardTitle", lang), text: say(block, "cardText", lang), button: say(block, "button", lang) };
+  const items = roomsOf(content).filter((i) => i.visible), rooms = roomCards(items, ctx).map((r, i) => ({ ...r, people: Number(items[i].plain.people) || 0, code: items[i].plain.code ?? "" }));
   return (
-    <section className={section}>
-      <div className={cn(wrap, "max-w-3xl")}>
-        <h2 className="text-3xl sm:text-4xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-3 text-lg text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-6 rounded-xl bg-agua p-6">
-          <ContinueBooking url={cloudbedsUrl(content, lang)} label={say(block, "button", lang)} lang={lang} t={t.booking} />
-          {ctx.edit && <span className="font-bold underline" {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span>}
-        </div>
-        <p className="mt-5 font-bold">{t.booking.payOnArrival}</p>
+    <section className="py-8 sm:py-12">
+      <div className={wrap}>
+        {/* En el editor solo se cambian los textos del último paso. */}
+        {ctx.edit ? <div className="max-w-md rounded-[22px] bg-agua p-6"><h3 className="text-2xl" {...mark(ctx, block, "cardTitle")}>{card.title}</h3><p className="mt-2" {...mark(ctx, block, "cardText")}>{card.text}</p><span className={webButton("primary", "mt-5 w-full")} {...mark(ctx, block, "button")}>{card.button}</span></div>
+          : <BookingFlow url={cloudbedsUrl(content, lang)} lang={lang} t={t} rooms={rooms} card={card} />}
       </div>
     </section>
   );
@@ -490,7 +484,7 @@ function Legal({ block, ctx }: Props) {
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
   hero: Hero, page_title: PageTitle, direct: Direct, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
   reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
-  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, agenda: Agenda, amenities: Amenities,
+  groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
 };
 
 export function Block({ block, ctx }: Props) {

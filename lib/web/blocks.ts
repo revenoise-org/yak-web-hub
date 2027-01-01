@@ -1,38 +1,70 @@
-import type { BlockType } from "@/lib/data/types";
+import type { Area } from "@/client/areas";
+import { SOCIALS } from "./social";
+import type { BlockBadge, BlockType, WebBlock } from "@/lib/data/types";
 
 /** Qué campos tiene cada bloque. De aquí salen el editor, la validación y las pruebas. */
 export interface BlockDef {
   texts: readonly string[];
   media?: readonly ("image" | "video")[];
   links?: readonly string[];
-  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean };
+  /** Datos sin traducir. Los que terminan en "Time", "In" u "Out" son horas. */
+  facts?: readonly string[];
+  /** Lista de servicios de la casa. */
+  amenities?: boolean;
+  /** Submarca que lleva la sección. "": puede llevar una, pero de entrada no. */
+  badge?: Area | "";
+  item?: { texts: readonly string[]; plain?: readonly string[]; media?: boolean; price?: boolean; schedule?: boolean; /** Galería, tipo y qué incluye. */ room?: boolean; /** Título y descripción propios para buscadores. */ seo?: boolean; /** Páginas del menú: no se agregan ni se quitan, solo cambian de lugar, nombre y dónde salen. */ nav?: boolean };
 }
 
 export const blockDefs: Record<BlockType, BlockDef> = {
   hero: { texts: ["title", "text"], media: ["image", "video"] },
   page_title: { texts: ["title", "text"] },
   direct: { texts: ["title", "text", "button"] },
-  activities_preview: { texts: ["title", "text", "button"] },
-  tours_preview: { texts: ["title", "text", "button"] },
-  rooms_preview: { texts: ["title", "text", "button"] },
-  // La lista sale de Cloudbeds.
-  amenities: { texts: ["title", "text"] },
-  lagoon: { texts: ["title", "text"], media: ["image"] },
+  activities_preview: { texts: ["title", "text", "button"], badge: "days" },
+  tours_preview: { texts: ["title", "text", "button"], badge: "tours" },
+  rooms_preview: { texts: ["title", "text", "button"], badge: "rooms" },
+  // La lista sale de Configuración de la web.
+  amenities: { texts: ["title", "text"], badge: "" },
+  lagoon: { texts: ["title", "text"], media: ["image"], badge: "dock" },
   location: { texts: ["title", "text", "button"] },
   reviews: { texts: ["title"], item: { texts: [], plain: ["quote", "author", "source", "url"] } },
   faq: { texts: ["title"], item: { texts: ["question", "answer"] } },
   activities_list: { texts: [], item: { texts: ["name", "text"], media: true, price: true, schedule: true } },
-  rooms_list: { texts: [], item: { texts: ["name", "text"], media: true, room: true } },
+  rooms_list: { texts: [], item: { texts: ["name", "text"], plain: ["people", "cloudbedsId", "code"], media: true, room: true, seo: true } },
   tours_list: { texts: [], item: { texts: ["name", "text", "priceNote", "button"], plain: ["link"], media: true, price: true } },
   gallery: { texts: [], item: { texts: ["caption"], media: true } },
   // Las promos y la agenda salen del Hub, en Agenda.
-  promos: { texts: ["title"] },
-  agenda: { texts: ["title", "text"] },
-  menu: { texts: ["title", "text", "button"], media: ["image"], links: ["menu"], item: { texts: ["name", "text"], price: true } },
+  promos: { texts: ["title"], badge: "bar" },
+  agenda: { texts: ["title", "text"], badge: "" },
+  agenda_preview: { texts: ["title", "button"] },
+  menu: { texts: ["title", "text", "button"], media: ["image"], links: ["menu"], facts: ["openTime", "closeTime"], badge: "kitchen", item: { texts: ["name", "text"], price: true } },
   table_form: { texts: ["title", "text"] },
   groups: { texts: ["title", "text", "button"], media: ["image"], links: ["button"] },
   contact: { texts: ["title", "text"] },
-  engine: { texts: ["title", "text", "button"] },
+  engine: { texts: ["cardTitle", "cardText", "button"] },
   legal: { texts: [], item: { texts: ["title", "text"] } },
-  site: { texts: [], links: ["whatsapp", "instagram", "facebook", "tiktok", "map", "booking"] },
+  site: { texts: [], links: ["whatsapp", ...SOCIALS.map((s) => s.id), "map", "booking"], facts: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "phone", "email"], amenities: true },
+  // Menú y pie de página, en todas las páginas.
+  site_frame: { texts: ["title", "text"], item: { texts: ["name"], nav: true } },
 };
+
+export const BADGE_SIDES = ["left", "right"] as const, BADGE_SIZES = ["s", "m", "l"] as const;
+/** El sticker que le toca a una sección; `null` si no lleva. */
+export function badgeOf(block: WebBlock): (BlockBadge & { area: Area }) | null {
+  const area = (block.badge?.area ?? blockDefs[block.type].badge ?? "") as Area | "";
+  return area ? { area, side: block.badge?.side ?? "left", size: block.badge?.size ?? "m" } : null;
+}
+export const isTimeFact = (key: string) => /(Time|In|Out)$/.test(key);
+
+/** Lo que se llena en Configuración de la web. Cada pestaña es un bloque de una página: no hay copias. `only`: qué campos enseña, si el bloque se reparte en varias. */
+export const HOUSE_BLOCKS = [
+  { id: "house", slug: "site", block: "links", type: "site", only: ["checkIn", "checkOut", "street", "postalCode", "city", "region", "amenities", "map", "booking"] },
+  { id: "contact", slug: "site", block: "links", type: "site", only: ["whatsapp", "phone", "email", ...SOCIALS.map((s) => s.id)] },
+  { id: "rooms", slug: "rooms", block: "list", type: "rooms_list" }, { id: "experiences", slug: "experiences", block: "list", type: "tours_list" },
+  { id: "activities", slug: "activities", block: "list", type: "activities_list" }, { id: "restaurant", slug: "restaurant", block: "menu", type: "menu" },
+  { id: "frame", slug: "site", block: "frame", type: "site_frame" },
+] as const satisfies readonly { id: string; slug: string; block: string; type: BlockType; only?: readonly string[] }[];
+export type HouseTab = (typeof HOUSE_BLOCKS)[number]["id"];
+/** Pestañas de Configuración de la web. Buscadores junta todas las páginas. */
+export const WEB_TABS = [...HOUSE_BLOCKS.map((h) => h.id), "seo"] as const;
+export type WebTab = HouseTab | "seo";

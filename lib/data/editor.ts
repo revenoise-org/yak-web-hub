@@ -5,14 +5,16 @@ import sharp from "sharp";
 import { seed } from "@/data/seed";
 import { detectFile } from "@/lib/files";
 import { IMAGE_STEPS, isMediaFile, MEDIA_RULES, mediaFileName, mediaTopic, type MediaError } from "@/lib/web/media-rules";
+import { HOUSE_BLOCKS } from "@/lib/web/blocks";
 import { countToConfirm, pendingByLang, sanitizePage } from "@/lib/web/edit";
 import { WEB_LANGS } from "@/lib/web/langs";
-import { discardDraft, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
+import { roomPath } from "@/lib/web/rooms";
+import { discardDraft, publishData, publishDraft, restoreVersion, saveDraft } from "@/lib/web/record";
 import { audit } from "./audit";
 import { authorize } from "./index";
 import { getStored, publicFileUrl, putFile } from "./files";
 import { store, systemStore } from "./store";
-import type { MediaFile, WebPage, WebRecord } from "./types";
+import type { Localized, MediaFile, WebBlock, WebPage, WebRecord } from "./types";
 import { composeContent, currentRecord, listMedia, readRecords, refreshWeb } from "./web";
 
 /** Editor de la web: todo exige permiso de web_editor. */
@@ -73,14 +75,73 @@ export async function savePage(slug: string, rev: number, input: unknown): Promi
   return fields.length ? { ok: false, error: "invalid", fields } : result;
 }
 
+const publishNow = async (by: string, slug: string) => {
+  await audit(by, "web_published", slug);
+  refreshWeb();
+  for (const lang of WEB_LANGS) revalidatePath(`/web/${lang}/og`);
+};
+
+/** Publica un cambio puntual de una página, sin publicar el resto de su borrador. `mine`: qué errores son de ese cambio. */
+async function publishPart(slug: string, rev: number, edit: (page: WebPage) => unknown, mine: (field: string) => boolean): Promise<EditorResult> {
+  const { user } = await authorize("web_editor", "edit");
+  const media = await listMedia();
+  let fields: string[] = [];
+  const result = await change(slug, (r) => {
+    const put = (page: WebPage) => sanitizePage(page, edit(page), media);
+    const live = put(r.published), draft = r.draft && put(r.draft);
+    // Otros bloques del borrador pueden traer pendientes: aquí solo cuenta lo que se está guardando.
+    fields = [...new Set([...live.errors, ...(draft?.errors ?? [])])].filter(mine);
+    return live.page && !live.errors.length ? publishData(r, rev, live.page, draft ? (draft.page ?? r.draft) : undefined, stamp(user.id)) : null;
+  });
+  if (fields.length) return { ok: false, error: "invalid", fields };
+  if (result.ok) await publishNow(user.id, slug);
+  return result;
+}
+
+/** Configuración de la web: guarda un solo bloque de una página y lo publica. */
+export async function saveBlockData(slug: string, rev: number, input: unknown): Promise<EditorResult> {
+  await authorize("web_editor", "edit");
+  const block = input as WebBlock | null;
+  if (!block || typeof block !== "object" || !HOUSE_BLOCKS.some((h) => h.slug === slug && h.block === block.id)) return { ok: false, error: "invalid", fields: [] };
+  return publishPart(slug, rev, (page) => ({ ...page, blocks: page.blocks.map((b) => (b.id === block.id ? { ...block, visible: b.visible } : b)) }), (e) => e.startsWith(`${block.id}.`));
+}
+
+/** Cómo sale una página en buscadores y al compartirla. `rooms` trae lo propio de cada habitación. */
+export interface SeoPage { slug: string; rev: number; hasDraft: boolean; seoTitle: Localized; seoDescription: Localized; seoImage?: string; icon?: string; rooms?: SeoRoom[] }
+export interface SeoRoom { id: string; texts: Record<string, Localized>; mediaId?: string; path: string }
+export type SeoResult = { ok: true; page: SeoPage } | Extract<EditorResult, { ok: false }>;
+
+function toSeo({ slug, rev, page, hasDraft }: Pick<EditorState, "slug" | "rev" | "page" | "hasDraft">): SeoPage {
+  const list = page.blocks.flatMap((b) => (b.type === "rooms_list" ? (b.items ?? []) : []));
+  const rooms = list.map((r) => ({ id: r.id, texts: r.texts, path: roomPath(r, list), ...(r.mediaId && { mediaId: r.mediaId }) }));
+  return { slug, rev, hasDraft, seoTitle: page.seoTitle, seoDescription: page.seoDescription, ...(page.seoImage && { seoImage: page.seoImage }), ...(page.icon && { icon: page.icon }), ...(rooms.length && { rooms }) };
+}
+
+export async function getSeoPages(): Promise<{ pages: SeoPage[]; media: MediaFile[] }> {
+  await authorize("web_editor", "view");
+  const [records, media] = await Promise.all([readRecords(), listMedia()]);
+  return { pages: records.map((r) => toSeo({ slug: r.slug, rev: r.rev, page: r.draft ?? r.published, hasDraft: !!r.draft })), media: media.reverse() };
+}
+
+export async function saveSeo(slug: string, rev: number, input: unknown): Promise<SeoResult> {
+  await authorize("web_editor", "edit");
+  const raw = input as Partial<SeoPage> | null;
+  if (!raw || typeof raw !== "object") return { ok: false, error: "invalid", fields: [] };
+  const rooms = new Map((Array.isArray(raw.rooms) ? raw.rooms : []).map((r) => [r?.id, r?.texts] as const));
+  const result = await publishPart(slug, rev, (page) => ({
+    ...page, seoTitle: raw.seoTitle, seoDescription: raw.seoDescription, seoImage: raw.seoImage, icon: raw.icon,
+    blocks: page.blocks.map((b) => (b.type !== "rooms_list" ? b : { ...b, items: b.items?.map((i) => {
+      const own = rooms.get(i.id);
+      return own ? { ...i, texts: { ...i.texts, seoTitle: own.seoTitle, seoDescription: own.seoDescription } } : i;
+    }) })),
+  }), () => false);
+  return result.ok ? { ok: true, page: toSeo(result.state) } : result;
+}
+
 export async function publishPage(slug: string, rev: number): Promise<EditorResult> {
   const { user } = await authorize("web_editor", "edit");
   const result = await change(slug, (r) => publishDraft(r, rev, stamp(user.id)));
-  if (result.ok) {
-    await audit(user.id, "web_published", slug);
-    refreshWeb();
-    for (const lang of WEB_LANGS) revalidatePath(`/web/${lang}/og`);
-  }
+  if (result.ok) await publishNow(user.id, slug);
   return result;
 }
 

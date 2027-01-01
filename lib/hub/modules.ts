@@ -6,7 +6,7 @@ export const MODULES: Record<Exclude<GroupId, "settings">, readonly HubPageId[]>
   agenda: ["agenda_week", "agenda_activities", "agenda_events", "agenda_promos", "agenda_results"],
   operations: ["ops_promotions", "ops_rooms", "ops_availability", "table_reservations"],
   metrics: ["metrics_web", "metrics_ads", "metrics_organic", "metrics_operation", "metrics_reports"],
-  web: ["request_new", "request_status", "web_editor"],
+  web: ["request_new", "request_status", "web_info", "web_editor"],
 };
 export type ModuleGroup = keyof typeof MODULES;
 export const MODULE_GROUPS = Object.keys(MODULES) as ModuleGroup[];

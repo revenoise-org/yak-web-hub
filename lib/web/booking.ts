@@ -12,8 +12,11 @@ export function bookingRange(checkIn: string | null | undefined, checkOut: strin
   return isDate(checkIn) && isDate(checkOut) && checkIn >= today && checkOut > checkIn ? { checkIn, checkOut } : null;
 }
 
-export function bookingUrl(base: string, range: BookingRange | null): string {
-  return range ? `${base}#checkin=${range.checkIn}&checkout=${range.checkOut}` : base;
+/** Cloudbeds lee las fechas, las personas y el tipo de cuarto (su código corto) después del "#". */
+export function bookingUrl(base: string, range: BookingRange | null, more: { adults?: number; children?: number; code?: string } = {}): string {
+  if (!range) return base;
+  const { adults, children, code } = more;
+  return `${base}#${new URLSearchParams({ checkin: range.checkIn, checkout: range.checkOut, ...(adults && { adults: String(adults) }), ...(children && { kids: String(children) }), ...(code && { room_type: code }) })}`;
 }
 
 export function addDays(date: string, days: number): string {

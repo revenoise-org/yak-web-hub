@@ -7,6 +7,7 @@ const pt: SeedTexts = {
   "home.direct.title": "O melhor preço é reservando direto.",
   "home.direct.text": "Reserve aqui e pague na chegada.",
   "home.direct.button": "Escolher datas",
+  "home.agenda.title": "O que vem por aí", "home.agenda.button": "Ver a agenda completa",
   "home.activities.title": "Toda semana tem alguma coisa",
   "home.activities.text": "Venha por conta própria e vá embora com um grupo novo no WhatsApp.",
   "home.activities.button": "Ver todas as atividades",
@@ -68,7 +69,7 @@ const pt: SeedTexts = {
   "contact.title": "Contato", "contact.text": "A recepção funciona 24 horas.",
   "contact.block.title": "Escreva para a gente", "contact.block.text": "O mais rápido é pelo WhatsApp.",
   "book.title": "Reserve sua estadia", "book.text": "Reserve direto e pague na chegada.",
-  "engine.title": "Sua reserva continua no Cloudbeds", "engine.text": "É o nosso sistema seguro de reservas. Lá você escolhe o quarto e deixa um cartão como garantia.", "engine.button": "Continuar a reserva",
+  "engine.title": "Última etapa: seu cartão como garantia", "engine.text": "O Cloudbeds, nosso sistema seguro de reservas, abre com suas datas e seu quarto já preenchidos. Lá você deixa seus dados e um cartão. Nada é cobrado até você chegar.", "engine.button": "Adicionar meu cartão",
   "privacy.title": "Aviso de privacidade", "privacy.text": "Que dados pedimos, para quê e como falar com a gente sobre eles.",
   "privacy.who.n": "Quem é responsável", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, entre Calle 24 e 26, Centro, 77930 Bacalar, Q.R., México.",
   "privacy.what.n": "O que coletamos", "privacy.what.t": "Ao pedir uma mesa: seu nome, telefone ou e-mail, data, horário, número de pessoas e suas observações. As reservas de quarto e os dados de cartão ficam com o Cloudbeds. Este site nunca pede nem guarda dados de cartão.",
@@ -76,7 +77,7 @@ const pt: SeedTexts = {
   "privacy.rights.n": "Seus direitos", "privacy.rights.t": "Você pode pedir para ver, corrigir ou apagar seus dados, ou se opor ao uso deles. Fale com a recepção pelo WhatsApp ou venha nos ver.",
   "cookies.title": "Cookies", "cookies.text": "Quais usamos e como mudar de ideia.",
   "cookies.needed.n": "Necessários", "cookies.needed.t": "Eles lembram seu idioma e sua escolha de cookies. O site precisa deles para funcionar.",
-  "cookies.stats.n": "Medição", "cookies.stats.t": "O Google Analytics e o pixel da Meta mostram como o site é usado. Só são ativados se você aceitar.",
+  "cookies.stats.n": "Medição", "cookies.stats.t": "Google, Meta e TikTok nos ajudam a saber como o site é usado e quais anúncios funcionam. Só são ativados se você aceitar.",
   "cookies.change.n": "Mudar sua escolha", "cookies.change.t": "Use “Configurar cookies” no final de qualquer página.",
 };
 export default pt;
