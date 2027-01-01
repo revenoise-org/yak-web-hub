@@ -64,6 +64,8 @@ export async function terms(): Promise<string> {
 const KINDS: Record<string, TaxRule["kind"]> = { percentage: "percentage", fixed: "night", fixed_per_person: "person", fixed_per_accomodation: "stay", fixed_per_accommodation: "stay" };
 /** Impuestos y cargos que se suman a la habitación. `null`: hay una regla que no sabemos calcular igual que Cloudbeds, y no se adivina. */
 export async function taxes(): Promise<TaxRule[] | null> {
+  // La lista trae también impuestos que la página directa no cobra, sin decir cuáles. Mientras no se distingan, no se suma ninguno.
+  if (process.env.YAK_CLOUDBEDS_TAXES !== "on") return null;
   const full = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === "object", rows = list(await ask("getTaxesAndFees", { availableFor: "rate" }, 600)).filter((r) => r.isDeleted !== true);
   const added = rows.filter((r) => text(r.inclusiveOrExclusive) !== "inclusive"), fees = added.some((r) => text(r.type) === "fee"), rules: TaxRule[] = [];
   for (const r of added) {

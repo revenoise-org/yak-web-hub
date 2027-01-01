@@ -147,6 +147,8 @@ describe("Cloudbeds y la información de la casa", () => {
   });
   test("suma los impuestos de Cloudbeds; sin permiso o con una regla rara, no adivina", async () => {
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY);
+    answersNow.getTaxesAndFees = []; const off = await (await house()).readOffers(search); expect(off.status === "ok" && off.rooms[0].tax).toBeUndefined();
+    vi.stubEnv("YAK_CLOUDBEDS_TAXES", "on");
     const vat = { type: "tax", amount: "16", amountType: "percentage", inclusiveOrExclusive: "exclusive", exclusiveBase: "gross", lengthOfStaySettings: [], dateRanges: [], roomTypes: null };
     const read = async (rules: unknown) => { answersNow.getTaxesAndFees = rules; const r = await (await house()).readOffers(search); return r.status === "ok" ? r.rooms[0].tax : "mal"; };
     expect(await read([vat, { ...vat, amount: "5" }, { ...vat, amount: "50", inclusiveOrExclusive: "inclusive" }, { ...vat, isDeleted: true }])).toBe(210);
