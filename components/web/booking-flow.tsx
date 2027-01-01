@@ -8,7 +8,7 @@ import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
 import { bookingUrl, checkoutUrl } from "@/lib/web/booking";
 import { LOCALES } from "@/lib/web/langs";
-import { nightsOf, staySearch, type OffersResult, type RoomOffer, type RoomRate, type StaySearch } from "@/lib/web/stay";
+import { nightsOf, payable, staySearch, type OffersResult, type RoomOffer, type RoomRate, type StaySearch } from "@/lib/web/stay";
 import { track } from "@/lib/web/track";
 import { cn } from "@/lib/utils";
 import { Guests, StayFields, useStay, useToday } from "./booking-bar";
@@ -71,6 +71,8 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
 
   const date = (d: string) => new Intl.DateTimeFormat(LOCALES[lang], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
   const money = (n: number, currency: string) => new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency, currencyDisplay: "code", maximumFractionDigits: 0 }).format(n);
+  /** Con centavos, como en el resumen de Cloudbeds. */
+  const exact = (n: number, currency: string) => new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency, currencyDisplay: "code" }).format(n);
   const rateKey = (r: RoomRate) => r.name || "normal";
   const [shownRates, setShownRates] = useState<string>();
   const pick = (id: string | null, rate?: RoomRate) => { const next = new URLSearchParams(params); if (id) next.set("room", id); else next.delete("room"); if (rate) next.set("rate", rateKey(rate)); else next.delete("rate"); go(next); window.scrollTo({ top: 0 }); };
@@ -85,17 +87,17 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
   const open = (r: FlowRoom) => (known ? !!offerOf(r.id)?.fits : true);
   const step = search && room && (!result || open(room)) ? 2 : search ? 1 : 0;
 
-  const price = (offer: RoomOffer | undefined, total = offer?.total) => {
-    if (!offer || total === undefined || !offer.fits) return false;
-    const was = regularOver(offer, total);
+  const price = (offer: RoomOffer | undefined, rate: { total?: number; tax?: number } | undefined = offer, show = money) => {
+    if (!offer || rate?.total === undefined || !offer.fits) return false;
+    const total = payable({ total: rate.total, tax: rate.tax }), was = regularOver(offer, total);
     return (
-      <p><span className="block text-sm">{t.total}, {nights} {nights === 1 ? t.night : t.nights}</span>{was && <s className="mr-2 text-base max-sm:block"><span className="sr-only">{t.normal}: </span>{money(was, offer.currency)}</s>}<strong className="font-heading text-2xl font-bold">{money(total, offer.currency)}</strong>
-        {offer.beds > 1 && <span className="block text-sm">{offer.beds} × {money(total / offer.beds, offer.currency)} {t.perBed}</span>}</p>);
+      <p><span className="block text-sm">{rate.tax === undefined ? t.totalOut : t.total}, {nights} {nights === 1 ? t.night : t.nights}</span>{was && <s className="mr-2 text-base max-sm:block"><span className="sr-only">{t.normal}: </span>{show(was, offer.currency)}</s>}<strong className="font-heading text-2xl font-bold">{show(total, offer.currency)}</strong>
+        {offer.beds > 1 && <span className="block text-sm">{offer.beds} × {show(total / offer.beds, offer.currency)} {t.perBed}</span>}</p>);
   };
   const problem = result && !known && result.status !== "off" && <p role="alert" className="mt-6 rounded-xl bg-arena p-4">{t.failed} <button type="button" className="font-bold underline underline-offset-4" onClick={() => setTries((n) => n + 1)}>{t.retry}</button></p>;
 
   if (step === 2 && search && room) {
-    const offer = offerOf(room.id), code = offer?.code || room.code, rate = offer?.rates.find((r) => rateKey(r) === params.get("rate")) ?? offer?.rates[0], total = rate?.total ?? offer?.total, terms = result?.status === "ok" ? result.terms : undefined;
+    const offer = offerOf(room.id), code = offer?.code || room.code, rate = offer?.rates.find((r) => rateKey(r) === params.get("rate")) ?? offer?.rates[0], { total, tax } = rate ?? offer ?? {}, terms = result?.status === "ok" ? result.terms : undefined;
     const row = (label: string, value: React.ReactNode) => <div className="flex items-baseline justify-between gap-4 py-2.5"><dt>{label}</dt><dd className="text-right font-bold">{value}</dd></div>;
     return (
       <>
@@ -118,8 +120,9 @@ function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
             </div>
           </section>
           <section className="rounded-[22px] bg-agua p-6 lg:sticky lg:top-6">
-            <div className="min-h-16" aria-live="polite">{!result ? t.loading : price(offer, total) || <p>{t.noPrice}</p>}</div>
-            {total !== undefined && <p className="mt-1 text-sm">{t.note}</p>}
+            <div className="min-h-16" aria-live="polite">{!result ? t.loading : price(offer, rate, exact) || <p>{t.noPrice}</p>}</div>
+            {offer && total !== undefined && (tax === undefined ? <p className="mt-1 text-sm">{t.note}</p> : tax > 0 && <dl className="mt-3 border-t border-noche/15 pt-2 text-sm">
+              {[[t.subtotal, total], [t.taxes, tax]].map(([name, n]) => <div key={name} className="flex justify-between gap-4 py-0.5"><dt>{name}</dt><dd>{exact(Number(n), offer.currency)}</dd></div>)}</dl>)}
             {!checkout && rate?.name && offer!.rates.length > 1 && <p className="mt-4 rounded-xl bg-espuma p-3 text-sm">{t.pickRate} <strong className="break-words">{rate.name}</strong></p>}
             <h3 className="mt-6 text-2xl">{card.title}</h3><p className="mt-2 text-pretty">{card.text}</p>
             <a href={checkout ? checkoutUrl(checkout, search, { adults: search.adults, children: search.children, code, plan: rate?.plan }) : bookingUrl(url, search, { adults: search.adults, children: search.children, code })} onClick={() => track("begin_checkout", { content_name: room.name, ...(offer && total !== undefined && { value: String(total), currency: offer.currency }) })} className={webButton("primary", "mt-5 w-full gap-2 px-4")}>{card.button}{checkout ? <ArrowRight aria-hidden className="size-5 shrink-0" /> : <ArrowUpRight aria-hidden className="size-5 shrink-0" />}</a>

@@ -1,7 +1,7 @@
 import "server-only";
 import { amenitiesFrom, joinOffers, nightsOf, roomFeaturesFrom, type OffersResult, type StaySearch } from "@/lib/web/stay";
 import type { Amenity, RoomFeature } from "@/lib/web/house";
-import { hotel, isConnected, offers, roomTypes, terms } from "@/lib/integrations/cloudbeds";
+import { hotel, isConnected, offers, roomTypes, taxes, terms } from "@/lib/integrations/cloudbeds";
 import { saveMedia } from "./editor";
 import { authorize } from "./index";
 import { readRecords } from "./web";
@@ -48,9 +48,9 @@ export async function readOffers(search: StaySearch): Promise<OffersResult> {
   try {
     if (!(await isConnected())) return { status: "off" };
     const nights = nightsOf(search), types = await roomTypes(600), alone = search.adults === 1 && !search.children;
-    const [group, one, records, conditions] = await Promise.all([offers({ ...search, nights }), !alone && types.some((r) => r.shared) ? offers({ ...search, adults: 1, children: 0, nights }) : null, readRecords(), terms().catch((error) => { console.error("Cloudbeds no entregó sus términos", error); return ""; })]);
+    const [group, one, records, rules, conditions] = await Promise.all([offers({ ...search, nights }), !alone && types.some((r) => r.shared) ? offers({ ...search, adults: 1, children: 0, nights }) : null, readRecords(), taxes().catch((error) => { console.error("Cloudbeds no entregó los impuestos: la llave necesita permiso de leerlos", error); return null; }), terms().catch((error) => { console.error("Cloudbeds no entregó sus términos", error); return ""; })]);
     const items = records.find((r) => r.slug === "rooms")?.published.blocks.find((b) => b.type === "rooms_list")?.items ?? [];
-    return { status: "ok", rooms: joinOffers(search, types, group, one ?? group, items), ...(conditions && { terms: conditions }) };
+    return { status: "ok", rooms: joinOffers(search, types, group, one ?? group, items, rules), ...(conditions && { terms: conditions }) };
   } catch (error) {
     console.error("Cloudbeds no entregó los lugares", error);
     return { status: "failed" };

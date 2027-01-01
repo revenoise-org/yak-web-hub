@@ -1,4 +1,5 @@
 import "server-only";
+import type { TaxRule } from "@/lib/web/taxes";
 
 /** Cloudbeds de verdad, solo lectura. Lo usan Configuración de la web y la reserva en la web. Operación y Métricas siguen con ejemplos. */
 export class CloudbedsError extends Error { name = "CloudbedsError"; }
@@ -58,6 +59,21 @@ export async function hotel() {
 export async function terms(): Promise<string> {
   const policy = (((await ask("getHotelDetails", {}, 3600)) as Raw).propertyPolicy ?? {}) as Raw;
   return plainText(policy.propertyTermsAndConditions).slice(0, 20_000);
+}
+
+const KINDS: Record<string, TaxRule["kind"]> = { percentage: "percentage", fixed: "night", fixed_per_person: "person", fixed_per_accomodation: "stay", fixed_per_accommodation: "stay" };
+/** Impuestos y cargos que se suman a la habitación. `null`: hay una regla que no sabemos calcular igual que Cloudbeds, y no se adivina. */
+export async function taxes(): Promise<TaxRule[] | null> {
+  const full = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === "object", rows = list(await ask("getTaxesAndFees", { availableFor: "rate" }, 600)).filter((r) => r.isDeleted !== true);
+  const added = rows.filter((r) => text(r.inclusiveOrExclusive) !== "inclusive"), fees = added.some((r) => text(r.type) === "fee"), rules: TaxRule[] = [];
+  for (const r of added) {
+    const kind = KINDS[text(r.amountType)], number = (v: unknown) => (text(v) === "" ? NaN : Number(v)), amount = number(kind === "person" ? r.amountAdult : r.amount), child = kind === "person" ? number(r.amountChild) : 0;
+    const odd = full(r.dateRanges) || full(r.lengthOfStaySettings) || full(r.taxesCharged) || (fees && full(r.feesCharged)) || (text(r.exclusiveBase) === "net" && added.length < rows.length);
+    if (!kind || odd || !(amount >= 0) || !(child >= 0)) return null;
+    const rooms = list(r.roomTypes).map((x) => text(x.roomTypeID)).filter(Boolean);
+    rules.push({ kind, amount, child, ...(rooms.length && { rooms }) });
+  }
+  return rules;
 }
 
 /** `total`: la estancia completa de una habitación o de una cama, sin impuestos. Sin el detalle por noche no se adivina. */
