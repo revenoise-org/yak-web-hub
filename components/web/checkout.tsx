@@ -26,6 +26,15 @@ function holdTracking() {
   (function (...args: unknown[]) { void args; layer.push(arguments); })("consent", "default", { ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }); // eslint-disable-line prefer-rest-params
 }
 
+/** Al abrir, el motor mueve la página mientras todavía está vacía. Se queda arriba hasta que pinta las habitaciones o la persona la mueve. */
+function stayOnTop(engine: HTMLElement): () => void {
+  const signs = ["wheel", "touchstart", "pointerdown", "keydown"], until = Date.now() + PATIENCE;
+  const stop = () => { clearInterval(timer); signs.forEach((s) => removeEventListener(s, stop)); };
+  const timer = setInterval(() => { if (scrollY > 0) scrollTo({ top: 0, behavior: "instant" }); if (engine.querySelector(".cb-accommodation-card") || Date.now() > until) stop(); }, 100);
+  signs.forEach((s) => addEventListener(s, stop, { passive: true }));
+  return stop;
+}
+
 interface Chosen { /** Número de la habitación en Cloudbeds. */ type: string; name: string; night: number; /** Sin impuestos. */ total: number; tax?: number; currency: string }
 
 /** La tarifa elegida en el paso anterior. El nombre y el precio se vuelven a pedir: de la dirección no se pinta nada. */
@@ -121,6 +130,7 @@ export function Checkout({ code, url, lang, back, t }: { code: string; url: stri
     const engine = document.createElement(TAG);
     for (const [k, v] of Object.entries({ mode: "standard", "property-code": code, lang })) engine.setAttribute(k, v);
     host.replaceChildren(engine);
+    const release = stayOnTop(engine);
     const fail = () => setState((s) => (s === "ready" ? s : "stuck"));
     if (!document.querySelector(`script[src="${LOADER}"]`)) {
       const script = Object.assign(document.createElement("script"), { src: LOADER, integrity: SEAL, crossOrigin: "anonymous", onerror: fail });
@@ -129,10 +139,12 @@ export function Checkout({ code, url, lang, back, t }: { code: string; url: stri
     }
     // El motor no avisa cuando termina. Su encabezado sale solo si Cloudbeds respondió: con el dominio sin dar de alta pinta su propio error, sin encabezado.
     const look = setInterval(() => { if (engine.querySelector(".cb-header")) { setState("ready"); clearInterval(look); } }, 300), late = setTimeout(fail, PATIENCE);
-    return () => { clearInterval(look); clearTimeout(late); stop(); host.replaceChildren(); };
+    return () => { clearInterval(look); clearTimeout(late); release(); stop(); host.replaceChildren(); };
   }, [back, code, lang, url]);
   return (
     <>
+      {/* El motor crece mucho de golpe: sin esto el navegador sigue al pie de la página y la persona termina hasta abajo. */}
+      <style>{"body{overflow-anchor:none}"}</style>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Enlace normal: el motor solo lee la dirección al cargar la página completa. */}
         <a href={links.back} className="inline-flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline"><ArrowLeft aria-hidden className="size-5" />{t.back}</a>
