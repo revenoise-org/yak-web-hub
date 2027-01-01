@@ -23,7 +23,7 @@ import { Reveal } from "./reveal";
 import { SafetyNote } from "./safety";
 
 /** Encabezado y pie. `base` es "" en la web y "/preview" en la vista previa. */
-export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tracking, ribbon, words, glow }, still, shortFooter, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words"> & Partial<Pick<SiteContent, "glow">>; /** Sin efectos al bajar, para el editor. */ still?: boolean; /** Al dejar los datos de la reserva: solo el aviso contra fraudes y lo legal. */ shortFooter?: boolean; lang: WebLang; /** Página, o su dirección según el idioma. */ slug: string | ((lang: WebLang) => string); base?: string; children: React.ReactNode }) {
+export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tracking, ribbon, words, glow }, still, focused, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words"> & Partial<Pick<SiteContent, "glow">>; /** Sin efectos al bajar, para el editor. */ still?: boolean; /** Al dejar los datos de la reserva: arriba solo el logo y abajo el aviso contra fraudes y lo legal. Cambiar de idioma ahí borraría lo elegido. */ focused?: boolean; lang: WebLang; /** Página, o su dirección según el idioma. */ slug: string | ((lang: WebLang) => string); base?: string; children: React.ReactNode }) {
   const t = webTexts(lang, words);
   const root = `${base}/${lang}`, slug = typeof at === "string" ? at : at(lang);
   const pages: Pick<WebItem, "id" | "texts" | "features">[] = frame?.items ?? NAV_PAGES.filter((id) => id !== "blog").map((id) => ({ id, texts: {}, features: [...NAV_PLACES] }));
@@ -34,18 +34,18 @@ export function WebFrame({ lang, slug: at, base = "", content: { site, frame, tr
   return (
     <div className={cn("web bg-espuma text-noche", !still && "fx", glow && "glow")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-noche focus:p-3 focus:text-espuma">{t.skip}</a>
-      {ribbon && <PromoRibbon ribbon={ribbon} lang={lang} root={root} t={t} />}
+      {ribbon && !focused && <PromoRibbon ribbon={ribbon} lang={lang} root={root} t={t} />}
       <header className="relative z-40 flex h-16 items-center gap-2 px-2 sm:px-6">
-        <MobileNav items={[...nav, { href: linkTo(root, "book"), label: t.nav.book }]} title={t.menu} closeLabel={t.close} />
+        {!focused && <MobileNav items={[...nav, { href: linkTo(root, "book"), label: t.nav.book }]} title={t.menu} closeLabel={t.close} />}
         <Link href={root} className="mr-auto flex min-h-11 items-center px-2"><BrandLogo mark className="h-10" /></Link>
-        <nav aria-label={t.menu} className="hidden xl:block"><ul className="flex">
+        {!focused && <><nav aria-label={t.menu} className="hidden xl:block"><ul className="flex">
           {nav.map((i) => <li key={i.href}><Link href={i.href} aria-current={i.href === linkTo(root, slug) ? "page" : undefined} className="flex min-h-11 items-center px-3 font-medium underline-offset-8 hover:underline aria-[current=page]:underline">{i.label}</Link></li>)}
         </ul></nav>
         <LangMenu lang={lang} links={Object.fromEntries(WEB_LANGS.map((l) => [l, linkTo(`${base}/${l}`, typeof at === "string" ? at : at(l))]))} label={t.language} />
-        <Link href={linkTo(root, "book")} className={webButton("dark", "min-h-11 max-sm:hidden")}>{t.nav.book}</Link>
+        <Link href={linkTo(root, "book")} className={webButton("dark", "min-h-11 max-sm:hidden")}>{t.nav.book}</Link></>}
       </header>
       {children}
-      {shortFooter ? <footer className="bg-noche text-espuma">
+      {focused ? <footer className="bg-noche text-espuma">
         {/* En celular, el botón del motor se queda fijo abajo y taparía el final. Lo legal abre aparte, para no perder lo que ya se escribió. */}
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-6 pb-32 text-sm sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:pb-6">
           <SafetyNote t={t.safety} className="max-w-md" />
