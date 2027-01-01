@@ -44,7 +44,7 @@ export const TABLES: Record<Extract<keyof { [K in keyof Collections as string ex
   links: { table: "useful_links", key: "id" }, brandFiles: { table: "brand_files", key: "id" }, meetings: { table: "meetings", key: "id" },
   wallPosts: { table: "wall_posts", key: "id" }, wallComments: { table: "wall_comments", key: "id" },
   notifications: { table: "notifications", key: "id", newest: "createdAt", latest: 1000 }, reports: { table: "ai_reports", key: "id", newest: "createdAt" },
-  keys: { table: "stored_keys", key: "id" }, integrations: { table: "integrations", key: "provider" }, services: { table: "service_status", key: "service" },
+  keys: { table: "stored_keys", key: "id" }, integrations: { table: "integrations", key: "provider" }, services: { table: "service_status", key: "service" }, siteChecks: { table: "site_checks", key: "id", newest: "checkedAt", latest: 1000 },
   outages: { table: "outages", key: "id", newest: "startedAt" }, alertRules: { table: "alert_rules", key: "id" }, audit: { table: "audit_log", key: "id", newest: "createdAt", latest: 1000 },
 };
 

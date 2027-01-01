@@ -1,9 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { saveAppearance, saveBrandImage, saveModules } from "@/lib/data/appearance";
 import { removeKey, removeOwnKey, saveKey, saveOwnKey, testOwnKey } from "@/lib/data/keys";
 import { checkConnection, checkServices, saveAlerts } from "@/lib/data/monitoring";
+import { measureSite } from "@/lib/data/quality";
 import { createReport, deleteReport } from "@/lib/data/reports";
 import { saveTracking, testTracking } from "@/lib/data/tracking";
 import { filesFrom } from "@/lib/data/uploads";
@@ -34,6 +36,7 @@ export async function resetLevelAction(id: string) {
 export const checkConnectionAction = async (id: string) => then(checkConnection(String(id)));
 export const restoreSamplesAction = async () => then(restoreSamples());
 export const checkServicesAction = async () => then(checkServices());
+export const measureSiteAction = async () => then(measureSite((await headers()).get("host")));
 export const saveAlertsAction = async (rules: unknown) => then(saveAlerts(rules));
 export const saveKeyAction = async (name: string, value: string) => then(saveKey(String(name), value));
 export const removeKeyAction = async (name: string) => then(removeKey(String(name)));

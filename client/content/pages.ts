@@ -48,7 +48,7 @@ const clause = (id: "rules.times" | "rules.pay" | "rules.cancel" | "rules.drugs"
 export const seedPages: WebPage[] = [
   page("home", "home.seo.title", "home.seo.text", [
     block("hero", "hero", { title: "home.hero.title", text: "home.hero.text" }, { scene: "sunrise", media: { image: "foto-baile" } }),
-    block("direct", "direct", { title: "home.direct.title", text: "home.direct.text", button: "home.direct.button" }),
+    block("direct", "direct", { title: "home.direct.title", text: "home.direct.text" }),
     block("agenda", "agenda_preview", { title: "home.agenda.title", button: "home.agenda.button" }),
     block("activities", "activities_preview", { title: "home.activities.title", text: "home.activities.text", button: "home.activities.button" }),
     block("tours", "tours_preview", { title: "home.tours.title", text: "home.tours.text", button: "home.tours.button" }),
@@ -101,7 +101,11 @@ export const seedPages: WebPage[] = [
       map: "https://www.google.com/maps/search/?api=1&query=The+Yak+Lake+House+Bacalar",
       booking: "https://hotels.cloudbeds.com/es/reservation/wIqNKR",
     },
-  }), block("services", "site_services", {}, { items: AMENITIES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].amenities[id]) }, plain: { icon: id } })) }),
+  }), block("services", "site_services", {}, {
+    items: [...AMENITIES, "coworking" as const].map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].amenities[id]) }, plain: { icon: id === "coworking" ? "laptop" : id } })),
+    // Servicios que se sumaron después: llegan una sola vez a una lista ya guardada.
+    features: ["coworking"],
+  }),
   block("map", "site_map", {}, {
     texts: { mapAlt: each((l) => houseTexts[l].mapAlt) }, facts: { homeX: String(HOME.x), homeY: String(HOME.y) },
     items: [

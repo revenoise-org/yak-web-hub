@@ -1,3 +1,5 @@
+import type { AuditProblem } from "@/lib/integrations/pagespeed";
+import type { KpiArea, KpiId, KpiState } from "@/lib/hub/tech-kpis";
 import type { AlertKind, ChartType, HubLang, Outage, ServiceId, ServiceStatus } from "@/lib/data/types";
 
 type Names<K extends string> = Record<K, string>;
@@ -31,8 +33,22 @@ const es = {
     groups: { google: "Google", meta: "Meta (Facebook e Instagram)", tiktok: "TikTok" },
     fields: { ga4: "Google Analytics 4", gtm: "Google Tag Manager", ads: "Google Ads", adsLabel: "Google Ads: etiqueta de conversión", meta: "Píxel de Meta", metaToken: "Token de la API de conversiones", metaTest: "Código de prueba", tiktok: "Píxel de TikTok", tiktokToken: "Token de Events API", tiktokTest: "Código de prueba" },
   },
+  funnel: {
+    overall: "{n} de las visitas termina en reserva", worst: "Donde menos gente sigue:", worstText: "Solo {n} pasa a esta etapa.", passed: "Siguió", lost: "Se fue", volume: "Cantidad", points: "puntos",
+    note: "El porcentaje junto a cada cifra es del total de visitas; \"siguió\" y \"se fue\" se miden desde la etapa anterior. Los cambios son contra los {n} días anteriores.",
+  },
+  tech: {
+    intro: "Qué tan estable, rápida y clara está la web, mes contra mes.", all: "Todas las áreas", allStates: "Todos los semáforos", area: "Área", state: "Semáforo", device: "Equipo", month: "Mes", mobile: "Celular", desktop: "Computadora", filter: "Filtrar", clear: "Quitar filtros", nothing: "Ningún indicador coincide con esos filtros.",
+    measure: "Medir la web", measuring: "Midiendo… tarda cerca de un minuto", measured: "Listo, la web quedó medida.", last: "Última medición", neverMeasured: "La web todavía no se mide.", target: "Meta", previous: "Mes anterior", history: "Últimos 6 meses",
+    areas: { stability: "Estabilidad", ux: "UX: rapidez y fluidez", ui: "UI: claridad y accesibilidad", seo: "SEO: buscadores", practices: "Buenas prácticas" } as Names<KpiArea>,
+    states: { good: "Bien", warn: "Regular", bad: "Mal", none: "Sin medir" } as Names<KpiState>, trend: { better: "Mejoró", worse: "Empeoró", same: "Igual" },
+    names: { downtime: "Inactividad en el año", uptime: "Disponibilidad del mes", errors: "Errores de la web y el Hub", recovery: "Tiempo para recuperarse", performance: "Calificación UX", lcp: "Lo principal aparece en", tbt: "Espera al tocar algo", cls: "Saltos de la página al cargar", accessibility: "Calificación UI", seo: "Calificación SEO", practices: "Seguridad y calidad técnica" } as Names<KpiId>,
+    help: { downtime: "Horas del año con una falla mayor en Vercel o Supabase, que sostienen la web y el Hub. No siempre alcanza a afectarnos.", uptime: "Parte del mes sin fallas mayores en esas plataformas.", errors: "Veces que algo falló en el servidor durante el mes.", recovery: "Promedio de cada falla mayor, de principio a fin.", performance: "De 0 a 100, según Google: qué tan rápido carga y responde.", lcp: "Cuándo se ve la foto o el título más grande.", tbt: "Tiempo en que la página no responde mientras carga.", cls: "Qué tanto se mueve el contenido. Cerca de cero es lo mejor.", accessibility: "De 0 a 100, según Google: contraste, tamaño, textos y botones claros para todos.", seo: "De 0 a 100, según Google: qué tan fácil la entienden los buscadores.", practices: "De 0 a 100, según Google: conexión segura y sin errores." } as Names<KpiId>,
+    hidden: "La web pide no salir en buscadores hasta el lanzamiento, y por eso Google le baja la calificación SEO.", notReady: "Falta crear en la base la tabla donde se guardan las mediciones.", noKey: "Para medir UX, UI y SEO falta la llave de Google PageSpeed.", goKeys: "Ponerla en Llaves", since: "Las caídas se cuentan desde el",
+    errors: { no_key: "Falta la llave de Google PageSpeed. Se pone en Settings, Llaves.", local: "Solo se puede medir la web que ya está en internet.", bad_key: "Google no aceptó la llave. Revisa que tenga activada PageSpeed Insights API.", busy: "Google recibió demasiadas consultas. Intenta más tarde.", failed: "No se pudo medir. Inténtalo de nuevo." } as Names<AuditProblem>,
+  },
   monitor: {
-    tabs: { status: "Estado", outages: "Caídas", log: "Registro", alerts: "Avisos" },
+    tabs: { status: "Estado", kpis: "Indicadores", outages: "Caídas", log: "Registro", alerts: "Avisos" },
     services: { vercel: "Vercel (servidores de la web y el Hub)", github: "GitHub (código)", supabase: "Supabase (base de datos)", claude: "Claude (reportes)", cloudbeds: "Cloudbeds (reservas)" } as Names<ServiceId>,
     states: { ok: "Funciona", issue: "Con fallas", down: "Caído", unknown: "Sin respuesta" } as Names<ServiceStatus["state"]>, impact: { none: "Sin impacto", minor: "Menor", major: "Mayor", critical: "Crítico" } as Names<Outage["impact"]>,
     platforms: "Plataformas", platformsNote: "Se leen los avisos públicos de cada empresa.", checkAll: "Revisar ahora", checking: "Revisando…", never: "Aún no se revisa", whileOpen: "Hoy se revisa al abrir esta página. La vigilancia de día y noche se enciende al publicar, en la fase 8.",
@@ -74,8 +90,22 @@ const en: SystemStrings = {
     groups: { google: "Google", meta: "Meta (Facebook and Instagram)", tiktok: "TikTok" },
     fields: { ga4: "Google Analytics 4", gtm: "Google Tag Manager", ads: "Google Ads", adsLabel: "Google Ads: conversion label", meta: "Meta Pixel", metaToken: "Conversions API token", metaTest: "Test code", tiktok: "TikTok Pixel", tiktokToken: "Events API token", tiktokTest: "Test code" },
   },
+  funnel: {
+    overall: "{n} of visits end in a booking", worst: "Where fewest people continue:", worstText: "Only {n} reach this stage.", passed: "Continued", lost: "Left", volume: "Volume", points: "points",
+    note: "The percentage next to each number is of all visits; \"continued\" and \"left\" are counted from the previous stage. Changes are against the previous {n} days.",
+  },
+  tech: {
+    intro: "How stable, fast and clear the website is, month over month.", all: "All areas", allStates: "All lights", area: "Area", state: "Light", device: "Device", month: "Month", mobile: "Phone", desktop: "Computer", filter: "Filter", clear: "Clear filters", nothing: "No indicator matches those filters.",
+    measure: "Measure the website", measuring: "Measuring… it takes about a minute", measured: "Done, the website was measured.", last: "Last measured", neverMeasured: "The website hasn't been measured yet.", target: "Target", previous: "Previous month", history: "Last 6 months",
+    areas: { stability: "Stability", ux: "UX: speed and smoothness", ui: "UI: clarity and accessibility", seo: "SEO: search engines", practices: "Best practices" },
+    states: { good: "Good", warn: "Fair", bad: "Poor", none: "Not measured" }, trend: { better: "Improved", worse: "Got worse", same: "Same" },
+    names: { downtime: "Downtime this year", uptime: "Availability this month", errors: "Website and Hub errors", recovery: "Time to recover", performance: "UX score", lcp: "Main content shows in", tbt: "Wait when tapping", cls: "Page jumps while loading", accessibility: "UI score", seo: "SEO score", practices: "Security and technical quality" },
+    help: { downtime: "Hours this year with a major failure at Vercel or Supabase, which run the website and the Hub. It doesn't always reach us.", uptime: "Share of the month without major failures at those platforms.", errors: "Times something failed on the server this month.", recovery: "Average length of each major failure.", performance: "From 0 to 100, by Google: how fast it loads and responds.", lcp: "When the largest photo or title shows.", tbt: "Time the page doesn't respond while loading.", cls: "How much the content moves. Close to zero is best.", accessibility: "From 0 to 100, by Google: contrast, size, and text and buttons that are clear to everyone.", seo: "From 0 to 100, by Google: how easily search engines understand it.", practices: "From 0 to 100, by Google: secure connection and no errors." },
+    hidden: "The website asks not to appear in search engines until launch, so Google lowers its SEO score.", notReady: "The database is missing the table where measurements are saved.", noKey: "To measure UX, UI and SEO, the Google PageSpeed key is missing.", goKeys: "Add it in Keys", since: "Outages are counted from",
+    errors: { no_key: "The Google PageSpeed key is missing. Add it in Settings, Keys.", local: "Only the website that's already online can be measured.", bad_key: "Google didn't accept the key. Check that PageSpeed Insights API is enabled for it.", busy: "Google got too many requests. Try later.", failed: "We couldn't measure it. Try again." },
+  },
   monitor: {
-    tabs: { status: "Status", outages: "Outages", log: "Log", alerts: "Alerts" },
+    tabs: { status: "Status", kpis: "Indicators", outages: "Outages", log: "Log", alerts: "Alerts" },
     services: { vercel: "Vercel (website and Hub servers)", github: "GitHub (code)", supabase: "Supabase (database)", claude: "Claude (reports)", cloudbeds: "Cloudbeds (bookings)" },
     states: { ok: "Working", issue: "Having issues", down: "Down", unknown: "No answer" }, impact: { none: "No impact", minor: "Minor", major: "Major", critical: "Critical" },
     platforms: "Platforms", platformsNote: "Read from each company's public status notices.", checkAll: "Check now", checking: "Checking…", never: "Not checked yet", whileOpen: "Today it's checked when you open this page. Round-the-clock monitoring starts when we publish, in phase 8.",

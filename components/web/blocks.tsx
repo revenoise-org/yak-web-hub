@@ -25,6 +25,7 @@ import { BookingFlow } from "./booking-flow";
 import { serviceIcons, WithBadge } from "./icons";
 import { Picture } from "./media";
 import { RoomsBrowser, type RoomCard } from "./rooms";
+import { SafetyNote } from "./safety";
 import { TableForm } from "./table-form";
 import { ComingUp, WeekAgenda, type AgendaDay } from "./week-agenda";
 
@@ -88,16 +89,10 @@ function PageTitle({ block, ctx }: Props) {
   );
 }
 
-function Direct({ block, ctx }: Props) {
-  const { lang, root } = ctx;
-  return (
-    <section className="bg-arena">
-      <div className={cn(wrap, "flex flex-wrap items-center justify-between gap-x-10 gap-y-5 py-8 lg:py-[clamp(1.25rem,3.5svh,2rem)]")}>
-        <div><h2 className="text-2xl sm:text-3xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-1 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
-        <Link href={`${root}/book`} className={webButton("dark")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link>
-      </div>
-    </section>
-  );
+/** Por qué reservar aquí. Va dentro de la barra de fechas (page-view.tsx), para no repetir otra franja con otro botón. */
+export function DirectOffer({ block, ctx }: Props) {
+  const { lang } = ctx;
+  return <><h2 className="text-base leading-snug sm:text-lg sm:leading-snug" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="text-sm text-pretty" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></>;
 }
 
 const itemsOf = (blocks: WebBlock[]) => blocks.flatMap((b) => (b.type.endsWith("_list") ? (b.items ?? []) : []));
@@ -153,7 +148,7 @@ function ToursPreview({ block, ctx }: Props) {
       <div className="flex flex-1 flex-col items-start px-2 lg:px-6 lg:pb-4"><h3 className="mt-4 text-2xl">{say(item, "name", lang)}</h3>
         <p className="mt-1 mb-3 flex-1 text-pretty">{say(item, "text", lang)}</p>
         <TourPrice item={item} lang={lang} />
-        <TourButton item={item} ctx={ctx} className={webButton("primary", "mt-4 w-full px-4 tracking-[0.06em]")} /></div>
+        <TourButton item={item} ctx={ctx} className={webButton("line", "mt-4 w-full px-4 tracking-[0.06em]")} /></div>
     </article>) }));
   return (
     <section className={cn(section, "relative overflow-x-clip bg-noche text-espuma")}>
@@ -190,12 +185,14 @@ function RoomsPreview({ block, ctx }: Props) {
 /** Lo que hay en la casa. La lista viene de Configuración de la web. */
 function Amenities({ block, ctx }: Props) {
   const { lang, content } = ctx;
-  const { rooms: t } = webStrings[lang];
   return (
     <section className={cn(section, "overflow-x-clip bg-agua")}>
-      <WithBadge block={block} className={cn(wrap, "justify-center text-center has-[svg]:text-left")}><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-3 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></WithBadge>
-      <div className="mt-6 lg:mt-1"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(15rem,56vw)]" gap={24} slides={content.services.filter((s) => s.visible).map((s, i) => { const Icon = serviceIcons[serviceIcon(s.plain.icon)]; return { id: s.id, content: (
-        <div className={cn("flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-[22px] bg-espuma p-4 text-center shadow-lift", tilt(i))}><Icon aria-hidden strokeWidth={1.75} className="size-9" /><span className="font-heading text-base font-bold text-balance uppercase">{say(s, "name", lang)}</span></div>) }; })} /></div>
+      <div className={cn(wrap, "fx-rise")}>
+        <WithBadge block={block}><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-2 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></WithBadge>
+        {/* Todo a la vista, sin pasar fichas. */}
+        <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">{content.services.filter((s) => s.visible).map((s) => { const Icon = serviceIcons[serviceIcon(s.plain.icon)]; return (
+          <li key={s.id} className="flex min-h-16 items-center gap-2.5 rounded-2xl bg-espuma px-3 py-2 sm:gap-3 sm:px-4"><Icon aria-hidden strokeWidth={1.75} className="size-6 shrink-0 sm:size-7" /><span className="min-w-0 text-sm leading-tight font-bold break-words sm:text-base sm:leading-tight">{say(s, "name", lang)}</span></li>); })}</ul>
+      </div>
     </section>
   );
 }
@@ -431,7 +428,7 @@ function TableBlock({ block, ctx }: Props) {
     <section className={cn(section, "bg-agua")}>
       <div className={cn(wrap, "grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-20")}>
         <div><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
-        {open ? <TableForm t={t.form} preview={preview} rules={tableRules(block)} /> : whatsapp && <a href={whatsapp} {...external} className={webButton("dark", "self-center justify-self-start")}>{t.whatsapp}</a>}
+        {open ? <TableForm t={t.form} preview={preview} rules={tableRules(block)} /> : whatsapp && <a href={whatsapp} {...external} className={webButton("line", "self-center justify-self-start")}>{t.whatsapp}</a>}
       </div>
     </section>
   );
@@ -452,17 +449,18 @@ function Groups({ block, ctx }: Props) {
 
 function ContactBlock({ block, ctx }: Props) {
   const { lang, content } = ctx;
-  const { site } = content, link = "py-2 text-lg font-bold underline underline-offset-4";
+  const { site } = content, t = webTexts(lang, content.words), link = "py-2 text-lg font-bold underline underline-offset-4";
   return (
     <section className="pt-16 sm:pt-24">
       <div className={wrap}>
         <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-          {site.whatsapp && <a href={site.whatsapp} {...external} className={webButton("dark")}>{webStrings[lang].whatsapp}</a>}
+          {site.whatsapp && <a href={site.whatsapp} {...external} className={webButton("line")}>{t.whatsapp}</a>}
           {site.phone && <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className={link}>{site.phone}</a>}
           {site.email && <a href={`mailto:${site.email}`} className={link}>{site.email}</a>}
           {socialLinks(site).map(({ name, url }) => <a key={name} href={url} {...external} className={link}>{name}</a>)}
         </div>
+        <SafetyNote t={t.safety} className="mb-16 mt-8 max-w-prose sm:mb-24 rounded-2xl bg-agua p-4" />
       </div>
     </section>
   );
@@ -518,7 +516,7 @@ function PostsPreview({ block, ctx }: Props) {
 }
 
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
-  hero: Hero, page_title: PageTitle, direct: Direct, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
+  hero: Hero, page_title: PageTitle, /* Sale en la barra de fechas. */ direct: () => null, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
   reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
   groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, site_map: null, site_look: null, posts_list: PostsList, posts_preview: PostsPreview, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
 };

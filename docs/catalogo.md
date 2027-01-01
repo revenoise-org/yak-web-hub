@@ -96,6 +96,8 @@
 | Fotos iniciales | 18 fotos de la web y brandbook de Yak | `public/photos/` · `client/content/media.ts` |
 | `Picture` · `Scene` | Foto o dibujo provisional de la marca | `components/web/media.tsx` |
 | `BookingBar` · `RoomBooking` · `Guests` · `StayFields` | Barra de reserva, fechas y personas | `components/web/booking-bar.tsx` |
+| `DirectOffer` | "El mejor precio es reservando directo", dentro de la barra de fechas | `components/web/blocks.tsx` |
+| `SafetyNote` | Aviso contra fraudes: pie, Contacto y antes de la tarjeta. Se cambia en Textos | `components/web/safety.tsx` |
 | `postsOf` · `findPost` · `readRich` · `formatRich` · `PostPageView` · `PostTile` | Blog: cada entrada tiene su página en `/blog/<nombre>`. Las ocultas son borrador y las de fecha futura esperan su día | `lib/web/posts.ts` · `components/web/blog.tsx` |
 | `RateRows` · `CompareRates` | Ofertas de Cloudbeds por habitación y comparación de tarifas. Sin enlaces hacia afuera | `components/web/rates.tsx` |
 | `Checkout` | Último paso de la reserva: motor de Cloudbeds dentro de `/checkout`, con la tarifa elegida marcada en su lista (`findRate`), aviso si quedó otra habitación y enlace de respaldo | `components/web/checkout.tsx` |
@@ -136,7 +138,7 @@
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
 | Conexiones | Cloudbeds, Metricool y GA4 para Operación y Métricas. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
-| `roomTypes` · `hotel` · `offers` · `terms` | Cloudbeds de verdad, solo lectura: cuartos, datos públicos del hotel, lugares con todas sus tarifas y términos | `lib/integrations/cloudbeds.ts` |
+| `roomTypes` · `hotel` · `offers` · `taxes` · `terms` | Cloudbeds de verdad, solo lectura: cuartos, datos públicos del hotel, lugares con todas sus tarifas, impuestos (pide el permiso de leer impuestos; sin él la web dice "sin impuestos") y términos | `lib/integrations/cloudbeds.ts` |
 | `HouseForm` · `CloudbedsPull` · `saveBlockData` · `HOUSE_BLOCKS` | Configuración de la web (`/web/info`): campos que llenan la web, con botón para traerlos de Cloudbeds. Guarda en el mismo bloque que usa el editor y publica solo ese. `only` reparte un bloque en varias pestañas | `components/hub/editor/` · `lib/data/editor.ts` · `lib/web/blocks.ts` |
 | `SeoForm` · `getSeoPages` · `saveSeo` · `seoTexts` | Pestaña Buscadores: metatítulo, metadescripción e imagen al compartir de cada página y habitación, y el ícono de la web (`/icon.png`) | `components/hub/editor/seo-form.tsx` · `lib/data/editor.ts` · `lib/web/seo.ts` |
 | `TranslateButton` · `translateWeb` · `findPending` | Traducir con IA lo marcado "Falta traducir", en el editor y en Configuración de la web. Solo Super admin, con su llave. Llena los campos; no guarda ni publica. El tono y los nombres que no se traducen están en `client.translation` | `components/hub/editor/translate-button.tsx` · `lib/data/translate.ts` · `lib/web/translate.ts` |
@@ -155,10 +157,13 @@
 | Reportes con IA | Piden a Claude un reporte según *storytelling with data*, con la llave de cada persona | `lib/data/reports.ts` · `lib/integrations/claude.ts` |
 | Llaves | Guardado cifrado; `readKey` es la única forma de leer una completa, solo en el servidor | `lib/data/keys.ts` · `components/hub/settings/keys.tsx` |
 | Monitoreo | Estado público de las plataformas, caídas documentadas, registro y avisos | `lib/data/monitoring.ts` · `lib/integrations/status.ts` · `lib/data/alerts.ts` |
+| `TechKpis` · `techKpis` · `getTechKpis` | Indicadores técnicos en semáforo, mes contra mes y con filtros. Sin datos dice "Sin medir" | `components/hub/monitoring/tech-kpis.tsx` · `lib/hub/tech-kpis.ts` · `lib/data/quality.ts` |
+| `auditPage` · `readAudit` | Califica la web con Google PageSpeed (UX, UI, SEO) | `lib/integrations/pagespeed.ts` |
 | `onRequestError` | Todo error del servidor queda en Monitoreo → Caídas | `instrumentation.ts` |
 | `LISTS` · `addOption` · `Picker` · `TagInput` | Listas desplegables con "+", configurables en Settings → Listas, y etiquetas | `lib/hub/lists.ts` · `lib/data/records.ts` · `components/ui/` |
 | `MinuteEditor` · `RoomsView` | Minuta en su propia página y tarjetas de cuartos con disponibilidad | `components/hub/` |
 | `LineChart` · `PageHead` · `SampleTag` | Línea por día y etiqueta "Datos de ejemplo" | `components/hub/charts/` |
+| `FunnelChart` · `funnelOf` | Embudo por etapas: cuántos llegan, siguen y se van, contra el periodo anterior | `components/hub/charts/funnel.tsx` · `lib/hub/funnel.ts` |
 | `Cover` · `PageCards` · `[section]` | Portada con foto y fichas de pantallas; los usan Home y el inicio de cada sección | `components/hub/cover.tsx` · `components/hub/page-cards.tsx` · `app/hub/(app)/[section]/` |
 | Apariencia | Identidad (nombre, logo y favicon), fotos, frase y colores del Hub, solo Super admin. Revisa que las letras se lean | `lib/hub/appearance.ts` · `lib/data/appearance.ts` · `components/hub/settings/appearance.tsx` |
 | Letras del Hub | Las de Yak y diez comunes, para títulos y textos. `.brand-fonts` conserva las de la marca | `lib/hub/fonts.ts` · `app/hub/fonts.ts` |
@@ -169,6 +174,7 @@
 | `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
 | `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques y campos nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
+| `refreshed` | Cambia un texto inicial retirado por el nuevo en páginas guardadas; respeta lo escrito a mano | `lib/web/retired.ts` |
 
 ## Acceso y base de datos
 
@@ -200,6 +206,7 @@ Se pegan en Settings → Llaves. También sirven desde `.env.local`; si están e
 | Metricool | `YAK_METRICOOL_TOKEN` · `YAK_METRICOOL_USER_ID` · `YAK_METRICOOL_BRAND_ID` (la única marca que se consulta) |
 | Google Analytics | `YAK_GA4_PROPERTY_ID` · `YAK_GA4_CLIENT_EMAIL` · `YAK_GA4_PRIVATE_KEY` |
 | Google Drive | `YAK_DRIVE_API_KEY` (solo lee carpetas públicas con enlace) · `YAK_DRIVE_FOLDER_ID` (enlace o clave de la carpeta) |
+| Google PageSpeed | `YAK_PAGESPEED_API_KEY` (gratis; solo recibe la dirección pública de la web) |
 
 La llave de Claude es de cada persona y se pega en Settings → Mi cuenta.
 

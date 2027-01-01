@@ -10,7 +10,7 @@ import { pickText } from "@/lib/web/localized";
 import { webTexts, withAlts } from "@/lib/web/words";
 import { socialLinks } from "@/lib/web/social";
 import { cn } from "@/lib/utils";
-import { Block, type BlockContext } from "./blocks";
+import { Block, DirectOffer, type BlockContext } from "./blocks";
 import { BookingBar } from "./booking-bar";
 import { webButton } from "./button";
 import { Consent, ConsentSettings } from "./consent";
@@ -18,6 +18,7 @@ import { LangMenu } from "./lang-menu";
 import { MobileNav } from "./mobile-nav";
 import { PromoRibbon } from "./promo-ribbon";
 import { Reveal } from "./reveal";
+import { SafetyNote } from "./safety";
 
 /** Encabezado y pie. `base` es "" en la web y "/preview" en la vista previa. */
 export function WebFrame({ lang, slug, base = "", content: { site, frame, tracking, ribbon, words, glow }, still, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words"> & Partial<Pick<SiteContent, "glow">>; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; children: React.ReactNode }) {
@@ -48,10 +49,10 @@ export function WebFrame({ lang, slug, base = "", content: { site, frame, tracki
             <div>
               {goodbye && <p className="max-w-lg font-heading text-3xl leading-none font-extrabold text-balance sm:text-6xl">{goodbye}</p>}
               {about && <p className="mt-4 hidden max-w-md text-lg text-pretty sm:block">{about}</p>}
-              <div className="mt-5 flex flex-wrap gap-3 sm:mt-8"><Link href={`${root}/book`} className={webButton("primary", "max-sm:min-h-11 max-sm:flex-1 max-sm:px-4")}>{t.nav.book}</Link>
-                {site.whatsapp && <a href={site.whatsapp} target="_blank" rel="noopener" className={webButton("line", "border-espuma text-espuma max-sm:min-h-11 max-sm:flex-1 max-sm:px-4 max-sm:tracking-normal")}>{t.whatsapp}</a>}</div>
+              <div className="mt-5 flex flex-wrap gap-3 sm:mt-8"><Link href={`${root}/book`} className={webButton("primary", "max-sm:min-h-11 max-sm:flex-1 max-sm:px-4")}>{t.nav.book}</Link></div>
+              <SafetyNote t={t.safety} className="mt-5 max-w-md text-sm sm:mt-8" />
             </div>
-            {footNav.length > 0 && <nav aria-label={t.footer.explore}><h2 className="mb-1 text-lg max-sm:sr-only">{t.footer.explore}</h2><ul className="grid grid-cols-2 gap-x-6 sm:block">{footNav.map((i) => <li key={i.href}><Link href={i.href} className={footLink}>{i.label}</Link></li>)}</ul></nav>}
+            {(footNav.length > 0 || site.whatsapp) && <nav aria-label={t.footer.explore}><h2 className="mb-1 text-lg max-sm:sr-only">{t.footer.explore}</h2><ul className="grid grid-cols-2 gap-x-6 sm:block">{footNav.map((i) => <li key={i.href}><Link href={i.href} className={footLink}>{i.label}</Link></li>)}{/* Para dudas, sin competir con Reservar. */}{site.whatsapp && <li><a href={site.whatsapp} target="_blank" rel="noopener" className={footLink}>{t.doubts}</a></li>}</ul></nav>}
             <div className="max-sm:contents">
               {socials.length > 0 && <div><h2 className="mb-1 text-lg max-sm:sr-only">{t.footer.follow}</h2><div className="flex flex-wrap gap-x-6 sm:block">{socials.map(({ name, url }) => <a key={name} href={url} target="_blank" rel="noopener" className={cn(footLink, "max-sm:font-bold")}>{name}</a>)}</div></div>}
               <div className="text-sm sm:mt-8 sm:text-base max-sm:order-last"><h2 className="mb-1 text-lg max-sm:sr-only">{t.footer.legal}</h2>
@@ -73,7 +74,10 @@ export function WebPageView({ lang, page, content: all, preview = false, edit }:
   const base = preview ? "/preview" : "";
   const content = { ...all, media: withAlts(all.media, all.photos, lang) };
   const ctx: BlockContext = { lang, root: `${base}/${lang}`, content, preview, edit: !!edit };
-  const bar = <BookingBar action={`${ctx.root}/book`} lang={lang} t={webTexts(lang, content.words).booking} />;
+  // "Reserva directa" se lee junto a las fechas; en celular, en un renglón arriba de ellas.
+  const direct = page.blocks.find((b) => b.type === "direct" && (b.visible || edit));
+  const offer = direct && <div data-block={edit && direct.id} className={edit && !direct.visible ? "opacity-30" : undefined}><DirectOffer block={direct} ctx={ctx} /></div>;
+  const bar = <>{offer && <div className="-mb-px bg-laguna px-4 pt-3 text-noche sm:px-8 lg:hidden">{offer}</div>}<BookingBar action={`${ctx.root}/book`} lang={lang} t={webTexts(lang, content.words).booking} offer={offer} /></>;
   // Al reservar, las fechas van dentro de los pasos.
   const noBar = page.slug === "book";
   const leads = ["hero", "page_title"].includes(page.blocks[0]?.type);
@@ -82,7 +86,7 @@ export function WebPageView({ lang, page, content: all, preview = false, edit }:
       {/* La barra va dentro de main para quedarse fija durante toda la página. */}
       <main id="main" tabIndex={-1} className="outline-none">
         {!leads && !noBar && bar}
-        {page.blocks.map((block, i) => <Fragment key={block.id}>{edit ? <div data-block={block.id} data-name={edit[block.type]} className={block.visible ? undefined : "opacity-30"}><Block block={block} ctx={ctx} /></div> : <Block block={block} ctx={ctx} />}{leads && i === 0 && !noBar && bar}</Fragment>)}
+        {page.blocks.map((block, i) => <Fragment key={block.id}>{block === direct ? null : edit ? <div data-block={block.id} data-name={edit[block.type]} className={block.visible ? undefined : "opacity-30"}><Block block={block} ctx={ctx} /></div> : <Block block={block} ctx={ctx} />}{leads && i === 0 && !noBar && bar}</Fragment>)}
       </main>
     </WebFrame>
   );

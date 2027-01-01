@@ -134,7 +134,7 @@ export interface ManualPromotion { id: Id; name: string; discount: number; minNi
   ribbon?: boolean; webText?: Localized; webLink?: string; showUntil?: boolean }
 
 // Sistema
-export type Provider = "cloudbeds" | "metricool" | "ga4" | "claude" | "google_calendar" | "google_drive";
+export type Provider = "cloudbeds" | "metricool" | "ga4" | "claude" | "google_calendar" | "google_drive" | "pagespeed";
 export interface IntegrationStatus { provider: Provider; state: "sample" | "ok" | "error"; lastCallAt?: string; latencyMs?: number; errors?: number; lastError?: string }
 /** Llave guardada desde el Hub, cifrada. `id` es el nombre de la llave o "claude:<persona>". */
 export interface StoredKey { id: string; value: string; last4: string; updatedAt: string; updatedBy: Id }
@@ -142,12 +142,14 @@ export type ServiceId = "vercel" | "github" | "supabase" | "claude" | "cloudbeds
 export interface ServiceStatus { service: ServiceId; state: "ok" | "issue" | "down" | "unknown"; text?: string; checkedAt: string; latencyMs?: number }
 /** Caída o desconexión. `cause`: de quién fue la falla. */
 export interface Outage { id: Id; service: ServiceId | Provider | "app"; cause: "platform" | "connection" | "app"; title: string; impact: "none" | "minor" | "major" | "critical"; startedAt: string; endedAt?: string; detectedAt: string; url?: string; path?: string; userId?: Id; count?: number; updates: { at: string; status: string; text: string }[] }
+/** Revisión de la web hecha por Google PageSpeed. Calificaciones de 0 a 100; tiempos en milisegundos. `hidden`: la web pide no salir en buscadores y por eso baja SEO. */
+export interface SiteCheck { id: Id; checkedAt: string; device: "mobile" | "desktop"; url: string; scores: { performance: number; accessibility: number; seo: number; practices: number }; vitals: { lcp: number; tbt: number; cls: number }; hidden: boolean }
 export type AlertKind = "platform" | "connection" | "app" | "security";
 export interface AlertRule { id: AlertKind; active: boolean; userIds: Id[]; channels: ("hub" | "email")[]; minImpact: "minor" | "major" | "critical" }
 /** Reporte escrito por IA sobre un tablero. Solo lo ve quien lo pidió. */
 export interface AiReport { id: Id; userId: Id; dashboard: string; lang: HubLang; question: string; sample: boolean; range: { from: string; to: string }; model: string; createdAt: string; charts: ChartModule[]; kpis: { label: string; value: string; note: string }[]; content: ReportContent }
 export interface ReportContent { headline: string; context: string; findings: { title: string; explanation: string; chart: string; highlight: string[]; so_what: string }[]; actions: { action: string; reason: string; owner: string; when: string }[]; limits: string }
-export type AuditAction = "signed_in" | "denied" | "key_set" | "key_removed" | "alerts_changed" | "outage_found" | "outage_ended" | "app_error" | "connection_failed" | "connection_checked" | "report_created" | "section_created" | "section_changed" | "section_deleted" | "record_created" | "record_changed" | "minute_saved" | "minute_deleted" | "user_changed" | "invited" | "invitation_cancelled" | "level_changed" | "level_reset" | "samples_restored" | "web_published" | "week_published" | "week_replaced" | "record_deleted";
+export type AuditAction = "signed_in" | "denied" | "key_set" | "key_removed" | "alerts_changed" | "site_checked" | "outage_found" | "outage_ended" | "app_error" | "connection_failed" | "connection_checked" | "report_created" | "section_created" | "section_changed" | "section_deleted" | "record_created" | "record_changed" | "minute_saved" | "minute_deleted" | "user_changed" | "invited" | "invitation_cancelled" | "level_changed" | "level_reset" | "samples_restored" | "web_published" | "week_published" | "week_replaced" | "record_deleted";
 /** `origin`: lo hizo una persona, la app o una plataforma externa. */
 export interface AuditEntry { id: Id; userId: Id; origin?: "app" | "platform"; outageId?: Id; action: AuditAction; target: string; createdAt: string }
 

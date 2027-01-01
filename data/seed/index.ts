@@ -2,7 +2,7 @@ import type {
   Activity, AgendaSettings, BankDetails, BarPromo, CatalogItem, Contact, HubAppearance, ContactCategory, NightEvent, Slot, SlotResult, TalentProfile, VolunteerCount, Week, WeekGoal,
 } from "@/lib/data/types";
 import { media } from "@/client/content/media";
-import type { AiReport, AlertRule, AuditEntry, Outage, ServiceStatus, StoredKey, BrandFile, ListItem, ManualPromotion, IntegrationStatus, Invitation, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
+import type { AiReport, AlertRule, AuditEntry, Outage, ServiceStatus, SiteCheck, StoredKey, BrandFile, ListItem, ManualPromotion, IntegrationStatus, Invitation, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
 import type { ChangeRequest, MediaFile, Notification, Preference, RequestComment, TableReservation, User, WebRecord } from "@/lib/data/types";
 import type { Level } from "@/lib/permissions/types";
 import * as agenda from "./agenda";
@@ -50,6 +50,7 @@ export interface Collections extends Record<string, unknown[]> {
   audit: AuditEntry[];
   keys: StoredKey[];
   services: ServiceStatus[];
+  siteChecks: SiteCheck[];
   outages: Outage[];
   alertRules: AlertRule[];
   reports: AiReport[];
@@ -60,6 +61,6 @@ export const seed: Collections = {
   web: seedPages.map((page) => ({ slug: page.slug, rev: 0, published: page, versions: [] })),
   media, tables, requests, comments, notifications,
   ...agenda, ...docs,
-  appearance: [], invitations: [], integrations: [], audit: [], keys: [], services: [], outages: [], reports: [],
+  appearance: [], invitations: [], integrations: [], audit: [], keys: [], services: [], siteChecks: [], outages: [], reports: [],
   alertRules: (["platform", "connection", "app", "security"] as const).map((id) => ({ id, active: true, userIds: ["u-super"], channels: ["hub"], minImpact: "major" })),
 };

@@ -3,6 +3,7 @@ import type { WebBlock, WebItem } from "@/lib/data/types";
 import { badgeOf } from "@/lib/web/blocks";
 import { bookingUrl, checkoutUrl, propertyCode } from "@/lib/web/booking";
 import { findRate, readPrice } from "@/lib/web/engine";
+import { taxOn, type TaxRule } from "@/lib/web/taxes";
 import { amenitiesFrom, joinOffers, matchRoom, roomFeaturesFrom, staySearch } from "@/lib/web/stay";
 import { as, freshData } from "./setup";
 import { mocks } from "./mocks";
@@ -75,6 +76,25 @@ describe("habitaciones con precio", () => {
   });
 });
 
+describe("impuestos", () => {
+  const rule = (kind: TaxRule["kind"], amount: number, more = {}): TaxRule => ({ kind, amount, child: 0, ...more }), stay = { room: "1", total: 1679.12, nights: 1, adults: 2, children: 1 };
+  test("cada impuesto se redondea aparte, como en el resumen de Cloudbeds", () => {
+    const two = [rule("percentage", 16), rule("percentage", 5)];
+    expect(taxOn(two, stay)).toBe(352.62);
+    expect(taxOn(two, { ...stay, total: 2767.11, nights: 3 })).toBe(581.1);
+  });
+  test("los fijos cuentan noches, personas o la estancia, y solo en sus habitaciones", () => {
+    const rules = [rule("night", 10), rule("person", 5, { child: 2 }), rule("stay", 100), rule("night", 999, { rooms: ["2"] })];
+    expect(taxOn(rules, { ...stay, nights: 3 })).toBe(30 + 36 + 100);
+  });
+  test("el total y el precio normal salen con impuestos; por cama, uno por persona", () => {
+    const dorm = { id: "1", code: "", total: 300, currency: "MXN", left: 9, rates: [{ name: "Sol", plan: "", regular: false, total: 300, left: 9 }, { name: "", plan: "", regular: true, total: 400, left: 9 }] };
+    const [room] = joinOffers({ checkIn: "2027-01-12", checkOut: "2027-01-13", adults: 2, children: 1 }, [cloud("1", "Dorm", true)], [], [dorm], [], [rule("percentage", 10), rule("person", 1)]);
+    expect(room).toMatchObject({ total: 900, tax: 93, was: 1323, rates: [{ total: 900, tax: 93 }] });
+    expect(joinOffers({ checkIn: "2027-01-12", checkOut: "2027-01-13", adults: 1, children: 0 }, [cloud("1", "Dorm", true)], [], [dorm], [])[0]).not.toHaveProperty("tax");
+  });
+});
+
 describe("Cloudbeds y la información de la casa", () => {
   const calls: { url: URL; key: string | null }[] = [];
   let down = false, answersNow: Record<string, unknown> = {};
@@ -124,6 +144,15 @@ describe("Cloudbeds y la información de la casa", () => {
       { roomTypeID: "77", roomsAvailable: 4, rateBasis: "rate_plan", ratePlanNamePublic: "A medias", roomRateDetailed: [{ rate: 1 }] }] }];
     answersNow.getHotelDetails = { propertyPolicy: { propertyTermsAndConditions: "<p>Uno</p><p>Dos</p>" } };
     expect(await (await house()).readOffers(search)).toMatchObject({ status: "ok", terms: "Uno\nDos", rooms: [{ total: 1000, rates: [{ name: "Sale & Sol", plan: "SOL-10", regular: false, total: 1000 }], was: 1200 }] });
+  });
+  test("suma los impuestos de Cloudbeds; sin permiso o con una regla rara, no adivina", async () => {
+    vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY);
+    const vat = { type: "tax", amount: "16", amountType: "percentage", inclusiveOrExclusive: "exclusive", exclusiveBase: "gross", lengthOfStaySettings: [], dateRanges: [], roomTypes: null };
+    const read = async (rules: unknown) => { answersNow.getTaxesAndFees = rules; const r = await (await house()).readOffers(search); return r.status === "ok" ? r.rooms[0].tax : "mal"; };
+    expect(await read([vat, { ...vat, amount: "5" }, { ...vat, amount: "50", inclusiveOrExclusive: "inclusive" }, { ...vat, isDeleted: true }])).toBe(210);
+    for (const odd of [{ amountType: "percentage_rate_based" }, { dateRanges: [{ range: "--12-20/--01-05", amount: "9" }] }, { taxesCharged: ["3"] }, { amount: "" }, { lengthOfStaySettings: { applicationType: null } }]) expect(await read([{ ...vat, ...odd }]), JSON.stringify(odd)).toBeUndefined();
+    expect(await read([])).toBe(0);
+    expect(calls.some((c) => c.url.pathname.endsWith("getTaxesAndFees") && c.url.searchParams.get("availableFor") === "rate")).toBe(true);
   });
   test("si Cloudbeds falla, lo dice sin romperse", async () => {
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY); down = true;

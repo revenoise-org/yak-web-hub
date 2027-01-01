@@ -28,11 +28,11 @@ begin
     ('manual_promotions', 'operations'), ('useful_links', 'links'), ('brand_files', 'branding'),
     ('web_pages', 'web_editor'), ('media', 'web_editor'), ('table_reservations', 'table_reservations'),
     ('slot_results', 'agenda_results'), ('week_goals', 'agenda_results'), ('volunteer_counts', 'agenda_results'),
-    ('integrations', 'monitoring'), ('service_status', 'monitoring'), ('outages', 'monitoring'), ('alert_rules', 'monitoring'), ('audit_log', 'monitoring')
+    ('integrations', 'monitoring'), ('service_status', 'monitoring'), ('site_checks', 'monitoring'), ('outages', 'monitoring'), ('alert_rules', 'monitoring'), ('audit_log', 'monitoring')
   ) as x (tbl, section) loop
     execute format('create policy section_view on public.%I for select to authenticated using ((select private.can(%L, ''view'')))', r.tbl, r.section);
     -- Estas las escribe el servidor, nunca una persona.
-    continue when r.tbl in ('integrations', 'service_status', 'outages', 'audit_log');
+    continue when r.tbl in ('integrations', 'service_status', 'site_checks', 'outages', 'audit_log');
     -- Los niveles no se crean ni se borran, y nadie borra personas: se desactivan.
     if r.tbl not in ('levels', 'people') then
       execute format('create policy section_create on public.%I for insert to authenticated with check ((select private.can(%L, ''create'')))', r.tbl, r.section);

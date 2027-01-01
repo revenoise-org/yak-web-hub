@@ -16,6 +16,7 @@ const WORDS = {
   noPriceText: { first: (t) => t.flow.noPrice, put: flow("noPrice") },
   noRoomsText: { first: (t) => t.flow.noRooms, put: flow("noRooms") },
   cancelText: { first: (t) => t.flow.cancelText, put: flow("cancelText") },
+  safetyText: { first: (t) => t.safety.text, put: (t, v) => ({ ...t, safety: { ...t.safety, text: v } }) },
   cookieText: { first: (t) => t.consent.text, put: consent("text") },
   cookieAccept: { first: (t) => t.consent.accept, put: consent("accept") },
   cookieReject: { first: (t) => t.consent.reject, put: consent("reject") },

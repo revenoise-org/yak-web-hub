@@ -19,14 +19,15 @@ export interface BlockDef {
 }
 
 export const WORD_GROUPS = {
-  booking: ["payText", "roomTitle", "roomNote", "roomButton", "totalNote", "noPriceText", "noRoomsText", "cancelText"],
+  booking: ["payText", "roomTitle", "roomNote", "roomButton", "totalNote", "noPriceText", "noRoomsText", "cancelText", "safetyText"],
   cookies: ["cookieText", "cookieAccept", "cookieReject", "cookieSettings"],
 } as const;
 
 export const blockDefs: Record<BlockType, BlockDef> = {
   hero: { texts: ["title", "text"], media: ["image", "video"] },
   page_title: { texts: ["title", "text"] },
-  direct: { texts: ["title", "text", "button"] },
+  // Va dentro de la barra de fechas, no como franja aparte.
+  direct: { texts: ["title", "text"] },
   activities_preview: { texts: ["title", "text", "button"], badge: "days" },
   tours_preview: { texts: ["title", "text", "button"], badge: "tours" },
   rooms_preview: { texts: ["title", "text", "button"], badge: "rooms" },

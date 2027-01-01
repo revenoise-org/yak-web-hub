@@ -27,7 +27,7 @@ test("un texto cambiado sale en su idioma; vacío, sale el original", () => {
 test("una página guardada antes conserva los servicios que se habían quitado", () => {
   const initial = page("site"), old = { ...initial, blocks: initial.blocks.filter((b) => b.type !== "site_services") };
   of(old, "site").features = ["bar", "wifi"];
-  expect(of(withNewBlocks(old, initial), "site_services").items!.filter((i) => i.visible).map((i) => i.id)).toEqual(["bar", "wifi"]);
+  expect(of(withNewBlocks(old, initial), "site_services").items!.filter((i) => i.visible).map((i) => i.id)).toEqual(["bar", "wifi", "coworking"]);
 });
 test("un servicio nuevo se guarda con su dibujo; uno desconocido usa la estrella", () => {
   const base = page("site"), services = of(base, "site_services");
@@ -71,4 +71,23 @@ test("fotos: una ficha por foto, sin las vacías ni las que ya no existen", () =
   const [first, ...rest] = block.items!;
   const saved = of(save(base, { ...block, items: [{ ...first, texts: { alt: { values: {} } } }, ...rest, { ...first, id: "no-existe" }] }).page!, "site_photos");
   expect(saved.items!.map((i) => i.id)).toEqual(rest.map((i) => i.id));
+});
+
+test("un servicio que se sumó después llega una vez; si se quita, no regresa", () => {
+  const initial = page("site"), services = of(structuredClone(initial), "site_services"), ids = (p: WebPage) => of(p, "site_services").items!.map((i) => i.id);
+  const before = { ...initial, blocks: initial.blocks.map((b) => (b.type === "site_services" ? { ...services, features: undefined, items: services.items!.filter((i) => i.id !== "coworking") } : b)) };
+  const now = withNewBlocks(before, initial);
+  expect(ids(now).at(-1)).toBe("coworking");
+  const removed = save(now, { ...of(now, "site_services"), items: of(now, "site_services").items!.filter((i) => i.id !== "coworking") }).page!;
+  expect(ids(withNewBlocks(removed, initial))).not.toContain("coworking");
+});
+test("un texto inicial retirado se cambia por el nuevo; uno escrito a mano se respeta", () => {
+  const initial = page("book"), engine = initial.blocks.find((b) => b.type === "engine")!;
+  const saved = { ...initial, blocks: initial.blocks.map((b) => (b === engine ? { ...b, texts: { ...b.texts, cardText: { values: { ...b.texts.cardText.values, es: "En la siguiente pantalla confirmas tu habitación y dejas tus datos y una tarjeta en Cloudbeds, nuestro sistema seguro de reservas. No se cobra nada hasta que llegues.", en: "My own text" } } } } : b)) };
+  const text = withNewBlocks(saved, initial).blocks.find((b) => b.type === "engine")!.texts.cardText.values;
+  expect(text.es).toBe(engine.texts.cardText.values.es); expect(text.en).toBe("My own text");
+});
+test("ningún texto de la reserva le habla de Cloudbeds al huésped", () => {
+  const engine = page("book").blocks.find((b) => b.type === "engine")!;
+  expect(JSON.stringify([webStrings, engine.texts])).not.toMatch(/cloudbeds/i);
 });

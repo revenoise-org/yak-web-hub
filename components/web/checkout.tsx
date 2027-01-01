@@ -8,7 +8,7 @@ import type { WebStrings } from "@/lib/i18n/web";
 import { bookingUrl, isDate } from "@/lib/web/booking";
 import { findRate } from "@/lib/web/engine";
 import { LOCALES } from "@/lib/web/langs";
-import { nightsOf } from "@/lib/web/stay";
+import { nightsOf, payable } from "@/lib/web/stay";
 import { webButton } from "./button";
 import { onConsent, readConsent } from "./consent";
 
@@ -26,7 +26,7 @@ function holdTracking() {
   (function (...args: unknown[]) { void args; layer.push(arguments); })("consent", "default", { ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }); // eslint-disable-line prefer-rest-params
 }
 
-interface Chosen { /** Número de la habitación en Cloudbeds. */ type: string; name: string; night: number; total: number; currency: string }
+interface Chosen { /** Número de la habitación en Cloudbeds. */ type: string; name: string; night: number; /** Sin impuestos. */ total: number; tax?: number; currency: string }
 
 /** La tarifa elegida en el paso anterior. El nombre y el precio se vuelven a pedir: de la dirección no se pinta nada. */
 function useChosen() {
@@ -37,7 +37,7 @@ function useChosen() {
     let live = true;
     findRooms({ checkIn, checkOut, adults: q.get("adults") ?? "", children: q.get("kids") ?? "" }).then((result) => {
       const offer = result.status === "ok" ? result.rooms.find((r) => r.code === code) : undefined, rate = offer?.rates.find((r) => r.plan === plan);
-      if (live && offer && rate?.name) setChosen({ type: offer.type, name: rate.name, night: rate.total / offer.beds / nightsOf({ checkIn, checkOut }), total: rate.total, currency: offer.currency });
+      if (live && offer && rate?.name) setChosen({ type: offer.type, name: rate.name, night: rate.total / offer.beds / nightsOf({ checkIn, checkOut }), total: rate.total, tax: rate.tax, currency: offer.currency });
     }).catch(() => {});
     return () => { live = false; };
   }, []);
@@ -70,11 +70,11 @@ function ChosenRate({ engine, lang, t }: { engine: React.RefObject<HTMLDivElemen
     return () => clearInterval(timer);
   }); // eslint-disable-line react-hooks/exhaustive-deps
   if (!chosen || !shown) return null;
-  const total = new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency: chosen.currency, currencyDisplay: "code", maximumFractionDigits: 0 }).format(chosen.total);
+  const money = (n: number) => new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency: chosen.currency, currencyDisplay: "code" }).format(n);
   return (
     <div className="mx-auto max-w-7xl px-4 pb-3 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-agua px-4 py-3">
-        <p className="min-w-0 flex-1 basis-60 break-words">{found ? `${t.rate}:` : t.pickRate} <strong>{found?.name || chosen.name}</strong><span className="block text-sm">{t.total}: {total}</span></p>
+        <p className="min-w-0 flex-1 basis-60 break-words">{found ? `${t.rate}:` : t.pickRate} <strong>{found?.name || chosen.name}</strong><span className="block text-sm">{chosen.tax === undefined ? t.totalOut : t.total}: <strong>{money(payable(chosen))}</strong>{!!chosen.tax && <span className="block">{t.subtotal} {money(chosen.total)} + {t.taxes} {money(chosen.tax)}</span>}</span></p>
         {found && <button type="button" className={webButton("line", "min-h-11 px-4")} onClick={() => { unfold(); engine.current?.querySelector(`[data-testid="${found.id}"]`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>{t.seeRate}</button>}
       </div>
       {/* Con una regla y no con una clase: el motor borraría la clase al volver a pintar. */}

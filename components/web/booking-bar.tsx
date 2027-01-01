@@ -38,13 +38,13 @@ export function StayFields({ t, lang, state: { stay, setStay, open, setOpen } }:
 }
 
 /** Barra de reserva: queda fija arriba al bajar y lleva a nuestra página de reserva. */
-export function BookingBar({ action, lang, t }: { action: string; lang: WebLang; t: WebStrings["booking"] }) {
+export function BookingBar({ action, lang, t, offer }: { action: string; lang: WebLang; t: WebStrings["booking"]; /** Por qué reservar aquí. Sin ella, el aviso de pago. */ offer?: React.ReactNode }) {
   const state = useStay();
   return (
     <form action={action} aria-label={t.label} onSubmit={(e) => { if (state.ready()) track("search", { checkin: state.stay.checkIn, checkout: state.stay.checkOut }); else e.preventDefault(); }}
       className="sticky top-0 z-30 bg-laguna text-noche shadow-lift">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_1fr_auto] items-end gap-2 px-4 py-2.5 sm:gap-4 sm:px-8 lg:grid-cols-[1fr_12rem_12rem_auto] lg:items-center">
-        <p className="hidden font-medium text-pretty lg:block">{t.payOnArrival}</p>
+        <div className="hidden min-w-0 lg:block">{offer ?? <p className="font-medium text-pretty">{t.payOnArrival}</p>}</div>
         <StayFields t={t} lang={lang} state={state} />
         <button className="h-11 self-end rounded-full bg-noche px-4 font-heading text-sm font-bold text-espuma uppercase transition-colors hover:bg-[#55407f] sm:px-7 sm:tracking-[0.14em]">
           <span className="sm:hidden">{t.submitShort}</span><span className="hidden sm:inline">{t.submit}</span>

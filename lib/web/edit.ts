@@ -141,6 +141,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
       return [key, v];
     }));
     if (def.schedule) { out.features = WEEK.map(String).filter((d) => Array.isArray(raw.features) && raw.features.includes(d)); if (raw.off === true) out.off = true; }
+    if (block.type === "site_services" && block.features) out.features = block.features;
     if (def.look && raw.off === true) out.off = true;
     if (def.item) {
       const seen = new Set<string>();

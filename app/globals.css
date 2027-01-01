@@ -43,6 +43,8 @@
 
 @layer base {
   * { @apply border-border; }
+  /* Mover dos dedos de lado en el trackpad no regresa a la página anterior, ni en la web ni en el Hub. */
+  html, body { overscroll-behavior-x: none; }
   html { @apply font-sans; color-scheme: light; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   html.dark { color-scheme: dark; }
   .light { color-scheme: light; }
