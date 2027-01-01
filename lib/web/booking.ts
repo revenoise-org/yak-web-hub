@@ -19,6 +19,16 @@ export function bookingUrl(base: string, range: BookingRange | null, more: { adu
   return `${base}#${new URLSearchParams({ checkin: range.checkIn, checkout: range.checkOut, ...(adults && { adults: String(adults) }), ...(children && { kids: String(children) }), ...(code && { room_type: code }) })}`;
 }
 
+/** La clave de la casa en Cloudbeds, al final de su enlace de reservas. Sin ella no hay último paso en nuestro sitio. */
+export const propertyCode = (url: string) => /^https:\/\/hotels\.cloudbeds\.com\/(?:[a-z-]+\/)?reservation\/([A-Za-z0-9]{4,10})\/?$/.exec(url)?.[1];
+
+/** El último paso en nuestro sitio. El motor de Cloudbeds lee estos mismos nombres en la dirección de la página. */
+export function checkoutUrl(base: string, range: BookingRange, more: { adults: number; children: number; code?: string; plan?: string }): string {
+  const { adults, children, code, plan } = more;
+  // El ";" separa varias tarifas: un nombre que lo trae no se puede mandar.
+  return `${base}?${new URLSearchParams({ checkin: range.checkIn, checkout: range.checkOut, adults: String(adults), kids: String(children), ...(code && { room_type: code }), ...(plan && !plan.includes(";") && { rate_plan: plan }) })}`;
+}
+
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

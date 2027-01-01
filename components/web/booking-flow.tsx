@@ -2,11 +2,11 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpRight, Check, Plus, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Plus, Users } from "lucide-react";
 import { findRooms } from "@/app/web/actions";
 import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
-import { bookingUrl } from "@/lib/web/booking";
+import { bookingUrl, checkoutUrl } from "@/lib/web/booking";
 import { LOCALES } from "@/lib/web/langs";
 import { nightsOf, staySearch, type OffersResult, type RoomOffer, type RoomRate, type StaySearch } from "@/lib/web/stay";
 import { track } from "@/lib/web/track";
@@ -18,7 +18,7 @@ import { CompareRates, RateRows, regularOver } from "./rates";
 import { Features, type RoomCard } from "./rooms";
 
 export interface FlowRoom extends Omit<RoomCard, "marks"> { people: number; code: string }
-interface Props { url: string; /** Página del reglamento. */ rules: string; lang: WebLang; t: WebStrings; rooms: FlowRoom[]; card: { title: string; text: string; button: string } }
+interface Props { url: string; /** Último paso en nuestro sitio. Sin él, se abre Cloudbeds. */ checkout?: string; /** Página del reglamento. */ rules: string; lang: WebLang; t: WebStrings; rooms: FlowRoom[]; card: { title: string; text: string; button: string } }
 
 /** Cada paso es una dirección: el botón de regresar del navegador va al paso anterior y el enlace se puede compartir. */
 const go = (params: URLSearchParams) => { window.history.pushState(null, "", `?${params}`); };
@@ -54,7 +54,7 @@ function SearchForm({ search, params, lang, t }: { search: StaySearch | null; pa
   );
 }
 
-function Flow({ url, rules, lang, t: all, rooms, card }: Props) {
+function Flow({ url, checkout, rules, lang, t: all, rooms, card }: Props) {
   const t = all.flow, params = useSearchParams(), today = useToday();
   const search = today ? staySearch({ checkIn: params.get("checkin"), checkOut: params.get("checkout"), adults: params.get("adults"), children: params.get("children") }, today) : null;
   const [tries, setTries] = useState(0);
@@ -95,7 +95,7 @@ function Flow({ url, rules, lang, t: all, rooms, card }: Props) {
   const problem = result && !known && result.status !== "off" && <p role="alert" className="mt-6 rounded-xl bg-arena p-4">{t.failed} <button type="button" className="font-bold underline underline-offset-4" onClick={() => setTries((n) => n + 1)}>{t.retry}</button></p>;
 
   if (step === 2 && search && room) {
-    const offer = offerOf(room.id), rate = offer?.rates.find((r) => rateKey(r) === params.get("rate")) ?? offer?.rates[0], total = rate?.total ?? offer?.total, terms = result?.status === "ok" ? result.terms : undefined;
+    const offer = offerOf(room.id), code = offer?.code || room.code, rate = offer?.rates.find((r) => rateKey(r) === params.get("rate")) ?? offer?.rates[0], total = rate?.total ?? offer?.total, terms = result?.status === "ok" ? result.terms : undefined;
     const row = (label: string, value: React.ReactNode) => <div className="flex items-baseline justify-between gap-4 py-2.5"><dt>{label}</dt><dd className="text-right font-bold">{value}</dd></div>;
     return (
       <>
@@ -122,7 +122,7 @@ function Flow({ url, rules, lang, t: all, rooms, card }: Props) {
             {total !== undefined && <p className="mt-1 text-sm">{t.note}</p>}
             {rate?.name && offer!.rates.length > 1 && <p className="mt-4 rounded-xl bg-espuma p-3 text-sm">{t.pickRate} <strong className="break-words">{rate.name}</strong></p>}
             <h3 className="mt-6 text-2xl">{card.title}</h3><p className="mt-2 text-pretty">{card.text}</p>
-            <a href={bookingUrl(url, search, { adults: search.adults, children: search.children, code: offer?.code || room.code })} onClick={() => track("begin_checkout", { content_name: room.name, ...(offer && total !== undefined && { value: String(total), currency: offer.currency }) })} className={webButton("primary", "mt-5 w-full gap-2 px-4")}>{card.button}<ArrowUpRight aria-hidden className="size-5 shrink-0" /></a>
+            <a href={checkout ? checkoutUrl(checkout, search, { adults: search.adults, children: search.children, code, plan: rate?.plan }) : bookingUrl(url, search, { adults: search.adults, children: search.children, code })} onClick={() => track("begin_checkout", { content_name: room.name, ...(offer && total !== undefined && { value: String(total), currency: offer.currency }) })} className={webButton("primary", "mt-5 w-full gap-2 px-4")}>{card.button}{checkout ? <ArrowRight aria-hidden className="size-5 shrink-0" /> : <ArrowUpRight aria-hidden className="size-5 shrink-0" />}</a>
             <p className="mt-4 text-sm font-bold">{all.booking.payOnArrival}</p>
           </section>
         </div>
@@ -166,7 +166,7 @@ function Flow({ url, rules, lang, t: all, rooms, card }: Props) {
   );
 }
 
-/** Fechas, habitación y resumen en nuestro sitio. Cloudbeds se abre solo al final, para los datos y la tarjeta. */
+/** Fechas, habitación y resumen. Los datos y la tarjeta los pide el motor de Cloudbeds, dentro de /checkout. */
 export function BookingFlow(props: Props) {
   return <Suspense fallback={<a href={props.url} className={webButton("primary")}>{props.card.button}</a>}><Flow {...props} /></Suspense>;
 }

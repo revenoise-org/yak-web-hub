@@ -69,7 +69,7 @@ const nl: SeedTexts = {
   "contact.title": "Contact", "contact.text": "De receptie is 24 uur per dag open.",
   "contact.block.title": "Stuur ons een bericht", "contact.block.text": "Via WhatsApp gaat het het snelst.",
   "book.title": "Boek je verblijf", "book.text": "Boek direct en betaal bij aankomst.",
-  "engine.title": "Laatste stap: je kaart als garantie", "engine.text": "Cloudbeds, ons veilige boekingssysteem, opent met je data en kamer al ingevuld. Daar vul je je gegevens en een kaart in. Er wordt niets afgeschreven tot je aankomt.", "engine.button": "Mijn kaart toevoegen",
+  "engine.title": "Laatste stap: je kaart als garantie", "engine.text": "Op het volgende scherm bevestig je je kamer en vul je je gegevens en een kaart in bij Cloudbeds, ons veilige boekingssysteem. Er wordt niets afgeschreven tot je aankomt.", "engine.button": "Mijn kaart toevoegen",
   "privacy.title": "Privacyverklaring", "privacy.text": "Welke gegevens we vragen, waarom, en hoe je ons daarover bereikt.",
   "privacy.who.n": "Wie verantwoordelijk is", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, tussen Calle 24 en 26, Centro, 77930 Bacalar, Q.R., Mexico.",
   "privacy.what.n": "Wat we verzamelen", "privacy.what.t": "Bij een tafelaanvraag: je naam, telefoon of e-mail, datum, tijd, aantal personen en je opmerkingen. Kamerboekingen en kaartgegevens lopen via Cloudbeds. Deze site vraagt nooit om kaartgegevens en bewaart ze niet.",

@@ -69,7 +69,7 @@ const pt: SeedTexts = {
   "contact.title": "Contato", "contact.text": "A recepção funciona 24 horas.",
   "contact.block.title": "Escreva para a gente", "contact.block.text": "O mais rápido é pelo WhatsApp.",
   "book.title": "Reserve sua estadia", "book.text": "Reserve direto e pague na chegada.",
-  "engine.title": "Última etapa: seu cartão como garantia", "engine.text": "O Cloudbeds, nosso sistema seguro de reservas, abre com suas datas e seu quarto já preenchidos. Lá você deixa seus dados e um cartão. Nada é cobrado até você chegar.", "engine.button": "Adicionar meu cartão",
+  "engine.title": "Última etapa: seu cartão como garantia", "engine.text": "Na próxima tela você confirma seu quarto e deixa seus dados e um cartão no Cloudbeds, nosso sistema seguro de reservas. Nada é cobrado até você chegar.", "engine.button": "Adicionar meu cartão",
   "privacy.title": "Aviso de privacidade", "privacy.text": "Que dados pedimos, para quê e como falar com a gente sobre eles.",
   "privacy.who.n": "Quem é responsável", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, entre Calle 24 e 26, Centro, 77930 Bacalar, Q.R., México.",
   "privacy.what.n": "O que coletamos", "privacy.what.t": "Ao pedir uma mesa: seu nome, telefone ou e-mail, data, horário, número de pessoas e suas observações. As reservas de quarto e os dados de cartão ficam com o Cloudbeds. Este site nunca pede nem guarda dados de cartão.",

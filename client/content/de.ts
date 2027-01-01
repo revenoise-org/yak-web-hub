@@ -69,7 +69,7 @@ const de: SeedTexts = {
   "contact.title": "Kontakt", "contact.text": "Die Rezeption ist rund um die Uhr besetzt.",
   "contact.block.title": "Schreib uns", "contact.block.text": "Am schnellsten geht es über WhatsApp.",
   "book.title": "Buche deinen Aufenthalt", "book.text": "Direkt buchen und bei der Ankunft zahlen.",
-  "engine.title": "Letzter Schritt: deine Karte als Garantie", "engine.text": "Cloudbeds, unser sicheres Buchungssystem, öffnet sich mit deinen Daten und deinem Zimmer. Dort gibst du deine Angaben und eine Karte ein. Bis zur Ankunft wird nichts abgebucht.", "engine.button": "Karte hinterlegen",
+  "engine.title": "Letzter Schritt: deine Karte als Garantie", "engine.text": "Auf der nächsten Seite bestätigst du dein Zimmer und gibst deine Angaben und eine Karte bei Cloudbeds ein, unserem sicheren Buchungssystem. Bis zur Ankunft wird nichts abgebucht.", "engine.button": "Karte hinterlegen",
   "privacy.title": "Datenschutz", "privacy.text": "Welche Daten wir abfragen, wofür und wie du uns dazu erreichst.",
   "privacy.who.n": "Wer verantwortlich ist", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, zwischen Calle 24 und 26, Centro, 77930 Bacalar, Q.R., Mexiko.",
   "privacy.what.n": "Was wir erheben", "privacy.what.t": "Bei einer Tischanfrage: Name, Telefon oder E-Mail, Datum, Uhrzeit, Personenzahl und deine Anmerkungen. Zimmerbuchungen und Kartendaten verarbeitet Cloudbeds. Diese Website fragt nie nach Kartendaten und speichert keine.",

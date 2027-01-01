@@ -167,3 +167,8 @@ test("el brandbook para externos abre sin entrar y no muestra Hospitalidad", asy
   expect((await get(web, "/fr/brandbook/logo")).headers.location).toContain("/en/brandbook/logo");
   expect((await get(web, "/sitemap.xml")).body).not.toContain("brandbook");
 }, 60_000);
+
+test("el último paso de la reserva abre en todos los idiomas y no sale en buscadores", async () => {
+  await Promise.all(WEB_LANGS.map(async (lang) => { const { status, body } = await get(web, `/${lang}/checkout?checkin=2027-01-12&checkout=2027-01-14`); expect(status, lang).toBe(200); expect(body).toContain('content="noindex'); }));
+  expect((await get(web, "/sitemap.xml")).body).not.toContain("/checkout");
+});
