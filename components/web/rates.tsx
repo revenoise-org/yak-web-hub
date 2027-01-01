@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { webButton } from "./button";
 
 /** Precio normal tachado, solo si Cloudbeds lo manda y de verdad es más alto. */
-export const regularOver = (offer: RoomOffer, total: number | undefined) => { const r = offer.rates.find((x) => x.regular); return r && total !== undefined && r.total > total ? r.total : undefined; };
+export const regularOver = (offer: RoomOffer, total: number | undefined) => (offer.was !== undefined && total !== undefined && offer.was > total ? offer.was : undefined);
 
 /** Las tarifas de una habitación, de la más baja a la más alta. */
 export function RateRows({ room, offer, money, onPick, t }: { room: string; offer: RoomOffer; money: (n: number, currency: string) => string; onPick: (rate: RoomRate) => void; t: WebStrings["flow"] }) {
