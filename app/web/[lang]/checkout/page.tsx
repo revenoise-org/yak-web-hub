@@ -31,7 +31,7 @@ export default async function CheckoutPage(props: Props) {
   const { lang, content, t, url } = await load(props), code = propertyCode(url);
   if (!code) redirect(linkTo(`/${lang}`, "book"));
   return (
-    <WebFrame lang={lang} slug="book" content={content}>
+    <WebFrame lang={lang} slug="book" content={content} shortFooter>
       <main id="main" tabIndex={-1} className="outline-none"><h1 className="sr-only">{t.nav.book}</h1><Checkout code={code} url={url} lang={lang} back={linkTo(`/${lang}`, "book")} rules={linkTo(`/${lang}`, "rules")} names={Object.fromEntries(roomsOf(content).map((r) => [r.id, pickText(r.texts.name, lang)]))} t={t} /></main>
     </WebFrame>
   );
