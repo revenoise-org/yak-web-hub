@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { WebBlock, WebItem } from "@/lib/data/types";
 import { badgeOf } from "@/lib/web/blocks";
 import { bookingUrl, checkoutUrl, propertyCode } from "@/lib/web/booking";
-import { findRate, readPrice } from "@/lib/web/engine";
+import { findRate, isStale, readPrice } from "@/lib/web/engine";
 import { taxOn, type TaxRule } from "@/lib/web/taxes";
 import { amenitiesFrom, joinOffers, matchRoom, roomFeaturesFrom, staySearch } from "@/lib/web/stay";
 import { as, freshData } from "./setup";
@@ -82,6 +82,9 @@ describe("impuestos", () => {
     const two = [rule("percentage", 16), rule("percentage", 5)];
     expect(taxOn(two, stay)).toBe(352.62);
     expect(taxOn(two, { ...stay, total: 2767.11, nights: 3 })).toBe(581.1);
+    // Totales vistos en el resumen de Cloudbeds.
+    expect(taxOn(two, { ...stay, total: 3043.11, perNight: [1014.37, 1014.37, 1014.37], nights: 3 })).toBe(639.06);
+    expect(taxOn(two, { ...stay, total: 691.17, perNight: [230.39, 230.39, 230.39], nights: 3 }) * 2).toBe(290.28);
   });
   test("los fijos cuentan noches, personas o la estancia, y solo en sus habitaciones", () => {
     const rules = [rule("night", 10), rule("person", 5, { child: 2 }), rule("stay", 100), rule("night", 999, { rooms: ["2"] })];
@@ -93,6 +96,12 @@ describe("impuestos", () => {
     expect(room).toMatchObject({ total: 900, tax: 93, was: 1323, rates: [{ total: 900, tax: 93 }] });
     expect(joinOffers({ checkIn: "2027-01-12", checkOut: "2027-01-13", adults: 1, children: 0 }, [cloud("1", "Dorm", true)], [], [dorm], [])[0]).not.toHaveProperty("tax");
   });
+});
+
+test("solo la visita vencida al motor se olvida", () => {
+  const visit = (at: unknown) => JSON.stringify({ routerPathname: "/es/reservation/x", _expiration: at });
+  expect(isStale(visit("1000"), 1000)).toBe(true);
+  for (const keep of [visit("1001"), visit(undefined), JSON.stringify({ _expiration: "1" }), "no es json", "null", null]) expect(isStale(keep, 1000)).toBe(false);
 });
 
 describe("Cloudbeds y la información de la casa", () => {
@@ -147,13 +156,14 @@ describe("Cloudbeds y la información de la casa", () => {
   });
   test("suma los impuestos de Cloudbeds; sin permiso o con una regla rara, no adivina", async () => {
     vi.stubEnv("YAK_CLOUDBEDS_API_KEY", KEY);
-    answersNow.getTaxesAndFees = []; const off = await (await house()).readOffers(search); expect(off.status === "ok" && off.rooms[0].tax).toBeUndefined();
-    vi.stubEnv("YAK_CLOUDBEDS_TAXES", "on");
-    const vat = { type: "tax", amount: "16", amountType: "percentage", inclusiveOrExclusive: "exclusive", exclusiveBase: "gross", lengthOfStaySettings: [], dateRanges: [], roomTypes: null };
+    const vat = { type: "tax", name: "VAT", amount: "16", amountType: "percentage", inclusiveOrExclusive: "exclusive", exclusiveBase: "gross", lengthOfStaySettings: [], dateRanges: [], roomTypes: null }, city = { ...vat, name: "City Tax", amount: "5" };
     const read = async (rules: unknown) => { answersNow.getTaxesAndFees = rules; const r = await (await house()).readOffers(search); return r.status === "ok" ? r.rooms[0].tax : "mal"; };
-    expect(await read([vat, { ...vat, amount: "5" }, { ...vat, amount: "50", inclusiveOrExclusive: "inclusive" }, { ...vat, isDeleted: true }])).toBe(210);
-    for (const odd of [{ amountType: "percentage_rate_based" }, { dateRanges: [{ range: "--12-20/--01-05", amount: "9" }] }, { taxesCharged: ["3"] }, { amount: "" }, { lengthOfStaySettings: { applicationType: null } }]) expect(await read([{ ...vat, ...odd }]), JSON.stringify(odd)).toBeUndefined();
-    expect(await read([])).toBe(0);
+    // Los de otros canales (comisión, portal, ambiental) vienen en la misma lista y no se cobran en la página directa.
+    const others = [{ ...vat, type: "fee", name: "3% CC FEE", amount: "3" }, { ...vat, name: "VAT HW", amount: "18.82353" }, { ...vat, name: "City Tax HW", amount: "5.88235" }, { ...vat, name: "Impuesto Ambiental", amount: "50", amountType: "fixed_per_accomodation" }];
+    expect(await read([...others, vat, city, { ...vat, isDeleted: true }])).toBe(210);
+    expect(await read([{ ...vat, inclusiveOrExclusive: "inclusive" }, city])).toBe(50);
+    for (const odd of [{ amountType: "percentage_rate_based" }, { dateRanges: [{ range: "--12-20/--01-05", amount: "9" }] }, { taxesCharged: ["3"] }, { amount: "" }, { lengthOfStaySettings: { applicationType: null } }]) expect(await read([{ ...vat, ...odd }, city]), JSON.stringify(odd)).toBeUndefined();
+    for (const missing of [[], [vat], [vat, vat, city], [{ ...vat, name: "IVA" }, city]]) expect(await read(missing)).toBeUndefined();
     expect(calls.some((c) => c.url.pathname.endsWith("getTaxesAndFees") && c.url.searchParams.get("availableFor") === "rate")).toBe(true);
   });
   test("si Cloudbeds falla, lo dice sin romperse", async () => {

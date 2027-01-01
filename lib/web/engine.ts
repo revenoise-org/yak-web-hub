@@ -14,3 +14,8 @@ export function findRate(list: EngineRate[], rate: { name: string; night: number
   const near = list.filter((r) => Math.abs(readPrice(r.price) - rate.night) <= 0.5);
   return near.length === 1 ? near[0] : undefined;
 }
+
+/** Una visita vencida al motor de Cloudbeds. Si se deja, el motor ignora la habitación elegida y abre su portada. */
+export function isStale(saved: string | null, now: number): boolean {
+  try { const v = JSON.parse(saved ?? "null"); return typeof v?.routerPathname === "string" && Number(v._expiration) > 0 && Number(v._expiration) <= now; } catch { return false; }
+}
