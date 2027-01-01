@@ -36,13 +36,13 @@ export function joinOffers({ adults, children, ...dates }: StaySearch, types: Cl
     // Escondida en la web: tampoco sale al reservar.
     if (item && !item.visible) return [];
     const offer = (room.shared ? forOne : forGroup).find((o) => o.id === room.id), beds = room.shared ? people : 1;
-    const tax = (total: number) => (rules ? { tax: taxOn(rules, { room: room.id, total, nights, ...(room.shared ? { adults: 1, children: 0 } : { adults, children }) }) * beds } : {});
-    const all = offer?.rates.filter((r) => r.left >= beds) ?? [], named = all.filter((r) => !r.regular), was = all.find((r) => r.regular)?.total;
+    const tax = ({ total, perNight }: { total: number; perNight?: number[] }) => (rules ? { tax: taxOn(rules, { room: room.id, total, perNight, nights, ...(room.shared ? { adults: 1, children: 0 } : { adults, children }) }) * beds } : {});
+    const all = offer?.rates.filter((r) => r.left >= beds) ?? [], named = all.filter((r) => !r.regular), was = all.find((r) => r.regular);
     // El motor de Cloudbeds no vende el precio normal cuando hay ofertas: aquí tampoco se puede elegir.
-    const rates = named.length ? named : all, left = rates[0]?.left ?? offer?.left ?? 0, each = rates[0]?.total ?? offer?.total;
+    const rates = named.length ? named : all, left = rates[0]?.left ?? offer?.left ?? 0, best = rates[0] ?? offer, each = best?.total;
     return [{
-      item: item?.id ?? `cb-${room.id}`, type: room.id, ...(was !== undefined && { was: payable({ total: was * beds, ...tax(was) }) }), ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
-      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(each !== undefined && { each, total: each * beds, ...tax(each) }), rates: rates.map(({ name, plan, regular, total }) => ({ name, ...(plan && { plan }), regular, total: total * beds, ...tax(total) })),
+      item: item?.id ?? `cb-${room.id}`, type: room.id, ...(was !== undefined && { was: payable({ total: was.total * beds, ...tax(was) }) }), ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
+      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(each !== undefined && { each, total: each * beds, ...tax({ total: each, perNight: best?.perNight }) }), rates: rates.map(({ name, plan, regular, total, perNight }) => ({ name, ...(plan && { plan }), regular, total: total * beds, ...tax({ total, perNight }) })),
     }];
   });
 }

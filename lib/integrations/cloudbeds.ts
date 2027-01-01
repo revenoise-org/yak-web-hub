@@ -62,9 +62,10 @@ export async function terms(): Promise<string> {
 }
 
 const KINDS: Record<string, TaxRule["kind"]> = { percentage: "percentage", fixed: "night", fixed_per_person: "person", fixed_per_accomodation: "stay", fixed_per_accommodation: "stay" };
-/** Impuestos y cargos que se suman a la habitación. `null`: hay una regla que no sabemos calcular igual que Cloudbeds, y no se adivina. */
-export async function taxes(): Promise<TaxRule[] | null> {
-  const full = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === "object", rows = list(await ask("getTaxesAndFees", { availableFor: "rate" }, 600)).filter((r) => r.isDeleted !== true);
+/** Impuestos que se suman a la habitación en una reserva directa. La lista de Cloudbeds trae también los de otros canales sin decir cuáles son: se toman solo los de `names`, cada uno una vez. `null`: falta alguno o hay una regla que no sabemos calcular igual que Cloudbeds, y no se adivina. */
+export async function taxes(names: string[]): Promise<TaxRule[] | null> {
+  const full = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === "object", rows = list(await ask("getTaxesAndFees", { availableFor: "rate" }, 600)).filter((r) => r.isDeleted !== true && names.includes(text(r.name)));
+  if (!names.length || names.some((n) => rows.filter((r) => text(r.name) === n).length !== 1)) return null;
   const added = rows.filter((r) => text(r.inclusiveOrExclusive) !== "inclusive"), fees = added.some((r) => text(r.type) === "fee"), rules: TaxRule[] = [];
   for (const r of added) {
     const kind = KINDS[text(r.amountType)], number = (v: unknown) => (text(v) === "" ? NaN : Number(v)), amount = number(kind === "person" ? r.amountAdult : r.amount), child = kind === "person" ? number(r.amountChild) : 0;
@@ -77,8 +78,8 @@ export async function taxes(): Promise<TaxRule[] | null> {
 }
 
 /** `total`: la estancia completa de una habitación o de una cama, sin impuestos. Sin el detalle por noche no se adivina. */
-export interface CloudRate { /** Vacío: el precio normal, sin oferta. */ name: string; /** Nombre interno de la tarifa: con él se abre ya elegida en el último paso. */ plan: string; regular: boolean; total: number; left: number }
-export interface CloudOffer { id: string; code: string; total?: number; currency: string; left: number; /** De la más baja a la más alta. */ rates: CloudRate[] }
+export interface CloudRate { /** Vacío: el precio normal, sin oferta. */ name: string; /** Nombre interno de la tarifa: con él se abre ya elegida en el último paso. */ plan: string; regular: boolean; total: number; perNight?: number[]; left: number }
+export interface CloudOffer { id: string; code: string; total?: number; perNight?: number[]; currency: string; left: number; /** De la más baja a la más alta. */ rates: CloudRate[] }
 export async function offers({ checkIn, checkOut, adults, children, nights }: { checkIn: string; checkOut: string; adults: number; children: number; nights: number }): Promise<CloudOffer[]> {
   // Un minuto de memoria: varias visitas con las mismas fechas cuentan como una consulta.
   const data = list(await ask("getAvailableRoomTypes", { startDate: checkIn, endDate: checkOut, rooms: "1", adults: String(adults), children: String(children), detailedRates: "true", pageSize: "100" }, 60));
@@ -91,8 +92,8 @@ export async function offers({ checkIn, checkOut, adults, children, nights }: { 
       const regular = r.rateBasis ? text(r.rateBasis) === "base_rate" : !text(r.ratePlanNamePublic), left = Number(r.roomsAvailable) || 0, name = regular ? "" : plainText(r.ratePlanNamePublic);
       const now = best.get(id), rates = now?.rates ?? [], same = rates.find((x) => x.name === name);
       // Una oferta sin nombre no se puede enseñar ni buscar después en Cloudbeds.
-      if (total !== undefined && currency && (regular || name) && (!same || total < same.total)) { if (same) rates.splice(rates.indexOf(same), 1); rates.push({ name, plan: text(r.ratePlanNamePrivate), regular, total, left }); rates.sort((a, b) => a.total - b.total); }
-      const offer = { id, code: text(r.roomTypeNameShort), currency, left, rates, ...(total !== undefined && currency && { total }) };
+      if (total !== undefined && currency && (regular || name) && (!same || total < same.total)) { if (same) rates.splice(rates.indexOf(same), 1); rates.push({ name, plan: text(r.ratePlanNamePrivate), regular, total, perNight, left }); rates.sort((a, b) => a.total - b.total); }
+      const offer = { id, code: text(r.roomTypeNameShort), currency, left, rates, ...(total !== undefined && currency && { total, perNight }) };
       // La misma habitación sale una vez por tarifa: se queda la más baja.
       if (id && (!now || (offer.total ?? Infinity) < (now.total ?? Infinity))) best.set(id, offer);
     }

@@ -6,7 +6,7 @@ import { findRooms } from "@/app/web/actions";
 import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
 import { bookingUrl, isDate } from "@/lib/web/booking";
-import { findRate } from "@/lib/web/engine";
+import { findRate, isStale } from "@/lib/web/engine";
 import { LOCALES } from "@/lib/web/langs";
 import { nightsOf, payable } from "@/lib/web/stay";
 import { webButton } from "./button";
@@ -117,6 +117,7 @@ export function Checkout({ code, url, lang, back, t }: { code: string; url: stri
     if (readConsent() !== "yes") holdTracking();
     // Al aceptar se vuelve a cargar, para que la medición arranque completa. Cloudbeds conserva lo avanzado.
     const stop = onConsent(() => { if (readConsent() === "yes") location.reload(); });
+    try { for (const k of Object.keys(sessionStorage)) if (/^\d+$/.test(k) && isStale(sessionStorage.getItem(k), Date.now())) sessionStorage.removeItem(k); } catch { /* Sin memoria del navegador no hay nada vencido. */ }
     const engine = document.createElement(TAG);
     for (const [k, v] of Object.entries({ mode: "standard", "property-code": code, lang })) engine.setAttribute(k, v);
     host.replaceChildren(engine);

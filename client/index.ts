@@ -12,7 +12,7 @@ export interface Client {
   address: { street: string; postalCode: string; city: string; region: string; regionName: string; country: string };
   place: string; timeZone: string; utcOffset: string;
   business: { type: string; checkIn: string; checkOut: string };
-  reportsFor: string; translation: string; adminLevel: Record<HubLang, string>; welcome: Record<HubLang, string>;
+  directTaxes: string[]; reportsFor: string; translation: string; adminLevel: Record<HubLang, string>; welcome: Record<HubLang, string>;
   logos: { symbol: Logo; full: Logo; icon: { svg: string; png: string } };
   filePrefix: string; areaPrefix: string;
   photos: { prefix: string; fallback: string; skip: string[] };
@@ -35,6 +35,8 @@ export const client: Client = {
   timeZone: "America/Cancun", utcOffset: "-05:00",
   /** Tipo de negocio según schema.org, para buscadores. */
   business: { type: "Hostel", checkIn: "14:00", checkOut: "11:00" },
+  /** Impuestos que Cloudbeds cobra en las reservas directas, con el nombre que tienen allá (Finance → Taxes and Fees). Los demás son de otros canales. Si uno cambia de nombre, la web deja de sumar y dice "sin impuestos". */
+  directTaxes: ["City Tax", "VAT"],
   /** A quién le escribe la IA los reportes. */
   reportsFor: "el equipo de The Yak Lake House, un hostal con bar, restaurante, actividades y tours frente a la laguna de Bacalar, México",
   /** Lo que la IA debe saber para traducir la web: qué es, cómo habla y qué nombres no se traducen. */
