@@ -1,59 +1,19 @@
-import type { Localized } from "@/lib/data/types";
+import { retiredOrder, retiredTexts } from "@/client/content/retired";
+import type { Localized, WebBlock, WebPage } from "@/lib/data/types";
 
-/** Textos iniciales que se cambiaron después. Si una página guardada aún trae uno tal cual, sale el nuevo; los que alguien escribió se respetan. */
-const RETIRED = new Set([
-  "Ves el precio aquí mismo. Solo al final se abre Cloudbeds, nuestro sistema seguro, para dejar tu tarjeta como garantía.",
-  "En la siguiente pantalla confirmas tu habitación y dejas tus datos y una tarjeta en Cloudbeds, nuestro sistema seguro de reservas. No se cobra nada hasta que llegues.",
-  "See the price right here. Only at the end does Cloudbeds, our secure system, open so you can leave your card as a guarantee.",
-  "On the next screen you confirm your room and leave your details and a card with Cloudbeds, our secure booking system. Nothing is charged until you arrive.",
-  "Tu vois le prix ici même. Cloudbeds, notre système sécurisé, ne s'ouvre qu'à la fin pour laisser ta carte en garantie.",
-  "Sur l'écran suivant, tu confirmes ta chambre et laisses tes coordonnées et une carte dans Cloudbeds, notre système de réservation sécurisé. Rien n'est débité avant ton arrivée.",
-  "Den Preis siehst du gleich hier. Erst am Ende öffnet sich Cloudbeds, unser sicheres System, für deine Karte als Garantie.",
-  "Auf der nächsten Seite bestätigst du dein Zimmer und gibst deine Angaben und eine Karte bei Cloudbeds ein, unserem sicheren Buchungssystem. Bis zur Ankunft wird nichts abgebucht.",
-  "Je ziet de prijs hier. Pas aan het eind opent Cloudbeds, ons veilige systeem, om je kaart als garantie achter te laten.",
-  "Op het volgende scherm bevestig je je kamer en vul je je gegevens en een kaart in bij Cloudbeds, ons veilige boekingssysteem. Er wordt niets afgeschreven tot je aankomt.",
-  "Você vê o preço aqui mesmo. Só no final abre o Cloudbeds, nosso sistema seguro, para deixar seu cartão como garantia.",
-  "Na próxima tela você confirma seu quarto e deixa seus dados e um cartão no Cloudbeds, nosso sistema seguro de reservas. Nada é cobrado até você chegar.",
-  "Vedi il prezzo direttamente qui. Solo alla fine si apre Cloudbeds, il nostro sistema sicuro, per lasciare la carta come garanzia.",
-  "Nella schermata successiva confermi la camera e lasci i tuoi dati e una carta su Cloudbeds, il nostro sistema di prenotazione sicuro. Non viene addebitato nulla fino all'arrivo.",
-  "Terminar en Cloudbeds",
-  "En Cloudbeds, elige esta misma tarifa:",
-  "Se abre Cloudbeds, nuestro sistema seguro de reservas, con tus fechas y tu habitación ya puestas. Ahí dejas tus datos y una tarjeta. No se cobra nada hasta que llegues.",
-  "Tu reserva sigue en Cloudbeds",
-  "Terminas en Cloudbeds, nuestro sistema seguro de reservas. Ahí eliges la habitación y dejas una tarjeta como garantía.",
-  "Finish on Cloudbeds",
-  "On Cloudbeds, pick this same rate:",
-  "Cloudbeds, our secure booking system, opens with your dates and room already filled in. Leave your details and a card there. Nothing is charged until you arrive.",
-  "Your reservation continues on Cloudbeds",
-  "You finish in Cloudbeds, our secure booking system. There you choose the room and leave a card as a guarantee.",
-  "Terminer sur Cloudbeds",
-  "Sur Cloudbeds, choisis ce même tarif :",
-  "Cloudbeds, notre système de réservation sécurisé, s'ouvre avec tes dates et ta chambre déjà remplies. Tu y laisses tes coordonnées et une carte. Rien n'est débité avant ton arrivée.",
-  "Ta réservation continue sur Cloudbeds",
-  "Tu termines sur Cloudbeds, notre système de réservation sécurisé. Tu y choisis la chambre et laisses une carte en garantie.",
-  "Auf Cloudbeds abschließen",
-  "Wähle auf Cloudbeds denselben Tarif:",
-  "Cloudbeds, unser sicheres Buchungssystem, öffnet sich mit deinen Daten und deinem Zimmer. Dort gibst du deine Angaben und eine Karte ein. Bis zur Ankunft wird nichts abgebucht.",
-  "Deine Buchung geht bei Cloudbeds weiter",
-  "Du schließt bei Cloudbeds ab, unserem sicheren Buchungssystem. Dort wählst du das Zimmer und hinterlegst eine Karte als Garantie.",
-  "Afronden op Cloudbeds",
-  "Kies op Cloudbeds hetzelfde tarief:",
-  "Cloudbeds, ons veilige boekingssysteem, opent met je data en kamer al ingevuld. Daar vul je je gegevens en een kaart in. Er wordt niets afgeschreven tot je aankomt.",
-  "Je boeking gaat verder bij Cloudbeds",
-  "Je rondt af in Cloudbeds, ons veilige boekingssysteem. Daar kies je de kamer en geef je een kaart als garantie.",
-  "Concluir no Cloudbeds",
-  "No Cloudbeds, escolha esta mesma tarifa:",
-  "O Cloudbeds, nosso sistema seguro de reservas, abre com suas datas e seu quarto já preenchidos. Lá você deixa seus dados e um cartão. Nada é cobrado até você chegar.",
-  "Sua reserva continua no Cloudbeds",
-  "Você termina no Cloudbeds, nosso sistema seguro de reservas. Lá você escolhe o quarto e deixa um cartão como garantia.",
-  "Completa su Cloudbeds",
-  "Su Cloudbeds, scegli questa stessa tariffa:",
-  "Si apre Cloudbeds, il nostro sistema di prenotazione sicuro, con date e camera già inserite. Lì lasci i tuoi dati e una carta. Non viene addebitato nulla fino all'arrivo.",
-  "La tua prenotazione continua su Cloudbeds",
-  "Concludi su Cloudbeds, il nostro sistema di prenotazione sicuro. Lì scegli la camera e lasci una carta come garanzia.",
-].map((s) => s.trim()));
+/** Si una página guardada aún trae un texto inicial anterior tal cual, sale el nuevo; los que alguien escribió se respetan. */
+const RETIRED = new Set(retiredTexts.map((s) => s.trim()));
 
 export function refreshed(saved: Localized, first?: Localized): Localized {
   if (!first || !Object.values(saved.values).some((v) => v && RETIRED.has(v.trim()))) return saved;
-  return { ...saved, values: Object.fromEntries(Object.entries(saved.values).map(([l, v]) => [l, v && RETIRED.has(v.trim()) ? (first.values[l as keyof typeof first.values] ?? v) : v])) };
+  const values = Object.fromEntries(Object.entries(saved.values).map(([l, v]) => [l, v && RETIRED.has(v.trim()) ? (first.values[l as keyof typeof first.values] ?? v) : v]));
+  return Object.entries(values).some(([l, v]) => v !== saved.values[l as keyof typeof saved.values]) ? { ...saved, values } : saved;
+}
+
+/** Igual con el orden: si la página guardada conserva el orden inicial anterior, toma el nuevo; si alguien la acomodó, se respeta. */
+export function arranged(page: WebPage, initial: WebPage, blocks: WebBlock[]): WebBlock[] {
+  const was = retiredOrder[page.slug], at = page.blocks.map((b) => was?.indexOf(b.id) ?? -1);
+  if (!was || at.some((n, i) => n < 0 || (i > 0 && n < at[i - 1]))) return blocks;
+  const now = initial.blocks.map((b) => b.id);
+  return blocks.toSorted((a, b) => now.indexOf(a.id) - now.indexOf(b.id));
 }

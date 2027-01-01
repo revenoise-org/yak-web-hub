@@ -22,7 +22,7 @@ export default async function PreviewPage({ params, searchParams }: { params: Pr
   const name = slug?.join("/") ?? "home";
   const inRoom = slug?.length === 2 ? (slug[0] === BLOG_PAGE ? BLOG_PAGE : "rooms") : name;
   if (!isWebLang(lang) || !isPageSlug(inRoom)) notFound();
-  const content = await getPreview(inRoom), room = inRoom === name ? undefined : findRoom(content, name), post = inRoom === BLOG_PAGE && inRoom !== name ? findPost(postsOf(content), name) : undefined;
+  const content = await getPreview(inRoom), room = inRoom === name ? undefined : findRoom(content, name, lang), post = inRoom === BLOG_PAGE && inRoom !== name ? findPost(postsOf(content), name) : undefined;
   if (!content.page || (inRoom !== name && !room && !post)) notFound();
   // Dentro del editor: la misma página, pero cada clic elige qué cambiar.
   if ((await searchParams).edit === "1") {

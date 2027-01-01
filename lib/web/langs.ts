@@ -20,5 +20,5 @@ export function detectLang(acceptLanguage: string | null | undefined, chosen?: s
 }
 
 export function isBot(userAgent: string | null | undefined): boolean {
-  return /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|embedly|preview|lighthouse/i.test(userAgent ?? "");
+  return /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|embedly|preview|lighthouse|chatgpt|claude|perplexity|mistralai|duckassist/i.test(userAgent ?? "");
 }

@@ -42,7 +42,7 @@ export interface SiteContent {
   /** Foto al compartir, para las páginas sin una propia. */
   shareImage?: string;
   /** Fichas que Inicio toma de otras páginas. */
-  lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"]; posts: WebPage["blocks"] };
+  lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"]; posts: WebPage["blocks"]; faq: WebPage["blocks"] };
   /** Brillo suave en los fondos. */
   glow: boolean;
   media: Record<string, MediaFile>;
@@ -88,7 +88,7 @@ export async function composeContent(slug: string, pick: (record: WebRecord) => 
     // El blog entra al menú con su primera entrada.
     frame: general?.blocks.filter((b) => b.type === "site_frame").map((b) => (hasPosts ? b : { ...b, items: b.items?.filter((i) => i.id !== BLOG_PAGE) }))[0],
     shareImage: general?.seoImage,
-    lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [], posts },
+    lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [], posts, faq: get("home")?.blocks.filter((b) => b.type === "faq") ?? [] },
     glow: general?.blocks.some((b) => b.type === "site_look" && !b.off) ?? false,
     media: Object.fromEntries(media.map((m) => [m.id, m])),
     services: general?.blocks.find((b) => b.type === "site_services")?.items ?? [],
@@ -136,4 +136,4 @@ export async function createTableReservation(data: TableData): Promise<void> {
 }
 
 /** Vuelve a preparar las páginas públicas después de un cambio. */
-export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); revalidatePath("/web/icon.png"); revalidatePath("/web/robots.txt"); };
+export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); revalidatePath("/web/icon.png"); revalidatePath("/web/robots.txt"); revalidatePath("/web/llms.txt"); };

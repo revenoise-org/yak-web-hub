@@ -67,7 +67,7 @@ export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle"
 export type BlockType =
   | "hero" | "page_title" | "direct" | "agenda_preview" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "site_map" | "site_look" | "agenda" | "amenities" | "posts_list" | "posts_preview";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "site_map" | "site_look" | "agenda" | "amenities" | "posts_list" | "posts_preview" | "reasons" | "faq_list";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que falta confirmar. */
@@ -149,7 +149,7 @@ export interface AlertRule { id: AlertKind; active: boolean; userIds: Id[]; chan
 /** Reporte escrito por IA sobre un tablero. Solo lo ve quien lo pidió. */
 export interface AiReport { id: Id; userId: Id; dashboard: string; lang: HubLang; question: string; sample: boolean; range: { from: string; to: string }; model: string; createdAt: string; charts: ChartModule[]; kpis: { label: string; value: string; note: string }[]; content: ReportContent }
 export interface ReportContent { headline: string; context: string; findings: { title: string; explanation: string; chart: string; highlight: string[]; so_what: string }[]; actions: { action: string; reason: string; owner: string; when: string }[]; limits: string }
-export type AuditAction = "signed_in" | "denied" | "key_set" | "key_removed" | "alerts_changed" | "site_checked" | "outage_found" | "outage_ended" | "app_error" | "connection_failed" | "connection_checked" | "report_created" | "section_created" | "section_changed" | "section_deleted" | "record_created" | "record_changed" | "minute_saved" | "minute_deleted" | "user_changed" | "invited" | "invitation_cancelled" | "level_changed" | "level_reset" | "samples_restored" | "web_published" | "week_published" | "week_replaced" | "record_deleted";
+export type AuditAction = "signed_in" | "denied" | "key_set" | "key_removed" | "alerts_changed" | "site_checked" | "security_confirmed" | "outage_found" | "outage_ended" | "app_error" | "connection_failed" | "connection_checked" | "report_created" | "section_created" | "section_changed" | "section_deleted" | "record_created" | "record_changed" | "minute_saved" | "minute_deleted" | "user_changed" | "invited" | "invitation_cancelled" | "level_changed" | "level_reset" | "samples_restored" | "web_published" | "week_published" | "week_replaced" | "record_deleted";
 /** `origin`: lo hizo una persona, la app o una plataforma externa. */
 export interface AuditEntry { id: Id; userId: Id; origin?: "app" | "platform"; outageId?: Id; action: AuditAction; target: string; createdAt: string }
 

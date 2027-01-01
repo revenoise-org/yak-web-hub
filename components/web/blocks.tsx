@@ -15,6 +15,7 @@ import { CardCarousel } from "@/components/ui/card-carousel";
 import { isRoomFeature, serviceIcon } from "@/lib/web/house";
 import { houseToday, propertyCode } from "@/lib/web/booking";
 import { postsOf } from "@/lib/web/posts";
+import { linkTo } from "@/lib/web/paths";
 import { roomPath, roomsOf } from "@/lib/web/rooms";
 import { homeOf, pointsOf } from "@/lib/web/map";
 import { MAIN_ROADS, STREETS, WATER } from "@/client/map";
@@ -113,7 +114,7 @@ function ActivitiesPreview({ block, ctx }: Props) {
   const t = webStrings[lang].rooms;
   return (
     <section className={cn(section, "relative overflow-x-clip")}>
-      <div className={cn(wrap, "fx-rise")}><Heading block={block} ctx={ctx} href={`${root}/activities`} /></div>
+      <div className={cn(wrap, "fx-rise")}><Heading block={block} ctx={ctx} href={linkTo(root, "activities")} /></div>
       <div className="mt-6 lg:mt-1"><CardCarousel label={say(block, "title", lang)} previous={t.previous} next={t.next} slideClass="!w-[min(17rem,72vw)]"
         slides={itemsOf(content.lists.activities).map((item, i) => ({ id: item.id, content: (
           <article className={cn("h-full rounded-[22px] bg-espuma p-2.5 pb-5 shadow-lift", tilt(i))}>
@@ -152,7 +153,7 @@ function ToursPreview({ block, ctx }: Props) {
     </article>) }));
   return (
     <section className={cn(section, "relative overflow-x-clip bg-noche text-espuma")}>
-      <div className={cn(wrap, "fx-rise relative z-[1]")}><Heading block={block} ctx={ctx} href={`${root}/experiences`} /></div>
+      <div className={cn(wrap, "fx-rise relative z-[1]")}><Heading block={block} ctx={ctx} href={linkTo(root, "experiences")} /></div>
       <div className="mt-6 lg:mt-1"><CardCarousel depth gap={36} slides={slides} slideClass="!w-[min(20rem,74vw)] lg:!w-[40rem]" label={say(block, "title", lang)} previous={t.previous} next={t.next} /></div>
     </section>
   );
@@ -164,7 +165,7 @@ export const cloudbedsUrl = (content: SiteContent, lang: WebLang) => (content.si
 export const roomCards = (items: WebItem[], ctx: BlockContext, block?: WebBlock): RoomCard[] => items.map((item) => {
   const at = (key: string) => (block ? mark(ctx, block, key, item) : {});
   return {
-    id: item.id, href: `${ctx.root}/${roomPath(item, roomsOf(ctx.content))}`, name: say(item, "name", ctx.lang), text: say(item, "text", ctx.lang), kind: item.roomKind ?? "private", features: (item.features ?? []).filter(isRoomFeature), scene: item.scene,
+    id: item.id, href: linkTo(ctx.root, roomPath(item, roomsOf(ctx.content), ctx.lang)), name: say(item, "name", ctx.lang), text: say(item, "text", ctx.lang), kind: item.roomKind ?? "private", features: (item.features ?? []).filter(isRoomFeature), scene: item.scene,
     photos: [item.mediaId, ...(item.mediaIds ?? [])].flatMap((id) => (id && ctx.content.media[id]) || []), marks: { image: at("image"), name: at("name"), text: at("text") },
   };
 });
@@ -175,7 +176,7 @@ function RoomsPreview({ block, ctx }: Props) {
   return (
     <section className={cn(section, "relative")}>
       <div className={wrap}>
-        <div className="fx-rise"><Heading block={block} ctx={ctx} href={`${root}/rooms`} /></div>
+        <div className="fx-rise"><Heading block={block} ctx={ctx} href={linkTo(root, "rooms")} /></div>
         <div className="fx-rise mt-10 rounded-[22px] bg-agua px-3 py-8 sm:p-10 lg:mt-[clamp(0.75rem,2.5svh,2.5rem)] lg:p-[clamp(0.75rem,2.5svh,2.5rem)]"><RoomsBrowser rooms={roomCards(itemsOf(content.lists.rooms), ctx)} t={t.rooms} tile="lg:min-h-[clamp(16.5rem,calc(78svh-16.4rem),34rem)]" /></div>
       </div>
     </section>
@@ -259,12 +260,41 @@ function Reviews({ block, ctx }: Props) {
   );
 }
 
+/** Por qué quedarse aquí, en tres fotos. */
+function Reasons({ block, ctx }: Props) {
+  const { lang, content } = ctx;
+  return (
+    <section className={cn(section, "overflow-x-clip bg-arena")}>
+      <div className={wrap}>
+        <h2 className={cn(h2, "fx-rise")} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
+        <ul className="mt-8 grid gap-6 md:grid-cols-3 lg:mt-[clamp(1rem,3svh,2.5rem)]">{block.items?.map((item, i) => (
+          <li key={item.id} className="fx-rise"><article className={cn("h-full rounded-[22px] bg-espuma p-2.5 pb-5 shadow-lift", tilt(i))}>
+            <Picture {...mark(ctx, block, "image", item)} file={item.mediaId ? content.media[item.mediaId] : undefined} scene={item.scene} sizes="(min-width:768px) 33vw, 100vw" className="aspect-[4/3] rounded-[14px] lg:aspect-auto lg:h-[clamp(9rem,calc(100svh-33rem),20rem)]" />
+            <div className="px-2"><h3 className="mt-4 text-2xl leading-tight text-balance" {...mark(ctx, block, "name", item)}>{say(item, "name", lang)}</h3><p className="mt-2 text-lg text-pretty" {...mark(ctx, block, "text", item)}>{say(item, "text", lang)}</p></div>
+          </article></li>))}</ul>
+      </div>
+    </section>
+  );
+}
+
+/** Página de preguntas: las de Inicio y las propias, abiertas para leerlas de corrido. */
+function FaqList({ block, ctx }: Props) {
+  const { lang, root, content } = ctx, own = block.items ?? [];
+  return (
+    <section className={section}><div className={wrap}>
+      <dl className="grid gap-x-12 gap-y-10 md:grid-cols-2">{[...content.lists.faq.flatMap((b) => b.items ?? []), ...own].map((item) => { const at = (k: string) => (own.includes(item) ? mark(ctx, block, k, item) : {}); return (
+        <div key={item.id}><dt className="text-2xl leading-tight font-bold text-balance" {...at("question")}>{say(item, "question", lang)}</dt><dd className="mt-2 max-w-prose text-lg text-pretty" {...at("answer")}>{say(item, "answer", lang)}</dd></div>); })}</dl>
+      <Link href={linkTo(root, "book")} className={webButton("primary", "mt-12")}>{webStrings[lang].nav.book}</Link>
+    </div></section>
+  );
+}
+
 function Faq({ block, ctx }: Props) {
-  const { lang } = ctx;
+  const { lang, root } = ctx;
   return (
     <section className={section}>
       <div className={cn(wrap, "grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-20")}>
-        <h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
+        <div><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><Link href={linkTo(root, "faq")} className={webButton("line", "mt-6 min-h-11")}>{webStrings[lang].nav.faq}</Link></div>
         <div className="divide-y divide-noche/20 border-y border-noche/20">
           {block.items?.map((item) => (
             <details key={item.id} name={ctx.edit ? undefined : block.id} open={ctx.edit || undefined} className="fx-faq fx-rise group">
@@ -371,7 +401,7 @@ function AgendaPreview({ block, ctx }: Props) {
   return (
     <ComingUp days={days} lang={lang}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:flex-col lg:items-start"><h2 className="text-3xl" {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2>
-        <Link href={`${root}/activities#agenda`} className={webButton("line", "min-h-11 border-current px-5 text-current")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link></div>
+        <Link href={`${linkTo(root, "activities")}#agenda`} className={webButton("line", "min-h-11 border-current px-5 text-current")}><span {...mark(ctx, block, "button")}>{say(block, "button", lang)}</span></Link></div>
     </ComingUp>
   );
 }
@@ -475,7 +505,7 @@ function Engine({ block, ctx }: Props) {
       <div className={wrap}>
         {/* En el editor solo se cambian los textos del último paso. */}
         {ctx.edit ? <div className="max-w-md rounded-[22px] bg-agua p-6"><h3 className="text-2xl" {...mark(ctx, block, "cardTitle")}>{card.title}</h3><p className="mt-2" {...mark(ctx, block, "cardText")}>{card.text}</p><span className={webButton("primary", "mt-5 w-full")} {...mark(ctx, block, "button")}>{card.button}</span></div>
-          : <BookingFlow url={cloudbedsUrl(content, lang)} checkout={!ctx.preview && propertyCode(cloudbedsUrl(content, lang)) ? `${ctx.root}/checkout` : undefined} rules={`${ctx.root}/rules`} lang={lang} t={t} rooms={rooms} card={card} />}
+          : <BookingFlow url={cloudbedsUrl(content, lang)} checkout={!ctx.preview && propertyCode(cloudbedsUrl(content, lang)) ? `${ctx.root}/checkout` : undefined} rules={linkTo(ctx.root, "rules")} lang={lang} t={t} rooms={rooms} card={card} />}
       </div>
     </section>
   );
@@ -509,7 +539,7 @@ function PostsPreview({ block, ctx }: Props) {
   if (!posts.length && !edit) return null;
   return (
     <section className={section}><div className={wrap}>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><Link href={`${root}/blog`} className={webButton("line", "min-h-11")} {...mark(ctx, block, "button")}>{say(block, "button", lang)}</Link></div>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><Link href={linkTo(root, "blog")} className={webButton("line", "min-h-11")} {...mark(ctx, block, "button")}>{say(block, "button", lang)}</Link></div>
       <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{posts.map((p) => <li key={p.id} className="fx-rise"><PostTile post={p} root={root} lang={lang} content={content} heading="h3" /></li>)}</ul>
     </div></section>
   );
@@ -517,7 +547,7 @@ function PostsPreview({ block, ctx }: Props) {
 
 const components: Record<WebBlock["type"], ((props: Props) => React.ReactNode) | null> = {
   hero: Hero, page_title: PageTitle, /* Sale en la barra de fechas. */ direct: () => null, activities_preview: ActivitiesPreview, tours_preview: ToursPreview, rooms_preview: RoomsPreview, lagoon: Lagoon, location: Location,
-  reviews: Reviews, faq: Faq, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
+  reviews: Reviews, reasons: Reasons, faq: Faq, faq_list: FaqList, activities_list: ActivitiesList, rooms_list: RoomsList, tours_list: ToursList, gallery: Gallery, promos: Promos, menu: MenuBlock, table_form: TableBlock,
   groups: Groups, contact: ContactBlock, engine: Engine, legal: Legal, site: null, site_frame: null, site_services: null, site_words: null, site_photos: null, site_map: null, site_look: null, posts_list: PostsList, posts_preview: PostsPreview, agenda: Agenda, agenda_preview: AgendaPreview, amenities: Amenities,
 };
 

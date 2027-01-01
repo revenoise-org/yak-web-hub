@@ -30,7 +30,7 @@ const item = (id: string, map: Record<string, Key>, extra: Partial<WebItem> = {}
 const page = (slug: string, title: Key, description: Key, blocks: WebBlock[]): WebPage =>
   ({ slug, seoTitle: text(title), seoDescription: text(description), blocks });
 const titled = (slug: "activities" | "rooms" | "experiences" | "gallery" | "restaurant" | "groups" | "contact" | "book" | "blog" | "rules" | "privacy" | "cookies", blocks: WebBlock[]) =>
-  page(slug, `${slug}.title`, `${slug}.text`, [block("title", "page_title", { title: `${slug}.title`, text: `${slug}.text` }), ...blocks]);
+  page(slug, slug === "privacy" || slug === "cookies" ? `${slug}.title` : `${slug}.seo.title`, slug === "privacy" || slug === "cookies" ? `${slug}.text` : `${slug}.seo.text`, [block("title", "page_title", { title: `${slug}.title`, text: `${slug}.text` }), ...blocks]);
 
 const pic = (id: string) => ({ mediaId: `foto-${id}` });
 const activity = (id: "talent" | "mixology" | "party" | "karaoke" | "dance" | "dinner" | "yoga" | "pilates", extra: Partial<WebItem> = {}) =>
@@ -39,8 +39,9 @@ const room = (id: "mixed" | "female" | "private" | "suite", scene: Scene, photo:
   item(id, { name: `room.${id}.n`, text: `room.${id}.t` }, { toConfirm: true, scene, plain: { people: "", cloudbedsId: "", code: "" }, ...pic(photo), roomKind, features: [...features, "ac", "cleaning"], ...(more && { mediaIds: [`foto-${more}`] }) });
 const tour = (id: "sunrise" | "sunset" | "private" | "sail" | "boat" | "rental", scene: Scene, price?: number) =>
   item(id, { name: `tour.${id}.n`, text: `tour.${id}.t`, priceNote: `tour.${id}.p`, button: "tour.button" }, { toConfirm: true, scene, plain: { link: "" }, ...(price && { price }) });
-const question = (id: "vibe" | "solo" | "lagoon" | "times" | "age" | "pay" | "wifi" | "visit") =>
+const question = (id: "vibe" | "solo" | "lagoon" | "times" | "age" | "pay" | "wifi" | "visit" | "where" | "rooms" | "included" | "tours" | "kitchen" | "safe" | "arrive") =>
   item(id, { question: `faq.${id}.q`, answer: `faq.${id}.a` }, { toConfirm: true });
+const reason = (id: "people" | "water" | "work", scene: Scene, photo: string) => item(id, { name: `why.${id}.n`, text: `why.${id}.t` }, { scene, ...pic(photo) });
 const clause = (id: "rules.times" | "rules.pay" | "rules.cancel" | "rules.drugs" | "rules.alcohol" | "rules.visits" | "rules.band" | "rules.damage" | "privacy.who" | "privacy.what" | "privacy.why" | "privacy.rights" | "cookies.needed" | "cookies.stats" | "cookies.change") =>
   item(id.replace(".", "-"), { title: `${id}.n`, text: `${id}.t` }, { toConfirm: true });
 
@@ -49,18 +50,20 @@ export const seedPages: WebPage[] = [
   page("home", "home.seo.title", "home.seo.text", [
     block("hero", "hero", { title: "home.hero.title", text: "home.hero.text" }, { scene: "sunrise", media: { image: "foto-baile" } }),
     block("direct", "direct", { title: "home.direct.title", text: "home.direct.text" }),
-    block("agenda", "agenda_preview", { title: "home.agenda.title", button: "home.agenda.button" }),
-    block("activities", "activities_preview", { title: "home.activities.title", text: "home.activities.text", button: "home.activities.button" }),
-    block("tours", "tours_preview", { title: "home.tours.title", text: "home.tours.text", button: "home.tours.button" }),
+    // El camino: por qué aquí, dónde duermo, con quién estoy, qué hago, qué incluye, mis dudas y cómo llego.
+    block("reasons", "reasons", { title: "home.reasons.title" }, { items: [reason("people", "night", "lounge"), reason("water", "sunrise", "amanecer-paddle"), reason("work", "lagoon", "casa")] }),
     block("rooms", "rooms_preview", { title: "home.rooms.title", text: "home.rooms.text", button: "home.rooms.button" }, { toConfirm: true }),
-    block("amenities", "amenities", { title: "home.amenities.title", text: "home.amenities.text" }, { toConfirm: true }),
-    block("lagoon", "lagoon", { title: "home.lagoon.title", text: "home.lagoon.text" }, { scene: "lagoon", media: { image: "foto-casa" } }),
-    block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
     block("reviews", "reviews", { title: "home.reviews.title" }, {
       items: ["1", "2", "3"].map((n) => ({ id: `example-${n}`, visible: true, example: true, texts: {}, plain: { quote: "Reseña de ejemplo. Cámbiala por una real, con su fuente.", author: "Nombre", source: "Google", url: "" } })),
     }),
-    block("blog", "posts_preview", { title: "home.blog.title", button: "home.blog.button" }),
+    block("activities", "activities_preview", { title: "home.activities.title", text: "home.activities.text", button: "home.activities.button" }),
+    block("agenda", "agenda_preview", { title: "home.agenda.title", button: "home.agenda.button" }),
+    block("lagoon", "lagoon", { title: "home.lagoon.title", text: "home.lagoon.text" }, { scene: "lagoon", media: { image: "foto-casa" } }),
+    block("tours", "tours_preview", { title: "home.tours.title", text: "home.tours.text", button: "home.tours.button" }),
+    block("amenities", "amenities", { title: "home.amenities.title", text: "home.amenities.text" }, { toConfirm: true }),
     block("faq", "faq", { title: "home.faq.title" }, { items: (["vibe", "solo", "lagoon", "times", "age", "pay", "wifi", "visit"] as const).map(question) }),
+    block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
+    block("blog", "posts_preview", { title: "home.blog.title", button: "home.blog.button" }),
   ]),
   titled("activities", [block("agenda", "agenda", { title: "agenda.title", text: "agenda.text" }), block("list", "activities_list", {}, {
     items: [
@@ -84,6 +87,10 @@ export const seedPages: WebPage[] = [
   titled("contact", [
     block("contact", "contact", { title: "contact.block.title", text: "contact.block.text" }),
     block("location", "location", { title: "home.location.title", text: "home.location.text", button: "home.location.button" }, { toConfirm: true }),
+  ]),
+  page("faq", "faqpage.seo.title", "faqpage.seo.text", [
+    block("title", "page_title", { title: "faqpage.title", text: "faqpage.text" }),
+    block("more", "faq_list", {}, { items: (["where", "rooms", "included", "tours", "kitchen", "safe", "arrive"] as const).map(question) }),
   ]),
   titled("book", [block("engine", "engine", { cardTitle: "engine.title", cardText: "engine.text", button: "engine.button" })]),
   titled("blog", [block("list", "posts_list", {}, { items: [] })]),
@@ -116,6 +123,6 @@ export const seedPages: WebPage[] = [
   block("words", "site_words", {}, { texts: firstWords(each) }), block("photos", "site_photos", {}, { items: [] }), block("look", "site_look", {}, { off: true }),
   block("frame", "site_frame", {}, {
     texts: { title: each((l) => houseTexts[l].goodbye), text: each((l) => houseTexts[l].about) },
-    items: NAV_PAGES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].nav[id]) }, plain: {}, features: [...NAV_PLACES] })),
+    items: NAV_PAGES.map((id) => ({ id, visible: true, texts: { name: each((l) => webStrings[l].nav[id]) }, plain: {}, /* Las dudas van solo en el pie. */ features: id === "faq" ? ["footer"] : [...NAV_PLACES] })),
   })]),
 ];

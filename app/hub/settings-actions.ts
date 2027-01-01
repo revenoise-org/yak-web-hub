@@ -6,6 +6,7 @@ import { saveAppearance, saveBrandImage, saveModules } from "@/lib/data/appearan
 import { removeKey, removeOwnKey, saveKey, saveOwnKey, testOwnKey } from "@/lib/data/keys";
 import { checkConnection, checkServices, saveAlerts } from "@/lib/data/monitoring";
 import { measureSite } from "@/lib/data/quality";
+import { confirmSecurity } from "@/lib/data/security";
 import { createReport, deleteReport } from "@/lib/data/reports";
 import { saveTracking, testTracking } from "@/lib/data/tracking";
 import { filesFrom } from "@/lib/data/uploads";
@@ -37,6 +38,7 @@ export const checkConnectionAction = async (id: string) => then(checkConnection(
 export const restoreSamplesAction = async () => then(restoreSamples());
 export const checkServicesAction = async () => then(checkServices());
 export const measureSiteAction = async () => then(measureSite((await headers()).get("host")));
+export const confirmSecurityAction = async (id: string) => then(confirmSecurity(String(id)));
 export const saveAlertsAction = async (rules: unknown) => then(saveAlerts(rules));
 export const saveKeyAction = async (name: string, value: string) => then(saveKey(String(name), value));
 export const removeKeyAction = async (name: string) => then(removeKey(String(name)));

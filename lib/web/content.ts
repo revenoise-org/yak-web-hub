@@ -1,19 +1,19 @@
 import type { WebPage } from "@/lib/data/types";
-import { refreshed } from "./retired";
+import { arranged, refreshed } from "./retired";
 
 /** Orden de las páginas en el editor y el sitemap. "site" guarda los enlaces generales y no es una página. */
-export const PAGE_SLUGS = ["home", "activities", "rooms", "experiences", "gallery", "restaurant", "groups", "contact", "blog", "book", "rules", "privacy", "cookies"] as const;
+export const PAGE_SLUGS = ["home", "activities", "rooms", "experiences", "gallery", "restaurant", "groups", "contact", "faq", "blog", "book", "rules", "privacy", "cookies"] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 
 /** Páginas que pueden salir en el menú y en el pie. Reservar tiene su propio botón y las legales van aparte. */
-export const NAV_PAGES = ["home", "rooms", "activities", "experiences", "restaurant", "gallery", "groups", "contact", "blog"] as const satisfies readonly PageSlug[];
+export const NAV_PAGES = ["home", "rooms", "activities", "experiences", "restaurant", "gallery", "groups", "contact", "faq", "blog"] as const satisfies readonly PageSlug[];
 export type NavPage = (typeof NAV_PAGES)[number];
 export const NAV_PLACES = ["menu", "footer"] as const;
 
 export const isPageSlug = (slug: string): slug is PageSlug => (PAGE_SLUGS as readonly string[]).includes(slug);
 export const pagePath = (slug: string) => (slug === "home" ? "" : `/${slug}`);
 
-/** Agrega a una página guardada los bloques y los campos que el proyecto sumó después, en su lugar original. */
+/** Agrega a una página guardada los bloques y los campos que el proyecto sumó después, en su lugar original. Si nadie movió ni cambió lo inicial, llega también el orden y los textos nuevos. */
 export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
   const blocks = page.blocks.map((saved) => {
     const first = initial.blocks.find((x) => x.id === saved.id && x.type === saved.type);
@@ -36,7 +36,9 @@ export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
     const old = b.type === "site_services" ? page.blocks.find((x) => x.type === "site")?.features : undefined;
     blocks.splice(before + 1, 0, old ? { ...b, items: b.items?.map((i) => ({ ...i, visible: old.includes(i.id) || !!b.features?.includes(i.id) })) } : b);
   });
-  return blocks.length === page.blocks.length && blocks.every((b, i) => b === page.blocks[i]) ? page : { ...page, blocks };
+  const sorted = arranged(page, initial, blocks), seoTitle = refreshed(page.seoTitle, initial.seoTitle), seoDescription = refreshed(page.seoDescription, initial.seoDescription);
+  const same = sorted.length === page.blocks.length && sorted.every((b, i) => b === page.blocks[i]) && seoTitle === page.seoTitle && seoDescription === page.seoDescription;
+  return same ? page : { ...page, seoTitle, seoDescription, blocks: sorted };
 }
 
 /** Lo que puede salir al público: sin bloques ni fichas ocultas, y nunca reseñas de ejemplo. */

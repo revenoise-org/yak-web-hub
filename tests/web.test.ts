@@ -4,7 +4,11 @@ import { media as seedMedia } from "@/client/content/media";
 import { seedPages } from "@/client/content/pages";
 import { webStrings } from "@/lib/i18n/web";
 import { routeRequest } from "@/lib/routing";
-import { publicPage } from "@/lib/web/content";
+import { movedPaths } from "@/client/content/paths";
+import { retiredOrder } from "@/client/content/retired";
+import { PAGE_SLUGS, publicPage, withNewBlocks } from "@/lib/web/content";
+import { pageAt, webPath } from "@/lib/web/paths";
+import { seoTexts } from "@/lib/web/seo";
 import { blockDefs } from "@/lib/web/blocks";
 import { detectLang, isBot, WEB_LANGS } from "@/lib/web/langs";
 import { addMonths, bookingRange, bookingUrl, monthGrid } from "@/lib/web/booking";
@@ -38,15 +42,35 @@ describe("direcciones de la web", () => {
   test("la raíz lleva a tu idioma", () => expect(go("/")).toEqual({ type: "redirect", path: "/es" }));
   test("un buscador en la raíz ve inglés sin redirección", () =>
     expect(go("/", { userAgent: "Googlebot/2.1" })).toEqual({ type: "rewrite", path: "/web/en" }));
-  test("una dirección con idioma nunca redirige", () => {
-    expect(go("/de/rooms", { cookieLang: "es" })).toEqual({ type: "rewrite", path: "/web/de/rooms" });
+  test("cada página se llama en su idioma, y nunca se cambia el idioma de la dirección", () => {
+    expect(go("/de/zimmer", { cookieLang: "es" })).toEqual({ type: "rewrite", path: "/web/de/rooms" });
+    expect(go("/es/habitaciones/suite")).toEqual({ type: "rewrite", path: "/web/es/rooms/suite" });
     expect(go("/en")).toEqual({ type: "rewrite", path: "/web/en" });
+    expect(go("/es/checkout")).toEqual({ type: "rewrite", path: "/web/es/checkout" });
+  });
+  test("las direcciones de antes y las del sitio anterior mandan a la buena para siempre", () => {
+    expect(go("/de/rooms")).toEqual({ type: "redirect", path: "/de/zimmer", permanent: true });
+    expect(go("/es/rooms/suite")).toEqual({ type: "redirect", path: "/es/habitaciones/suite", permanent: true });
+    expect(go("/reglamento")).toEqual({ type: "redirect", path: "/es/reglamento", permanent: true });
+    for (const { lang, slug } of Object.values(movedPaths)) expect(go(`/${lang}${webPath(lang, slug)}`).type).toBe("rewrite");
+  });
+  test("ninguna dirección choca con otra página", () => {
+    for (const lang of WEB_LANGS) {
+      const all = PAGE_SLUGS.map((s) => webPath(lang, s));
+      expect(new Set(all).size, lang).toBe(all.length);
+      for (const slug of PAGE_SLUGS) { expect(pageAt(lang, webPath(lang, slug).slice(1)) || "home", `${lang} ${slug}`).toBe(slug); expect(webPath(lang, slug)).toMatch(/^(\/[a-z-]+)?$/); }
+    }
+  });
+  test("lo que buscan los ataques a WordPress se contesta con 'ya no existe'", () => {
+    for (const path of ["/wp-login.php", "/wp-admin/x", "/xmlrpc.php", "/es/algo.php", "/.env"]) expect(go(path), path).toEqual({ type: "gone" });
+    expect(go("/wp-admin", { host: "hub.localhost:3000" })).toEqual({ type: "gone" });
   });
   test("una dirección sin idioma muestra que no existe, en tu idioma", () =>
     expect(go("/nada/x")).toEqual({ type: "rewrite", path: "/web/es/missing" }));
   test("sitemap y robots pasan directo", () => {
     expect(go("/sitemap.xml")).toEqual({ type: "rewrite", path: "/web/sitemap.xml" });
     expect(go("/robots.txt")).toEqual({ type: "rewrite", path: "/web/robots.txt" });
+    expect(go("/llms.txt")).toEqual({ type: "rewrite", path: "/web/llms.txt" });
   });
   test("el Hub no cambia", () => expect(go("/docs/links", { host: "hub.localhost:3000" })).toEqual({ type: "rewrite", path: "/hub/docs/links" }));
 });
@@ -101,7 +125,27 @@ describe("contenido inicial", () => {
   });
   test("Inicio respeta el orden pedido", () => {
     expect(seedPages.find((p) => p.slug === "home")!.blocks.map((b) => b.type)).toEqual(
-      ["hero", "direct", "agenda_preview", "activities_preview", "tours_preview", "rooms_preview", "amenities", "lagoon", "location", "reviews", "posts_preview", "faq"]);
+      ["hero", "direct", "reasons", "rooms_preview", "reviews", "activities_preview", "agenda_preview", "lagoon", "tours_preview", "amenities", "faq", "location", "posts_preview"]);
+  });
+  test("una página guardada toma el orden y los textos nuevos solo si nadie los cambió", () => {
+    const home = seedPages.find((p) => p.slug === "home")!, ids = (p: WebPage) => p.blocks.map((b) => b.id);
+    const text = (es: string) => ({ values: { es } }), hero = home.blocks.find((b) => b.id === "hero")!;
+    const before: WebPage = { ...home, seoTitle: text("The Yak Lake House | Hostal social en la laguna de Bacalar"), blocks: retiredOrder.home.map((id) => home.blocks.find((b) => b.id === id)!).map((b) => (b === hero ? { ...b, texts: { ...b.texts, title: text("Donde empiezan las historias."), text: text("Mío") } } : b)) };
+    const now = withNewBlocks(before, home);
+    expect(ids(now)).toEqual(ids(home));
+    expect([now.seoTitle.values.es, now.blocks[0].texts.title.values.es, now.blocks[0].texts.text.values.es]).toEqual([home.seoTitle.values.es, hero.texts.title.values.es, "Mío"]);
+    const moved = { ...before, blocks: [before.blocks[0], before.blocks[5], ...before.blocks.slice(1, 5), ...before.blocks.slice(6)] };
+    expect(ids(withNewBlocks(moved, home)).filter((id) => id !== "reasons")).toEqual(ids(moved));
+    // Con el bloque nuevo ya guardado, volver al orden de antes es decisión de alguien.
+    const back = { ...home, blocks: ["hero", "direct", "reasons", ...retiredOrder.home.slice(2)].map((id) => home.blocks.find((b) => b.id === id)!) };
+    expect(ids(withNewBlocks(back, home))).toEqual(ids(back));
+  });
+  test("los títulos y descripciones caben en Google y no se repiten", () => {
+    for (const lang of WEB_LANGS) {
+      const all = seedPages.filter((p) => p.slug !== "site").map((p) => seoTexts(p, lang));
+      expect(new Set(all.map((x) => x.title)).size, lang).toBe(all.length);
+      for (const { title, description } of all) { expect(title.length, title).toBeLessThanOrEqual(66); expect(description.length, description).toBeLessThanOrEqual(165); }
+    }
   });
   test("ninguna reseña inicial se puede publicar", () => {
     const items = seedPages.flatMap((p) => p.blocks).filter((b) => b.type === "reviews").flatMap((b) => b.items!);

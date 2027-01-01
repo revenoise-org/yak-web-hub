@@ -43,7 +43,7 @@ test("los datos del negocio se revisan y salen para buscadores", () => {
   Object.assign(facts, { businessType: "Banco", priceRange: "barato", geo: "aquí" });
   expect(clean(site).errors.sort()).toEqual(["links.businessType", "links.geo", "links.priceRange"]);
   Object.assign(facts, { businessName: "Casa Ejemplo", businessType: "Hotel", priceRange: "$$", geo: "18.5, -88.25" });
-  const content = { site: of(clean(site).page!, "site").facts, media: {}, lists: { rooms: [], activities: [], experiences: [] } } as unknown as SiteContent;
+  const content = { site: of(clean(site).page!, "site").facts, media: {}, services: [], lists: { rooms: [], activities: [], experiences: [], faq: [] } } as unknown as SiteContent;
   expect(structuredData(page("home"), content, "es")[0]).toMatchObject({ "@type": "Hotel", name: "Casa Ejemplo", priceRange: "$$", geo: { "@type": "GeoCoordinates", latitude: 18.5, longitude: -88.25 } });
   const title = { seoTitle: { values: { es: "Cuartos" } }, seoDescription: { values: {} } };
   expect([seoTexts(title, "es").title, seoTexts(title, "es", undefined, "Casa Ejemplo").title]).toEqual([`Cuartos | ${client.name}`, "Cuartos | Casa Ejemplo"]);
