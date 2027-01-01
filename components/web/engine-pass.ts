@@ -18,14 +18,18 @@ export async function passRoom(engine: HTMLElement, pick: Pick, signal: AbortSig
     for (const end = Date.now() + ms; Date.now() < end && !signal.aborted; await new Promise((r) => setTimeout(r, 60))) { const found = look(); if (found) return found; }
     return null;
   }
+  /** Toca y espera. Recién pintado, el motor a veces ignora el toque: se repite solo si sigue sin pasar nada. */
+  async function press<T>(button: () => HTMLElement | null | undefined, look: () => T | null | undefined | false): Promise<T | null> {
+    for (let i = 0; i < 4 && !signal.aborted; i++) { const done = look(); if (done) return done; button()?.click(); const found = await until(look, 1500); if (found) return found; }
+    return null;
+  }
+  const cart = () => byId("shopping-cart-banner-grand-total") ?? byId("shopping-cart-summary-grand-total") ?? byId("shopping-cart-grand-total");
   /** Lo que suma el motor. Vacío o en ceros: todavía no hay nada agregado. */
-  const total = () => readPrice((byId("shopping-cart-banner-grand-total") ?? byId("shopping-cart-summary-grand-total") ?? byId("shopping-cart-grand-total"))?.textContent ?? "") || 0;
+  const total = () => readPrice(cart()?.textContent ?? "") || 0;
   const isRight = () => total() > 0 && (pick.pay === undefined || Math.abs(total() - pick.pay) <= 1);
   const toForm = async () => {
     if (!(await until(isRight, 5000))) return false;
-    const go = await until(() => byId("shopping-cart-banner-confirm-button") ?? byId("shopping-cart-confirm-button"), 2000);
-    go?.click();
-    return !!(go && (await until(() => guestForm(engine), 8000)));
+    return !!(await press(() => byId("shopping-cart-banner-confirm-button") ?? byId("shopping-cart-confirm-button"), () => guestForm(engine)));
   };
   /** Sube o baja un contador del motor hasta la cantidad. */
   const count = async (rate: string, what: "quantity" | "adults", n: number) => {
@@ -42,13 +46,13 @@ export async function passRoom(engine: HTMLElement, pick: Pick, signal: AbortSig
   unfold(card);
   const rate = card && (await until(() => findRate(ratesIn(card), pick), 2000)), plan = rate && /^rate-plan-([\d-]+)$/.exec(rate.id)?.[1];
   if (!plan) return false;
-  byId(rate.id)?.querySelector<HTMLElement>("button.cb-select-button")?.click();
   const confirm = "guestselector-popover-confirm-button";
-  await until(() => byId(confirm) ?? total(), 3000);
+  // El carrito sale en ceros en cuanto se agrega algo: con él a la vista no se vuelve a tocar, para no agregar dos.
+  if (!(await press(() => byId(rate.id)?.querySelector<HTMLElement>("button.cb-select-button"), () => byId(confirm) ?? cart()))) return false;
   if (byId(confirm)) {
     const fits = (await count(plan, "quantity", pick.shared ? pick.people : 1)) && (!document.querySelector(`[data-testid$="${plan}-adults-input"]`) || (await count(plan, "adults", pick.people)));
-    byId(fits ? confirm : "guestselector-popover-cancel-button")?.click();
-    if (!fits) return false;
+    if (!fits) { byId("guestselector-popover-cancel-button")?.click(); return false; }
+    await press(() => byId(confirm), () => !byId(confirm));
   }
   return toForm();
 }
