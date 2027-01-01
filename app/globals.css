@@ -133,6 +133,11 @@
 /* Al dejar sus datos y su tarjeta, la persona ya decidió: fotos, descripción, servicios y contacto distraen. Se quedan horarios, cancelaciones y términos. En la lista y en la confirmación sale todo. */
 .cb-bookingengine-root #content-layout:has(.cb-guests-page, .cb-addons-page, .cb-payment-page) .cb-property-info :is(div > h2, .cb-imagelist, .cb-cb-description, .cb-amenities, .cb-address-and-contact, .cb-policies > hr:first-child) { display: none !important; }
 
+/* El iPhone acerca la pantalla al tocar un campo con letra de menos de 16. Por dedo y no por ancho: también pasa con el teléfono acostado. */
+@media (pointer: coarse) {
+  :is(.cb-bookingengine-root, .cb-portal, .chakra-portal) :is(input, select, textarea) { font-size: 16px !important; }
+}
+
 /* La web en celular: títulos más chicos para que todo respire. El texto normal se queda en 16: más chico cuesta leerlo y el iPhone acerca la pantalla al tocar un campo. */
 @media (width < 40rem) {
   .web { --text-lg: 1rem; --text-lg--line-height: 1.5; --text-xl: 1.125rem; --text-2xl: 1.25rem; --text-3xl: 1.5rem; --text-4xl: 1.75rem; --text-5xl: 2.5rem; }
