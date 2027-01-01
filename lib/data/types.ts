@@ -65,9 +65,9 @@ export interface Localized { values: Partial<Record<WebLang, string>>; pending?:
 /** Dibujo provisional que se ve mientras no haya foto. */
 export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle";
 export type BlockType =
-  | "hero" | "page_title" | "direct" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
+  | "hero" | "page_title" | "direct" | "agenda_preview" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site" | "agenda" | "amenities";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "agenda" | "amenities";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que falta confirmar. */
@@ -84,14 +84,27 @@ export interface WebItem {
 export interface WebBlock {
   id: Id; type: BlockType; visible: boolean; toConfirm?: boolean;
   texts: Record<string, Localized>; media: Record<string, Id | undefined>; scene?: Scene; links: Record<string, string>; items?: WebItem[];
+  badge?: BlockBadge;
+  /** Datos de la casa que no se traducen: horarios y dirección. */
+  facts?: Record<string, string>;
+  /** Servicios de la casa. */
+  features?: string[];
 }
-export interface WebPage { slug: string; seoTitle: Localized; seoDescription: Localized; blocks: WebBlock[] }
+export interface WebPage {
+  slug: string; seoTitle: Localized; seoDescription: Localized; blocks: WebBlock[];
+  /** Foto que sale al compartir la página. En "site" es la de todas las que no tienen una propia. */
+  seoImage?: Id;
+  /** Solo en "site": ícono de la pestaña del navegador. */
+  icon?: Id;
+}
 export interface WebVersion { id: Id; page: WebPage; publishedAt: string; publishedBy?: Id }
 /** Una página con lo que ve el público, su borrador y las versiones anteriores. `rev` evita que dos personas se pisen. */
 export interface WebRecord {
   slug: string; rev: number; published: WebPage; publishedAt?: string; publishedBy?: Id;
   draft?: WebPage; draftAt?: string; draftBy?: Id; versions: WebVersion[];
 }
+/** Sticker de la submarca dentro de una sección. Sin esto, usa el de `blockDefs`. */
+export interface BlockBadge { area: string; side: "left" | "right"; size: "s" | "m" | "l" }
 export interface MediaFile { id: Id; url: string; name: string; kind: "image" | "video"; width: number; height: number; createdAt: string }
 
 // Solicitudes

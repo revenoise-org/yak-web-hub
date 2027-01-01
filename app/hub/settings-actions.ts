@@ -5,6 +5,7 @@ import { saveAppearance, saveBrandImage, saveModules } from "@/lib/data/appearan
 import { removeKey, removeOwnKey, saveKey, saveOwnKey, testOwnKey } from "@/lib/data/keys";
 import { checkConnection, checkServices, saveAlerts } from "@/lib/data/monitoring";
 import { createReport, deleteReport } from "@/lib/data/reports";
+import { saveTracking, testTracking } from "@/lib/data/tracking";
 import { filesFrom } from "@/lib/data/uploads";
 import { BRAND_IMAGES } from "@/lib/hub/appearance";
 import { cancelInvitation, invite, listLevels, resetLevel, restoreSamples, saveLevel, saveUser } from "@/lib/data/settings";
@@ -41,3 +42,5 @@ export const removeOwnKeyAction = async () => then(removeOwnKey());
 export const testOwnKeyAction = async () => testOwnKey();
 export const createReportAction = async (dashboard: string, query: Record<string, string>, question: string) => createReport(String(dashboard), query, String(question));
 export const deleteReportAction = async (id: string) => then(deleteReport(String(id)));
+export const saveTrackingAction = async (values: unknown) => then(saveTracking(values));
+export const testTrackingAction = async (channel: string) => testTracking(channel === "tiktok" ? "tiktok" : "meta");

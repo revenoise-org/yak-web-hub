@@ -17,11 +17,13 @@ import { countToConfirm, isFixed, pendingByLang } from "@/lib/web/edit";
 import { LANG_NAMES, WEB_LANGS } from "@/lib/web/langs";
 import type { FromCanvas, Mark, ToCanvas } from "@/lib/web/marks";
 import { cn } from "@/lib/utils";
+import { TranslateButton } from "./translate-button";
 import { BlockFields, moveBy, RowButtons, TextField, type EditorContext } from "./block-fields";
 
 type Ask = { kind: "publish" } | { kind: "discard" } | { kind: "leave"; href: string };
 
-export function PageEditor({ initial, initialMedia, t, c, hubLang, webUrl, name }: { initial: EditorState; initialMedia: MediaFile[]; name: string; t: HubStrings["editor"]; c: HubStrings["canvas"]; hubLang: HubLang; webUrl: string }) {
+export function PageEditor({ initial, initialMedia, t: all, canTranslate, hubLang, webUrl, name }: { initial: EditorState; initialMedia: MediaFile[]; name: string; t: HubStrings; /** Solo Super admin. */ canTranslate: boolean; hubLang: HubLang; webUrl: string }) {
+  const t = all.editor, c = all.canvas;
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [page, setPage] = useState<WebPage>(initial.page);
@@ -149,6 +151,7 @@ export function PageEditor({ initial, initialMedia, t, c, hubLang, webUrl, name 
             <label><span className="sr-only">{t.language}</span><select value={lang} onChange={(e) => setLang(e.target.value as WebLang)} className={fieldClass}>
               {WEB_LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}{pending[l] ? ` (${pending[l]} ${t.pending})` : ""}</option>)}</select></label>
             {!dirty && <Button asChild variant="ghost" size="icon"><a href={`/preview/${lang}${pagePath(viewSlug)}`} target="_blank" rel="noopener" aria-label={t.preview} title={t.preview}><ExternalLink aria-hidden /></a></Button>}</>}
+          {canTranslate && !isSite && <TranslateButton value={page} t={all} onChange={(update) => { setPage(update); setNote(undefined); }} />}
           <Button type="button" variant="outline" disabled={!dirty || busy} onClick={save}>{busy ? t.saving : t.save}</Button>
           <Button type="button" disabled={!canPublish || busy} onClick={() => setAsk({ kind: "publish" })}>{t.publish}</Button>
         </div>
@@ -179,7 +182,8 @@ export function PageEditor({ initial, initialMedia, t, c, hubLang, webUrl, name 
                 })}
               </ul>
               <details className="mt-6 border-t pt-2"><summary className="flex min-h-11 cursor-pointer items-center font-heading font-bold">{t.seo}</summary>
-                <div className="flex flex-col gap-4 pb-3">{(["seoTitle", "seoDescription"] as const).map((k) => <TextField key={k} name={k} value={page[k]} saved={saved.page[k]} ctx={ctx} onChange={(v) => edit({ ...page, [k]: v })} />)}</div></details>
+                <div className="flex flex-col gap-4 pb-3">{(["seoTitle", "seoDescription"] as const).map((k) => <TextField key={k} name={k} value={page[k]} saved={saved.page[k]} ctx={ctx} onChange={(v) => edit({ ...page, [k]: v })} />)}
+                  <p className="text-sm text-muted-foreground">{t.seoAll} <Link href="/web/info/seo" className="font-medium text-foreground underline underline-offset-4">{t.goSeo}</Link></p></div></details>
             </>
           )}
           {(isSite || !current) && (

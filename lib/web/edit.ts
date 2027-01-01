@@ -1,7 +1,10 @@
 import type { Localized, MediaFile, WebBlock, WebItem, WebLang, WebPage } from "@/lib/data/types";
-import { blockDefs } from "./blocks";
-import { ROOM_FEATURES } from "./house";
+import { areaDrawings } from "@/client/areas";
+import { BADGE_SIDES, BADGE_SIZES, blockDefs, isTimeFact } from "./blocks";
+import { NAV_PAGES, NAV_PLACES } from "./content";
+import { AMENITIES, ROOM_FEATURES } from "./house";
 import { WEB_LANGS } from "./langs";
+import { isEmail, isPhone } from "./social";
 
 const withPending = (values: Localized["values"], pending: readonly WebLang[]): Localized => ({ values, ...(pending.length && { pending: [...pending] }) });
 
@@ -39,6 +42,7 @@ export const safeUrl = (url: string) => url === "" || /^(https?:\/\/[^\s/]|mailt
 
 export const isFixed = (block: WebBlock) => block.type === "hero" || block.type === "page_title";
 
+const isTime = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const obj = (v: unknown) => (isObject(v) ? v : {});
 
@@ -76,11 +80,14 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     const plain: Record<string, string> = {};
     for (const key of def.plain ?? []) plain[key] = key === "url" || key === "link" ? url(obj(raw.plain)[key], `${path}.${key}`) : String(obj(raw.plain)[key] ?? "").trim().slice(0, 2000);
     const item: WebItem = { id, visible: raw.visible !== false, texts: Object.fromEntries(def.texts.map((k) => [k, cleanText(obj(raw.texts)[k])])), plain };
+    if (def.seo) for (const k of ["seoTitle", "seoDescription"]) { const t = cleanText(obj(raw.texts)[k]); if (Object.keys(t.values).length) item.texts[k] = t; }
+    if (def.nav) return { ...item, visible: true, features: NAV_PLACES.filter((p) => Array.isArray(raw.features) && raw.features.includes(p)) };
     if (old?.toConfirm && raw.toConfirm) item.toConfirm = true;
     if (block.type === "reviews" && isPlaceholderReview(plain)) item.example = true;
     if (old?.scene) item.scene = old.scene;
     if (def.media && has(raw.mediaId, "image")) item.mediaId = raw.mediaId;
     if (def.room) {
+      if (plain.people && !/^([1-9]|[1-4]\d|50)$/.test(plain.people)) errors.push(`${path}.people`);
       item.roomKind = raw.roomKind === "shared" ? "shared" : "private";
       item.features = ROOM_FEATURES.filter((f) => Array.isArray(raw.features) && raw.features.includes(f));
       const more = Array.isArray(raw.mediaIds) ? [...new Set(raw.mediaIds)].filter((id): id is string => has(id, "image") && id !== item.mediaId).slice(0, 8) : [];
@@ -92,7 +99,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     if (def.schedule) {
       const days = Array.isArray(raw.days) ? [1, 2, 3, 4, 5, 6, 7].filter((d) => (raw.days as unknown[]).includes(d)) : [];
       if (days.length) item.days = days;
-      if (raw.time) { if (typeof raw.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time)) item.time = raw.time; else errors.push(`${path}.time`); }
+      if (raw.time) { if (isTime(raw.time)) item.time = raw.time; else errors.push(`${path}.time`); }
     }
     return item;
   };
@@ -104,6 +111,16 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     if (block.scene) out.scene = block.scene;
     for (const kind of def.media ?? []) { const id = obj(raw.media)[kind]; if (has(id, kind)) out.media[kind] = id; }
     for (const key of def.links ?? []) out.links[key] = url(obj(raw.links)[key], `${block.id}.${key}`);
+    if (def.badge !== undefined && isObject(raw.badge)) {
+      const { area, side, size } = raw.badge;
+      if (area === "" || (typeof area === "string" && Object.hasOwn(areaDrawings, area))) out.badge = { area, side: BADGE_SIDES.find((x) => x === side) ?? "left", size: BADGE_SIZES.find((x) => x === size) ?? "m" };
+    }
+    if (def.facts) out.facts = Object.fromEntries(def.facts.map((key) => {
+      const v = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200);
+      if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)))) errors.push(`${block.id}.${key}`);
+      return [key, v];
+    }));
+    if (def.amenities) out.features = AMENITIES.filter((a) => Array.isArray(raw.features) && raw.features.includes(a));
     if (def.item) {
       const seen = new Set<string>();
       out.items = (Array.isArray(raw.items) ? raw.items : []).filter(isObject).slice(0, 100).flatMap((i) => {
@@ -112,6 +129,8 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
         seen.add(id);
         return [cleanItem(i, block, id)];
       });
+      // El menú siempre tiene las mismas páginas.
+      if (def.item.nav) out.items = [...out.items, ...(block.items ?? []).filter((i) => !seen.has(i.id))].filter((i) => (NAV_PAGES as readonly string[]).includes(i.id));
     }
     return out;
   };
@@ -121,5 +140,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
   const ordered = [...known, ...base.blocks.filter((b) => !raws.has(b.id))];
   const blocks = [...ordered.filter(isFixed), ...ordered.filter((b) => !isFixed(b))].map((b) => cleanBlock(b, raws.get(b.id) ?? (b as unknown as Record<string, unknown>)));
   const page: WebPage = { slug: base.slug, seoTitle: cleanText(input.seoTitle), seoDescription: cleanText(input.seoDescription), blocks };
+  if (has(input.seoImage, "image")) page.seoImage = input.seoImage;
+  if (base.slug === "site" && has(input.icon, "image")) page.icon = input.icon;
   return errors.length ? { errors } : { page, errors };
 }

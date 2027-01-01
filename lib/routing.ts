@@ -47,7 +47,7 @@ export interface RouteInput {
 /** Decide a dónde va cada visita. Solo redirigen la raíz de la web, nunca a los buscadores, y el brandbook. */
 export function routeRequest({ host, pathname, acceptLanguage, cookieLang, userAgent }: RouteInput): { type: "rewrite" | "redirect"; path: string } {
   const inside = { type: "rewrite" as const, path: internalPath(host, pathname) };
-  if (surfaceForHost(host) === "hub" || pathname === "/sitemap.xml" || pathname === "/robots.txt") return inside;
+  if (surfaceForHost(host) === "hub" || pathname === "/sitemap.xml" || pathname === "/robots.txt" || pathname === "/icon.png") return inside;
   // El brandbook para externos existe en español e inglés; los demás idiomas llegan al inglés.
   const [, first, second] = pathname.split("/");
   if (pathname === "/brandbook") return { type: "redirect", path: `/${detectLang(acceptLanguage, cookieLang) === "es" ? "es" : "en"}/brandbook` };

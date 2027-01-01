@@ -150,7 +150,7 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 - Los buscadores que entran a la raíz ven la versión en inglés, sin redirección.
 - El nombre de cada página en la dirección es igual en todos los idiomas (`/es/rooms`), para simplificar enlaces y redirecciones.
 
-**Editor:** borrador → vista previa → publicar → volver a una versión anterior. Cada texto guarda sus 7 idiomas y marca cuáles están pendientes de traducir. Publicar con pendientes avisa y deja visible la versión anterior en esos idiomas.
+**Editor:** borrador → vista previa → publicar → volver a una versión anterior. Cada texto guarda sus 7 idiomas y marca cuáles están pendientes de traducir. Super admin puede pedir a Claude, con su propia llave, que llene solo esos pendientes; se revisan antes de guardar y publicar (decisión de Adrián, 2026-12-31). Publicar con pendientes avisa y deja visible la versión anterior en esos idiomas.
 
 **Reserva:**
 
@@ -165,6 +165,17 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 **Ajustes del 2026-12-30.** Portada y barra de reserva en laguna. Actividades en una fila. Experiencias en carrusel con profundidad, texto, precio y botón propios. Habitaciones divididas en privadas y compartidas, con galería y fechas en una ventana que abre Cloudbeds. Servicios de la casa traídos de Cloudbeds (de ejemplo hasta la fase 7). Mapa propio con puntos turísticos, restaurantes y bares de OpenStreetMap; la ubicación exacta de Yak está por confirmar. Fotos de hasta 15 MB que se aligeran a unos 200 KB y videos de hasta 12 MB, 30 segundos y 1080p, con nombres numerados para buscadores.
 
 **Segunda ronda del 2026-12-30.** Portada sin degradado. Listón de promociones en toda la web, que se configura en Operación → Promociones: se enciende, se elige su color y cada promoción manual marca si sale, con texto en 7 idiomas, código y enlace; respeta sus fechas. Actividades, experiencias y servicios en filas sin fin con flechas a los lados. Submarcas como stickers. Calendario propio para llegada y salida. Cada habitación tiene su página (`/es/rooms/lagoon-suite`), con datos para buscadores y en el mapa del sitio; sustituye a la ventana con galería.
+
+**Ajustes del 2026-12-31 (decisión de Adrián).** La agenda de la web muestra un día a la vez y abre en hoy. Inicio tiene un resumen con lo siguiente que pasa en la casa; si no hay semana publicada, no sale. En computadora, cada sección de Inicio y la de Habitaciones caben en el alto de la ventana (probado desde 1280 × 660); en celular y tableta el tamaño no cambia.
+
+**Más ajustes del 2026-12-31 (decisión de Adrián).**
+
+- **Reserva:** fechas, habitación y resumen van en nuestro sitio. Cloudbeds se abre solo al final, con todo elegido, para los datos del huésped y la tarjeta. No se cobra en línea y el sitio nunca pide la tarjeta. Sin la llave de Cloudbeds, las habitaciones salen sin precio.
+- **Configuración de la web** (Hub, sección Web): horarios, dirección, servicios, redes y contacto, habitaciones, experiencias, actividades, restaurante, menú, footer y buscadores se llenan en campos. Los textos de botones y errores y las direcciones de las páginas quedan fijos. Casa y habitaciones se pueden traer de Cloudbeds y revisar antes de guardar. No se traen teléfonos ni correos.
+- **Píxeles y conversiones** (Hub, Configuración): Google, Meta y TikTok. Nada se enciende sin el permiso del visitante. La reserva terminada ocurre en Cloudbeds y no se mide desde aquí.
+- **Semana** es un horario con renglones de mañana, tarde y noche. El orden es siempre por hora; ya no se acomoda a mano.
+- **Submarcas:** el sticker va dentro de su sección, junto al título, y se ajusta en el editor.
+- **Movimiento:** cada sección aparece una vez, a su propio ritmo. Solo la portada y la laguna siguen el desplazamiento.
 
 ## 9. Cómo está armado por dentro
 

@@ -1,4 +1,3 @@
-import { AMENITIES } from "@/lib/web/house";
 import type { HubLang } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
 import type { CalendarEvent, AdsReport, Count, DateRange, OrganicReport, Promotion, Room, StayReport, WebReport } from "./types";
@@ -58,8 +57,6 @@ export const rooms: Room[] = [
   { id: "private", name: both("Privada con vista a la laguna", "Private with lagoon view"), units: 6, people: 2, shared: false, priceFrom: 1650 },
   { id: "suite", name: both("Suite Laguna", "Lagoon Suite"), units: 1, people: 2, shared: false, priceFrom: 2600 },
 ];
-/** Lo que hay en la casa, para la web. */
-export const amenities = [...AMENITIES];
 /** Lugares libres esa noche. */
 export const freeOn = (room: Room, date: string) => Math.min(room.units, Math.floor(noise(`${room.id}${date}`) * room.units * (weekend(date) ? 0.35 : 0.6)));
 

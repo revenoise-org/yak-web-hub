@@ -1,0 +1,74 @@
+import "server-only";
+
+/** Cloudbeds de verdad, solo lectura. Lo usan Configuración de la web y la reserva en la web. Operación y Métricas siguen con ejemplos. */
+export class CloudbedsError extends Error { name = "CloudbedsError"; }
+const API = "https://api.cloudbeds.com/api/v1.3";
+
+type Raw = Record<string, unknown>;
+const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+const list = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter((x): x is Raw => !!x && typeof x === "object") : []);
+/** Sin etiquetas ni espacios de más: Cloudbeds guarda las descripciones con formato. */
+export const plainText = (v: unknown) => text(v).replace(/<(br|\/p|\/li)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/[ \t]+/g, " ").replace(/ *\n\s*/g, "\n").trim();
+
+/** `null`: falta poner la llave en Configuración, Llaves. */
+async function settings() {
+  // Se carga aquí porque lib/data/keys usa la lista de conexiones.
+  const { readKey } = await import("@/lib/data/keys");
+  const [key, property] = await Promise.all([readKey("YAK_CLOUDBEDS_API_KEY"), readKey("YAK_CLOUDBEDS_PROPERTY_ID")]);
+  return key ? { key, property } : null;
+}
+export const isConnected = async () => !!(await settings());
+
+async function ask(method: string, params: Record<string, string>, fresh: number): Promise<unknown> {
+  const config = await settings();
+  if (!config) throw new CloudbedsError("Falta la llave");
+  const { property } = config, query = new URLSearchParams({ ...params, ...(property && { [method === "getHotelDetails" ? "propertyID" : "propertyIDs"]: property }) });
+  // La llave va en el encabezado, nunca en la dirección, para que no quede en registros.
+  const res = await fetch(`${API}/${method}?${query}`, { headers: { "x-api-key": config.key }, signal: AbortSignal.timeout(12_000), ...(fresh ? { next: { revalidate: fresh } } : { cache: "no-store" as const }) });
+  if (!res.ok) throw new CloudbedsError(`Cloudbeds respondió ${res.status}`);
+  const body = (await res.json()) as Raw;
+  if (!body.success) throw new CloudbedsError("Cloudbeds no aceptó la consulta");
+  return body.data;
+}
+
+export interface CloudRoom { id: string; code: string; name: string; text: string; shared: boolean; people: number; features: string[]; photos: string[] }
+export async function roomTypes(fresh = 0): Promise<CloudRoom[]> {
+  const rows = list(await ask("getRoomTypes", { pageSize: "100" }, fresh));
+  return rows.map((r) => ({
+    id: text(r.roomTypeID), code: text(r.roomTypeNameShort), name: plainText(r.roomTypeName), text: plainText(r.roomTypeDescription), shared: r.isPrivate === false, people: Number(r.maxGuests) || 0,
+    features: (Array.isArray(r.roomTypeFeatures) ? r.roomTypeFeatures : []).map(text).filter(Boolean),
+    photos: (Array.isArray(r.roomTypePhotos) ? r.roomTypePhotos : []).map((p) => (typeof p === "string" ? p : text((p as Raw | null)?.image))).filter((u) => u.startsWith("https://")),
+  })).filter((r) => r.id && r.name);
+}
+
+/** Datos públicos de la casa. El teléfono y el correo que manda Cloudbeds no se toman. */
+export async function hotel() {
+  const d = (await ask("getHotelDetails", {}, 0)) as Raw, address = (d.propertyAddress ?? {}) as Raw, policy = (d.propertyPolicy ?? {}) as Raw;
+  const time = (v: unknown) => /^([01]\d|2[0-3]):[0-5]\d/.exec(text(v))?.[0] ?? "";
+  return {
+    facts: {
+      checkIn: time(policy.propertyCheckInTime), checkOut: time(policy.propertyCheckOutTime), street: [address.propertyAddress1, address.propertyAddress2].map(plainText).filter(Boolean).join(", "),
+      postalCode: text(address.propertyZip), city: text(address.propertyCity), region: text(address.propertyState),
+    } as Record<string, string>,
+    amenities: (Array.isArray(d.propertyAmenities) ? d.propertyAmenities : []).map(text).filter(Boolean),
+  };
+}
+
+/** `total`: la estancia completa de una habitación o de una cama, sin impuestos. Sin el detalle por noche no se adivina. */
+export interface CloudOffer { id: string; code: string; total?: number; currency: string; left: number }
+export async function offers({ checkIn, checkOut, adults, children, nights }: { checkIn: string; checkOut: string; adults: number; children: number; nights: number }): Promise<CloudOffer[]> {
+  // Un minuto de memoria: varias visitas con las mismas fechas cuentan como una consulta.
+  const data = list(await ask("getAvailableRoomTypes", { startDate: checkIn, endDate: checkOut, rooms: "1", adults: String(adults), children: String(children), detailedRates: "true", pageSize: "100" }, 60));
+  const best = new Map<string, CloudOffer>();
+  for (const property of data) {
+    const currency = text(list(property.propertyCurrency)[0]?.currencyCode) || text((property.propertyCurrency as Raw | undefined)?.currencyCode);
+    for (const r of list(property.propertyRooms)) {
+      const rates = list(r.roomRateDetailed).map((x) => Number(x.rate)), id = text(r.roomTypeID);
+      const total = rates.length === nights && rates.every((n) => Number.isFinite(n) && n >= 0) ? rates.reduce((a, b) => a + b, 0) : undefined;
+      const now = best.get(id), offer = { id, code: text(r.roomTypeNameShort), currency, left: Number(r.roomsAvailable) || 0, ...(total !== undefined && currency && { total }) };
+      // La misma habitación sale una vez por tarifa: se queda la más baja.
+      if (id && (!now || (offer.total ?? Infinity) < (now.total ?? Infinity))) best.set(id, offer);
+    }
+  }
+  return [...best.values()];
+}

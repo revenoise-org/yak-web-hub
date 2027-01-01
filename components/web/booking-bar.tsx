@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Minus, Plus } from "lucide-react";
 import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
-import { addDays, bookingRange, bookingUrl, houseToday } from "@/lib/web/booking";
+import { addDays, houseToday } from "@/lib/web/booking";
+import { MAX_ADULTS, MAX_CHILDREN } from "@/lib/web/stay";
 import { track } from "@/lib/web/track";
 import { webButton } from "./button";
 import { DatePicker } from "./date-picker";
@@ -14,15 +16,15 @@ const noop = () => () => {};
 export const useToday = () => useSyncExternalStore(noop, () => houseToday(), () => "");
 
 /** Fechas elegidas y qué calendario está abierto. Al elegir la llegada se abre la salida. */
-function useStay() {
-  const [stay, setStay] = useState({ checkIn: "", checkOut: "" });
+export function useStay(first = { checkIn: "", checkOut: "" }) {
+  const [stay, setStay] = useState({ checkIn: first.checkIn, checkOut: first.checkOut });
   const [open, setOpen] = useState<"in" | "out" | null>(null);
   /** Si falta una fecha, abre su calendario y avisa que aún no se puede seguir. */
   const ready = () => { const missing = !stay.checkIn ? "in" : !stay.checkOut ? "out" : null; if (missing) setOpen(missing); return !missing; };
   return { stay, setStay, open, setOpen, ready };
 }
 
-function StayFields({ t, lang, state: { stay, setStay, open, setOpen } }: { t: WebStrings["booking"]; lang: WebLang; state: ReturnType<typeof useStay> }) {
+export function StayFields({ t, lang, state: { stay, setStay, open, setOpen } }: { t: WebStrings["booking"]; lang: WebLang; state: ReturnType<typeof useStay> }) {
   const today = useToday(), { checkIn, checkOut } = stay;
   const toggle = (which: "in" | "out") => (o: boolean) => setOpen((now) => (o ? which : now === which ? null : now));
   return (
@@ -35,7 +37,7 @@ function StayFields({ t, lang, state: { stay, setStay, open, setOpen } }: { t: W
   );
 }
 
-/** Barra de reserva: queda fija arriba al bajar. En la fase 7 usa el selector de fechas de Cloudbeds. */
+/** Barra de reserva: queda fija arriba al bajar y lleva a nuestra página de reserva. */
 export function BookingBar({ action, lang, t }: { action: string; lang: WebLang; t: WebStrings["booking"] }) {
   const state = useStay();
   return (
@@ -52,20 +54,38 @@ export function BookingBar({ action, lang, t }: { action: string; lang: WebLang;
   );
 }
 
-/** Fechas en la página de una habitación. Abre Cloudbeds con las fechas ya puestas; en la fase 7 se reserva aquí mismo. */
-export function RoomBooking({ url, lang, t, rooms }: { url: string; lang: WebLang; t: WebStrings["booking"]; rooms: WebStrings["rooms"] }) {
-  const state = useStay();
+/** Cuántas personas. En las compartidas, cada una ocupa una cama. */
+export function Guests({ value, onChange, t }: { value: { adults: number; children: number }; onChange: (v: { adults: number; children: number }) => void; t: WebStrings["flow"] }) {
+  const button = "grid size-9 place-items-center rounded-full transition-colors hover:bg-agua disabled:opacity-35";
+  return (
+    <div className="flex gap-3">
+      {([["adults", 1, MAX_ADULTS], ["children", 0, MAX_CHILDREN]] as const).map(([k, min, max]) => (
+        <div key={k} role="group" aria-label={t[k]} className="min-w-0 flex-1 text-sm"><span aria-hidden className="mb-0.5 block">{t[k]}</span>
+          <div className="flex h-11 items-center justify-between rounded-full bg-espuma px-1 text-base font-medium text-noche">
+            <button type="button" aria-label={`${t.less}: ${t[k]}`} disabled={value[k] <= min} onClick={() => onChange({ ...value, [k]: value[k] - 1 })} className={button}><Minus aria-hidden className="size-4" /></button>
+            <span aria-live="polite" className="min-w-6 text-center tabular-nums">{value[k]}</span>
+            <button type="button" aria-label={`${t.more}: ${t[k]}`} disabled={value[k] >= max} onClick={() => onChange({ ...value, [k]: value[k] + 1 })} className={button}><Plus aria-hidden className="size-4" /></button>
+          </div></div>))}
+    </div>
+  );
+}
+
+/** Fechas en la página de una habitación. Sigue en nuestra página de reserva, con la habitación ya elegida. */
+export function RoomBooking({ action, room, lang, t: all }: { action: string; room: string; lang: WebLang; t: WebStrings }) {
+  const state = useStay(), t = all.booking, router = useRouter();
+  const [people, setPeople] = useState({ adults: 2, children: 0 });
   return (
     <form className="rounded-[22px] bg-laguna p-5 shadow-lift sm:p-6" onSubmit={(e) => {
       e.preventDefault();
       if (!state.ready()) return;
-      track("begin_checkout");
-      window.open(bookingUrl(url, bookingRange(state.stay.checkIn, state.stay.checkOut, "")), "_blank", "noopener");
+      track("search", { checkin: state.stay.checkIn, checkout: state.stay.checkOut });
+      router.push(`${action}?${new URLSearchParams({ checkin: state.stay.checkIn, checkout: state.stay.checkOut, adults: String(people.adults), children: String(people.children), room })}`);
     }}>
-      <h2 className="mb-3 text-2xl">{rooms.pick}</h2>
+      <h2 className="mb-3 text-2xl">{all.rooms.pick}</h2>
       <div className="grid grid-cols-2 gap-3"><StayFields t={t} lang={lang} state={state} /></div>
-      <button className={webButton("dark", "mt-4 w-full gap-2 px-4")}>{rooms.book}<ArrowUpRight aria-hidden className="size-5 shrink-0" /></button>
-      <p className="mt-3 font-bold">{t.payOnArrival}</p><p className="mt-1 text-sm">{rooms.note}</p>
+      <div className="mt-3"><Guests value={people} onChange={setPeople} t={all.flow} /></div>
+      <button className={webButton("dark", "mt-4 w-full px-4")}>{all.rooms.book}</button>
+      <p className="mt-3 font-bold">{t.payOnArrival}</p><p className="mt-1 text-sm">{all.rooms.note}</p>
     </form>
   );
 }

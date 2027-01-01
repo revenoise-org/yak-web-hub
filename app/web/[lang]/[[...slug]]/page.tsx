@@ -7,9 +7,8 @@ import { getPublicContent } from "@/lib/data/web";
 import { INDEXABLE } from "@/lib/web/config";
 import { isPageSlug, PAGE_SLUGS } from "@/lib/web/content";
 import { isWebLang, LOCALES } from "@/lib/web/langs";
-import { pickText } from "@/lib/web/localized";
 import { findRoom, roomPath, roomsOf } from "@/lib/web/rooms";
-import { absolute, languageAlternates, pageTitle, roomData, structuredData } from "@/lib/web/seo";
+import { absolute, languageAlternates, seoTexts, roomData, structuredData } from "@/lib/web/seo";
 
 /** Se prepara al guardar un cambio; además se renueva cada hora, por si la semana terminó. */
 export const revalidate = 300;
@@ -38,8 +37,8 @@ async function load({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang, page, content, room, path } = await load(props);
-  const title = room ? `${pickText(room.texts.name, lang)} | ${client.name}` : pageTitle(page, lang), description = pickText(room ? room.texts.text : page.seoDescription, lang);
-  const photo = room?.mediaId ? content.media[room.mediaId] : undefined;
+  const { title, description } = seoTexts(page, lang, room);
+  const photo = [room?.mediaId, page.seoImage, content.shareImage].map((id) => id && content.media[id]).find((m) => !!m);
   return {
     title, description,
     alternates: { canonical: absolute(lang, path), languages: languageAlternates(path) },

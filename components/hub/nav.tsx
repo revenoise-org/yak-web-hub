@@ -4,7 +4,7 @@ import { useEffect, useOptimistic, useState, useSyncExternalStore, useTransition
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, BadgePercent, BarChart3, BedDouble, Blocks, CalendarCheck, CalendarDays, Check, ChevronsUpDown, CircleGauge, ClipboardList, Contact, FileText, FolderOpen, Globe, Home, KeyRound, LayoutGrid,
+  Activity, BadgePercent, BarChart3, BedDouble, Blocks, CalendarCheck, CalendarDays, Check, ChevronsUpDown, ChartNoAxesCombined, CircleGauge, ClipboardList, ConciergeBell, Contact, FileText, FolderOpen, Globe, Home, KeyRound, LayoutGrid,
   Link2, ListChecks, type LucideIcon, Megaphone, MoonStar, Palette, PencilRuler, Send, Settings, Share2, ShieldCheck, Sparkles, Star, Sun, SwatchBook, Trophy, UserCog, Users, Utensils, Wine,
 } from "lucide-react";
 import { toggleFavorite } from "@/app/hub/actions";
@@ -22,8 +22,8 @@ const pageIcons: Record<HubPageId, LucideIcon> = {
   agenda_week: CalendarDays, agenda_activities: Sun, agenda_events: MoonStar, agenda_promos: Wine, agenda_results: Trophy,
   ops_promotions: BadgePercent, ops_rooms: BedDouble, ops_availability: CalendarCheck, table_reservations: Utensils,
   metrics_web: BarChart3, metrics_ads: Megaphone, metrics_organic: Share2, metrics_operation: CircleGauge, metrics_reports: Sparkles,
-  request_new: Send, request_status: ClipboardList, web_editor: PencilRuler,
-  settings_users: Users, settings_levels: ShieldCheck, settings_lists: ListChecks, settings_account: UserCog, settings_appearance: SwatchBook, settings_modules: Blocks, settings_keys: KeyRound, settings_monitoring: Activity,
+  request_new: Send, request_status: ClipboardList, web_info: ConciergeBell, web_editor: PencilRuler,
+  settings_users: Users, settings_levels: ShieldCheck, settings_lists: ListChecks, settings_account: UserCog, settings_appearance: SwatchBook, settings_modules: Blocks, settings_keys: KeyRound, settings_tracking: ChartNoAxesCombined, settings_monitoring: Activity,
 };
 const sectionIcons: Record<GroupId, LucideIcon> = { docs: FolderOpen, metrics: BarChart3, agenda: CalendarDays, operations: BedDouble, web: Globe, settings: Settings };
 

@@ -32,6 +32,7 @@ export function SlotDialog({ slot, date, kind: firstKind, week, lang, t: all, on
   const chosen = week.catalog.find((c) => c.kind === kind && c.value === values.catalogId);
   const kinds = (["activity", "night"] as const).filter((k) => (slot ? week.can.edit : week.can.create) === "all" || k === "night");
   const canRemove = !!slot && (week.can.delete === "all" || (week.can.delete === "night" && slot.kind === "night"));
+  const about = slot && [slot.description[lang], [slot.warmUpName && `${slot.warmUpName} (warm up)`, ...slot.details].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
   const started = !!values.date && !!values.startTime && `${values.date} ${values.startTime}` <= today();
   const withResult = week.can.results && started;
   const dirty = JSON.stringify([values, result]) !== JSON.stringify([initial, initialResult]);
@@ -56,7 +57,7 @@ export function SlotDialog({ slot, date, kind: firstKind, week, lang, t: all, on
   const def = (key: string) => (forms.slot as FieldDef[]).find((d) => d.key === key)!;
 
   return (
-    <Dialog open wide onOpenChange={() => (dirty ? setAsking("leave") : onClose())} title={slot ? t.editSlot : t.newSlot}>
+    <Dialog open wide onOpenChange={() => (dirty ? setAsking("leave") : onClose())} title={slot ? t.editSlot : t.newSlot} description={about || undefined}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); save(); }} className="grid gap-4 sm:grid-cols-2">
         {kinds.length > 1 && !slot && <label className="text-sm font-medium">{t.what}<select className={select} value={kind} onChange={(e) => set({ kind: e.target.value, catalogId: undefined })}>{kinds.map((k) => <option key={k} value={k}>{t[k]}</option>)}</select></label>}
         <label className={`text-sm font-medium ${kinds.length > 1 && !slot ? "" : "sm:col-span-2"}`}>{t[kind]} *<select className={select} aria-invalid={errors.includes("catalogId") || undefined} value={(values.catalogId as string) ?? ""} onChange={(e) => choose(e.target.value)}>

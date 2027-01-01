@@ -7,6 +7,7 @@ const en = {
   "home.direct.title": "Best price when you book direct.",
   "home.direct.text": "Reserve here and pay when you arrive.",
   "home.direct.button": "Choose dates",
+  "home.agenda.title": "Coming up", "home.agenda.button": "See the full schedule",
   "home.activities.title": "Something's on, every week",
   "home.activities.text": "Come on your own and leave with a group chat.",
   "home.activities.button": "See all activities",
@@ -68,7 +69,7 @@ const en = {
   "contact.title": "Contact", "contact.text": "Reception is open 24 hours.",
   "contact.block.title": "Write to us", "contact.block.text": "The fastest way is WhatsApp.",
   "book.title": "Book your stay", "book.text": "Book direct and pay when you arrive.",
-  "engine.title": "Your reservation continues on Cloudbeds", "engine.text": "It's our secure booking system. There you choose your room and leave a card as a guarantee.", "engine.button": "Continue to book",
+  "engine.title": "Last step: your card as a guarantee", "engine.text": "Cloudbeds, our secure booking system, opens with your dates and room already filled in. Leave your details and a card there. Nothing is charged until you arrive.", "engine.button": "Add my card",
   "privacy.title": "Privacy notice", "privacy.text": "What data we ask for, why, and how to reach us about it.",
   "privacy.who.n": "Who is responsible", "privacy.who.t": "The Yak Lake House, Boulevard Costero de Bacalar, Manzana 2, between Calle 24 and 26, Centro, 77930 Bacalar, Q.R., Mexico.",
   "privacy.what.n": "What we collect", "privacy.what.t": "When you request a table: your name, phone or email, date, time, number of people and your notes. Room bookings and card details are handled by Cloudbeds. This site never asks for or stores card details.",
@@ -76,7 +77,7 @@ const en = {
   "privacy.rights.n": "Your rights", "privacy.rights.t": "You can ask to see, correct or delete your data, or object to its use. Write to reception on WhatsApp or come see us.",
   "cookies.title": "Cookies", "cookies.text": "Which ones we use and how to change your mind.",
   "cookies.needed.n": "Necessary", "cookies.needed.t": "They remember your language and your cookie choice. The site needs them to work.",
-  "cookies.stats.n": "Measurement", "cookies.stats.t": "Google Analytics and the Meta pixel tell us how the site is used. They only turn on if you accept.",
+  "cookies.stats.n": "Measurement", "cookies.stats.t": "Google, Meta and TikTok help us see how the site is used and which ads work. They only turn on if you accept.",
   "cookies.change.n": "Change your choice", "cookies.change.t": "Use “Cookie settings” at the bottom of any page.",
 };
 export type SeedTexts = Record<keyof typeof en, string>;

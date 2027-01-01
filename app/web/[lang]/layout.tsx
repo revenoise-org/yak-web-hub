@@ -1,10 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { client } from "@/client";
+import { getSiteIcon } from "@/lib/data/web";
 import { fontVariables } from "@/app/fonts";
 import { SITE_URL } from "@/lib/web/config";
 import { isWebLang, WEB_LANGS } from "@/lib/web/langs";
 import "@/app/globals.css";
 
-export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
+export async function generateMetadata(): Promise<Metadata> {
+  const file = await getSiteIcon(), { svg, png } = client.logos.icon;
+  // Las fotos iniciales ya son archivos del sitio; las que se suben se convierten a PNG.
+  const icon = file && (file.url.startsWith("/media/") ? `/icon.png?v=${file.id.slice(0, 8)}` : file.url);
+  return { metadataBase: new URL(SITE_URL), icons: { icon: icon ?? svg, apple: icon ?? png } };
+}
 export const viewport: Viewport = { themeColor: "#ffffff" };
 export const generateStaticParams = () => WEB_LANGS.map((lang) => ({ lang }));
 

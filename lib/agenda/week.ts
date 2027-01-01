@@ -23,8 +23,14 @@ export const hasStarted = (s: Pick<Slot, "date" | "startTime">, now: { date: str
 /** DJ Manager trabaja solo con eventos nocturnos. */
 export const inScope = (kind: Slot["kind"], access: Access) => access === "all" || (access === "night" && kind === "night");
 
-export const daySlots = <T extends Pick<Slot, "date" | "kind" | "order">>(slots: T[], date: string, kind: Slot["kind"]) =>
-  slots.filter((s) => s.date === date && s.kind === kind).sort((a, b) => a.order - b.order);
+/** Siempre por hora; a la misma hora, en el orden en que se agregaron. */
+export const daySlots = <T extends Pick<Slot, "date" | "kind" | "order" | "startTime">>(slots: T[], date: string, kind: Slot["kind"]) =>
+  slots.filter((s) => s.date === date && s.kind === kind).sort((a, b) => a.startTime.localeCompare(b.startTime) || a.order - b.order);
+
+export const DAY_PARTS = ["morning", "afternoon", "night"] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+/** Los eventos nocturnos siempre van en la noche, aunque empiecen temprano. */
+export const dayPart = (s: Pick<Slot, "kind" | "startTime">): DayPart => (s.kind === "night" || s.startTime >= "18:00" ? "night" : s.startTime >= "12:00" ? "afternoon" : "morning");
 
 const withOrder = (slots: Slot[], day: Slot[]) => {
   const order = new Map(day.map((s, i) => [s.id, i]));
@@ -41,15 +47,6 @@ export function placeSlot(slots: Slot[], slot: Slot): Slot[] | null {
   const at = day.findIndex((s) => s.startTime > slot.startTime);
   day.splice(at < 0 ? day.length : at, 0, slot);
   return withOrder([...rest, slot], day);
-}
-
-/** Cambia el lugar de una ficha dentro de su día. */
-export function moveSlot(slots: Slot[], id: Id, to: number): Slot[] {
-  const slot = slots.find((s) => s.id === id);
-  if (!slot || to < 0) return slots;
-  const day = daySlots(slots, slot.date, slot.kind).filter((s) => s.id !== id);
-  day.splice(to, 0, slot);
-  return withOrder(slots, day);
 }
 
 /** Copia el plan. Los resultados viven aparte y no se copian. */

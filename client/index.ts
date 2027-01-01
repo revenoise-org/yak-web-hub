@@ -12,7 +12,7 @@ export interface Client {
   address: { street: string; postalCode: string; city: string; region: string; regionName: string; country: string };
   place: string; timeZone: string; utcOffset: string;
   business: { type: string; checkIn: string; checkOut: string };
-  reportsFor: string; adminLevel: Record<HubLang, string>; welcome: Record<HubLang, string>;
+  reportsFor: string; translation: string; adminLevel: Record<HubLang, string>; welcome: Record<HubLang, string>;
   logos: { symbol: Logo; full: Logo; icon: { svg: string; png: string } };
   filePrefix: string; areaPrefix: string;
   photos: { prefix: string; fallback: string; skip: string[] };
@@ -37,6 +37,8 @@ export const client: Client = {
   business: { type: "Hostel", checkIn: "14:00", checkOut: "11:00" },
   /** A quién le escribe la IA los reportes. */
   reportsFor: "el equipo de The Yak Lake House, un hostal con bar, restaurante, actividades y tours frente a la laguna de Bacalar, México",
+  /** Lo que la IA debe saber para traducir la web: qué es, cómo habla y qué nombres no se traducen. */
+  translation: "Es The Yak Lake House, un hostal social frente a la laguna de Bacalar, México, con bar, restaurante, actividades y tours. Habla de forma cercana, sencilla y alegre, y tutea a viajeros jóvenes de todo el mundo. No traduzcas The Yak Lake House, The Yak, Yak, Bacalar, Cloudbeds ni los nombres propios de lugares.",
   /** Nombre del segundo nivel de permisos, después de Super admin. */
   adminLevel: { es: "Admin Yak", en: "Yak Admin" },
   /** Frase de bienvenida del Hub mientras no se escriba otra en Apariencia. */

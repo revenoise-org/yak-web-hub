@@ -54,23 +54,28 @@
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 }
 
-/* Efectos al bajar en la web. Dependen solo del desplazamiento: sin soporte o con "reducir movimiento", la página se ve completa y quieta. */
+/*
+ * Movimiento de la web. Lo que entra a la pantalla aparece una sola vez y a su propio ritmo (components/web/reveal.tsx), sin
+ * depender de qué tan rápido se baja. Solo la portada y la foto de la laguna siguen el desplazamiento.
+ * Sin soporte o con "reducir movimiento", la página se ve completa y quieta.
+ */
 @media (prefers-reduced-motion: no-preference) {
+  .fx [data-reveal] { transition: opacity 650ms var(--ease-out-soft) var(--wait, 0ms), translate 650ms var(--ease-out-soft) var(--wait, 0ms); }
+  .fx [data-reveal="wait"] { opacity: 0; translate: 0 1.5rem; }
   @supports (animation-timeline: view()) {
-    .fx .fx-rise { animation: fx-rise ease-out both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     .fx .fx-drift { view-timeline: --foto block; }
-    .fx .fx-drift:not(.fx-still) > :is(img, svg) { animation: fx-drift linear both; animation-timeline: --foto; }
+    .fx .fx-drift > :is(img, svg) { animation: fx-drift linear both; animation-timeline: --foto; }
     .fx .fx-hero-text { animation: fx-hero-text linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
     /* La foto se queda fija y se aleja mientras se baja. */
-    .fx .fx-zoom { view-timeline: --lejos block; height: 190vh; }
+    .fx .fx-zoom { view-timeline: --lejos block; height: 150vh; }
     .fx .fx-zoom-view { position: sticky; top: 0; height: 100vh; }
-    .fx .fx-zoom-photo { animation: fx-zoom linear both; animation-timeline: --lejos; animation-range: entry 40% contain 85%; }
+    .fx .fx-zoom-photo { animation: fx-zoom linear both; animation-timeline: --lejos; animation-range: entry 20% contain 90%; will-change: transform; }
   }
 }
-@keyframes fx-rise { from { opacity: 0; transform: translateY(3rem); } }
+:root { --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes fx-drift { from { transform: scale(1.14) translateY(-5%); } to { transform: scale(1.14) translateY(5%); } }
 @keyframes fx-hero-text { to { transform: translateY(-3.5rem); } }
-@keyframes fx-zoom { from { transform: scale(1.7); } to { transform: scale(1); } }
+@keyframes fx-zoom { from { transform: scale(1.45); } to { transform: scale(1); } }
 
 /* Preguntas frecuentes: la respuesta se abre suave en lugar de aparecer de golpe. */
 .fx-faq { interpolate-size: allow-keywords; }
@@ -79,12 +84,13 @@
 
 /* Carrusel de tarjetas (Swiper) con los colores de la marca. */
 .card-carousel .swiper { padding-block: 1.5rem 2.5rem; }
+.card-carousel .swiper-wrapper { transition-timing-function: var(--ease-out-soft); }
 /* Con profundidad: la del frente a todo color, las demás apagadas, y su foto llena el fondo de la sección. */
-.card-depth .swiper-slide { filter: brightness(0.62) saturate(0.8); transition: filter 450ms ease; }
-.card-depth .swiper-slide-active, .card-depth .swiper-slide:hover { filter: none; }
+.card-depth .swiper-slide { opacity: 0.55; transition: opacity 450ms ease; }
+.card-depth .swiper-slide-active, .card-depth .swiper-slide:hover { opacity: 1; }
 .card-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .card-backdrop::after { content: ""; position: absolute; inset: 0; background: rgb(61 44 94 / 0.72); }
-.card-backdrop > div { position: absolute; inset: -2rem; opacity: 0; filter: blur(14px); transition: opacity 700ms ease; }
+.card-backdrop > div { position: absolute; inset: -2rem; opacity: 0; filter: blur(14px); transition: opacity 700ms ease; will-change: opacity; }
 .card-backdrop > div[data-on] { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {

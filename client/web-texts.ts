@@ -3,7 +3,7 @@ import type { WebLang } from "@/lib/data/types";
 /** Frases de la web que hablan de esta casa. Los textos generales están en `lib/i18n/web`. Al cambiar una, cambia los 7 idiomas. */
 export interface HouseTexts {
   /** Día sin actividades. */ freeDay: string;
-  /** Pie de página. */ goodbye: string; about: string; reception: string;
+  /** Pie de página. Estos dos solo son el texto inicial: después se cambian en el Hub. */ goodbye: string; about: string; reception: string;
   /** Vista de las habitaciones (`lagoon`) y paseos, en la lista de servicios. */ view: string; tours: string;
   /** El mapa, para quien no lo ve. */ mapAlt: string; mapLabel: string; /** Nombres de `SIGHTS` en `client/map.ts`. */ places: Record<string, string>;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import * as agendaSeed from "@/data/seed/agenda";
-import { publicAgenda, publicPromos } from "@/lib/agenda/public";
+import { openingDay, publicAgenda, publicPromos, upcoming } from "@/lib/agenda/public";
 import { byCatalog, byTalent, byWeek, byWeekday, goalProgress, light, periodRange, summarize, type Session } from "@/lib/agenda/results";
-import { copyWeek, hasStarted, inScope, isMonday, moveSlot, placeSlot, talentOf, weekDates, weekStart } from "@/lib/agenda/week";
+import { copyWeek, dayPart, daySlots, hasStarted, inScope, isMonday, placeSlot, talentOf, weekDates, weekStart } from "@/lib/agenda/week";
 import type { Slot, WeekGoal } from "@/lib/data/types";
 
 const slot = (id: string, over: Partial<Slot> = {}): Slot => ({
@@ -42,13 +42,10 @@ describe("semana", () => {
     expect(ids(placeSlot(rows, slot("n", { startTime: "12:00" })))).toEqual(["a", "n", "b"]);
     expect(ids(placeSlot(rows, slot("a", { startTime: "20:00", order: 0 })))).toEqual(["a", "b"]);
   });
-  test("mover cambia el orden solo dentro del día y del mismo tipo", () => {
-    const rows = [slot("a", { order: 0 }), slot("b", { order: 1 }), slot("c", { order: 2 }), slot("n", { kind: "night" }), slot("z", { date: "2027-01-05" })];
-    const moved = moveSlot(rows, "c", 0);
-    expect(moved.filter((s) => s.date === "2027-01-04" && s.kind === "activity").toSorted((x, y) => x.order - y.order).map((s) => s.id)).toEqual(["c", "a", "b"]);
-    expect(moved.find((s) => s.id === "z")).toEqual(rows[4]);
-    expect(moveSlot(rows, "a", -1)).toEqual(rows);
-    expect(moveSlot(rows, "a", 9).find((s) => s.id === "a")!.order).toBe(2);
+  test("el día sale por hora, y lo nocturno siempre va en la noche", () => {
+    const rows = [slot("tarde", { startTime: "17:00", order: 0 }), slot("temprano", { startTime: "08:00", order: 1 }), slot("z", { date: "2027-01-05" })];
+    expect(daySlots(rows, "2027-01-04", "activity").map((s) => s.id)).toEqual(["temprano", "tarde"]);
+    expect([["activity", "11:59"], ["activity", "12:00"], ["activity", "18:00"], ["night", "16:00"]].map(([kind, startTime]) => dayPart({ kind: kind as Slot["kind"], startTime }))).toEqual(["morning", "afternoon", "night", "night"]);
   });
   test("duplicar copia el plan con ids nuevos y mueve las fechas", () => {
     let n = 0;
@@ -169,5 +166,32 @@ describe("agenda de ejemplo", () => {
     for (const id of [...activities.map((a) => a.talentId), ...events.flatMap((e) => [e.talentId, e.warmUpId]), ...talents.map((t) => t.contactId)]) expect(has(contacts, id)).toBe(true);
     for (const c of contacts) expect(has(categories, c.categoryId)).toBe(true);
     for (const r of results) expect(has(slots, r.slotId)).toBe(true);
+  });
+});
+
+describe("agenda resumida de la web", () => {
+  const slot = (id: string, startTime: string, endTime: string) => ({ id, startTime, endTime });
+  const days = [
+    { date: "2026-12-30", slots: [slot("yoga", "08:00", "09:00")] },
+    { date: "2026-12-31", slots: [slot("fiesta", "21:00", "03:00"), slot("pilates", "08:00", "09:00")] },
+    { date: "2027-01-01", slots: [] },
+    { date: "2027-01-02", slots: [slot("cena", "20:00", "21:30")] },
+  ];
+  const ids = (now: string, n = 3) => upcoming(days, now, n).map((s) => s.id);
+  test("muestra lo que falta por terminar, en orden", () => {
+    expect(ids("")).toEqual(["yoga", "pilates", "fiesta"]);
+    expect(ids("2026-12-31 08:30")).toEqual(["pilates", "fiesta", "cena"]);
+    expect(ids("2026-12-31 09:00")).toEqual(["fiesta", "cena"]);
+    expect(ids("2027-01-02 21:30")).toEqual([]);
+  });
+  test("una fiesta que cruza la medianoche sigue hasta que acaba", () => {
+    expect(ids("2027-01-01 02:00")).toEqual(["fiesta", "cena"]);
+    expect(ids("2027-01-01 03:00")).toEqual(["cena"]);
+  });
+  test("abre en hoy; si ya no hay nada, en el siguiente día con actividades", () => {
+    expect(openingDay(days, "2026-12-31 22:00")).toBe("2026-12-31");
+    expect(openingDay(days, "2027-01-01 10:00")).toBe("2027-01-02");
+    expect(openingDay(days, "2027-01-02 23:00")).toBe("2027-01-02");
+    expect(openingDay([{ date: "2027-01-01", slots: [] }], "2027-01-01 10:00")).toBeUndefined();
   });
 });

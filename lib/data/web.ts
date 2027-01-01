@@ -6,12 +6,13 @@ import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from 
 import { houseNow } from "@/lib/agenda/week";
 import { publicPage, withNewBlocks } from "@/lib/web/content";
 import { publicRibbon, type PublicRibbon } from "@/lib/hub/ribbon";
-import { cloudbeds } from "@/lib/integrations";
-import type { Amenity } from "@/lib/web/house";
+import { AMENITIES, type Amenity } from "@/lib/web/house";
+import type { TrackingIds } from "@/lib/web/tracking";
 import type { TableData } from "@/lib/web/table-form";
 import { notifyWho } from "./notifications";
 import { systemStore } from "./store";
-import type { MediaFile, WebPage, WebRecord } from "./types";
+import { publicTracking } from "./tracking";
+import type { MediaFile, WebBlock, WebPage, WebRecord } from "./types";
 
 /** Contenido público: no usa sesión, así las páginas se pueden preparar una sola vez. */
 
@@ -34,11 +35,18 @@ export async function listMedia(): Promise<MediaFile[]> {
 
 export interface SiteContent {
   page?: WebPage;
+  /** Enlaces generales, horarios y dirección de la casa. */
   site: Record<string, string>;
+  /** Textos del pie y páginas del menú, en orden. */
+  frame?: WebBlock;
+  /** Foto al compartir, para las páginas sin una propia. */
+  shareImage?: string;
   /** Fichas que Inicio toma de otras páginas. */
   lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"] };
   media: Record<string, MediaFile>;
   amenities: Amenity[];
+  /** Identificadores de medición. Son públicos: los tokens nunca salen del servidor. */
+  tracking: TrackingIds;
   /** Semana activa, sin nada interno. `null`: no hay o ya terminó. */
   agenda: PublicAgenda | null;
   promos: PublicPromo[];
@@ -56,22 +64,33 @@ export async function readPublicAgenda() {
 }
 
 export async function composeContent(slug: string, pick: (record: WebRecord) => WebPage): Promise<SiteContent> {
-  const [records, media, agenda, amenities] = await Promise.all([readRecords(), listMedia(), readPublicAgenda(), cloudbeds.amenities()]);
+  const [records, media, agenda, tracking] = await Promise.all([readRecords(), listMedia(), readPublicAgenda(), publicTracking()]);
   const get = (s: string) => {
     const record = records.find((r) => r.slug === s);
     return record && publicPage(pick(record));
   };
+  const general = get("site"), house = general?.blocks.find((b) => b.type === "site");
   return {
     page: get(slug),
-    site: get("site")?.blocks[0]?.links ?? {},
+    site: { ...house?.facts, ...house?.links },
+    frame: general?.blocks.find((b) => b.type === "site_frame"),
+    shareImage: general?.seoImage,
     lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [] },
     media: Object.fromEntries(media.map((m) => [m.id, m])),
-    amenities,
+    amenities: AMENITIES.filter((a) => house?.features?.includes(a)),
+    tracking,
     ...agenda,
   };
 }
 
 export const getPublicContent = (slug: string) => composeContent(slug, (r) => r.published);
+
+/** Ícono de la pestaña del navegador, si se eligió uno en el Hub. */
+export async function getSiteIcon(): Promise<MediaFile | undefined> {
+  const [records, media] = await Promise.all([readRecords(), listMedia()]);
+  const id = records.find((r) => r.slug === "site")?.published.icon;
+  return id ? media.find((m) => m.id === id) : undefined;
+}
 
 export async function createTableReservation(data: TableData): Promise<void> {
   const now = new Date().toISOString();
@@ -84,4 +103,4 @@ export async function createTableReservation(data: TableData): Promise<void> {
 }
 
 /** Vuelve a preparar las páginas públicas después de un cambio. */
-export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); };
+export const refreshWeb = () => { revalidatePath("/web/[lang]", "layout"); revalidatePath("/web/sitemap.xml"); revalidatePath("/web/icon.png"); };

@@ -2,7 +2,7 @@ import "server-only";
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { randomUUID } from "node:crypto";
 import { goalProgress, type Range, type Session } from "@/lib/agenda/results";
-import { houseNow, copyWeek, daySlots, hasStarted, inScope, isMonday, moveSlot, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
+import { houseNow, copyWeek, daySlots, hasStarted, inScope, isMonday, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
 import { forms, readForm } from "@/lib/hub/forms";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
 import type { Action, PermissionHolder } from "@/lib/permissions/types";
@@ -133,13 +133,6 @@ export async function deleteSlot(id: Id): Promise<SaveResult> {
   await audit((await requireViewer()).user.id, "section_deleted", "agenda_week");
   refreshWeb();
   return { ok: true };
-}
-
-export async function reorderSlot(id: Id, to: number): Promise<void> {
-  if (!Number.isInteger(to) || !(await slotFor(id, "edit"))) return;
-  await store.update("slots", (rows) => moveSlot(rows, id, to));
-  await audit((await requireViewer()).user.id, "section_changed", "agenda_week");
-  refreshWeb();
 }
 
 /** Acciones de toda la semana: hace falta poder editar todo, no solo la noche. */

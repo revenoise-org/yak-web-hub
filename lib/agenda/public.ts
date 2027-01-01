@@ -60,6 +60,19 @@ export function publicAgenda({ weeks, slots, activities, events, catalog, talent
   };
 }
 
+/** Lo que falta por terminar, en orden. `now`: "2026-12-31 20:15"; vacío, desde el lunes. Si termina antes de lo que empieza, acaba al día siguiente. */
+export function upcoming<T extends { startTime: string; endTime: string }>(days: { date: string; slots: T[] }[], now: string, count: number): (T & { date: string })[] {
+  return days.flatMap(({ date, slots }) => slots.map((s) => ({ ...s, date })))
+    .filter((s) => `${s.endTime <= s.startTime ? addDays(s.date, 1) : s.date} ${s.endTime}` > now)
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)).slice(0, count);
+}
+
+/** Con qué día abre la agenda: hoy si aún hay algo; si no, el siguiente con actividades. */
+export function openingDay(days: { date: string; slots: { startTime: string; endTime: string }[] }[], now: string): string | undefined {
+  const today = now.slice(0, 10), next = upcoming(days, now, 50).find((s) => s.date >= today);
+  return next?.date ?? days.findLast((d) => d.slots.length)?.date;
+}
+
 export function publicPromos(promos: BarPromo[], settings: AgendaSettings, today: string): PublicPromo[] {
   if (!settings.showPromos) return [];
   return promos.filter((p) => p.active && (!p.validFrom || p.validFrom <= today) && (!p.validTo || p.validTo >= today))

@@ -1,4 +1,5 @@
 import type { TableReservation } from "@/lib/data/types";
+import { isEmail, isPhone } from "./social";
 
 export type TableField = "name" | "contact" | "date" | "time" | "people";
 export type TableData = Pick<TableReservation, "name" | "phone" | "email" | "date" | "time" | "people" | "notes">;
@@ -8,8 +9,7 @@ export function readTableForm(form: FormData, today: string): { data?: TableData
   const get = (key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
   const name = get("name", 100), phone = get("phone", 30), email = get("email", 200), notes = get("notes", 1000);
   const date = get("date", 10), time = get("time", 5), people = Number(get("people", 5));
-  const validPhone = phone.replace(/\D/g, "").length >= 7 && /^[\d\s()+.-]+$/.test(phone);
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const validPhone = isPhone(phone), validEmail = isEmail(email);
 
   const errors: TableField[] = [];
   if (!name) errors.push("name");

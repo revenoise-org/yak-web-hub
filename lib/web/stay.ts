@@ -1,0 +1,44 @@
+import type { WebItem } from "@/lib/data/types";
+import type { CloudOffer, CloudRoom } from "@/lib/integrations/cloudbeds";
+import { addDays, bookingRange, type BookingRange } from "./booking";
+import type { Amenity, RoomFeature } from "./house";
+
+export const MAX_NIGHTS = 60, MAX_ADULTS = 12, MAX_CHILDREN = 6;
+export interface StaySearch extends BookingRange { adults: number; children: number }
+/** `perBed`: el total ya multiplica el precio de una cama por las personas. */
+export interface RoomOffer { item: string; name?: string; code: string; left: number; fits: boolean; total?: number; each?: number; currency: string; beds: number; shared: boolean }
+export type OffersResult = { status: "ok"; rooms: RoomOffer[] } | { status: "off" | "failed" | "busy" };
+
+export const nightsOf = ({ checkIn, checkOut }: BookingRange) => Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
+const count = (v: unknown, min: number, max: number, or: number) => { const n = v === null || v === undefined || v === "" ? NaN : Number(v); return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : or; };
+/** Lo que se busca, ya limpio. `null`: faltan fechas o no sirven. */
+export function staySearch(raw: { checkIn?: unknown; checkOut?: unknown; adults?: unknown; children?: unknown }, today: string): StaySearch | null {
+  const range = bookingRange(typeof raw.checkIn === "string" ? raw.checkIn : null, typeof raw.checkOut === "string" ? raw.checkOut : null, today);
+  if (!range || nightsOf(range) > MAX_NIGHTS || range.checkOut > addDays(today, 730)) return null;
+  return { ...range, adults: count(raw.adults, 1, MAX_ADULTS, 2), children: count(raw.children, 0, MAX_CHILDREN, 0) };
+}
+
+const key = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** La ficha de la web que corresponde a un cuarto de Cloudbeds: por su enlace, o por el mismo nombre en cualquier idioma. */
+export const matchRoom = (room: Pick<CloudRoom, "id" | "name">, items: WebItem[]) =>
+  items.find((i) => i.plain.cloudbedsId === room.id) ?? items.find((i) => !i.plain.cloudbedsId && Object.values(i.texts.name?.values ?? {}).some((n) => key(n) === key(room.name)));
+
+/** Une lo que hay en Cloudbeds con las fichas de la web. `forGroup`: cupo para todos juntos; `forOne`: para una cama. */
+export function joinOffers({ adults, children }: StaySearch, types: CloudRoom[], forGroup: CloudOffer[], forOne: CloudOffer[], items: WebItem[]): RoomOffer[] {
+  const people = adults + children;
+  return types.flatMap((room) => {
+    const item = matchRoom(room, items);
+    // Escondida en la web: tampoco sale al reservar.
+    if (item && !item.visible) return [];
+    const offer = (room.shared ? forOne : forGroup).find((o) => o.id === room.id), beds = room.shared ? people : 1, left = offer?.left ?? 0;
+    return [{
+      item: item?.id ?? `cb-${room.id}`, ...(!item && { name: room.name }), code: offer?.code || room.code, left, shared: room.shared, beds,
+      fits: left >= beds && (room.shared || !room.people || room.people >= people), currency: offer?.currency ?? "", ...(offer?.total !== undefined && { each: offer.total, total: offer.total * beds }),
+    }];
+  });
+}
+
+const has = <T extends string>(rules: Record<T, RegExp | null>, words: string[]) => (Object.keys(rules) as T[]).filter((k) => rules[k] && words.some((w) => rules[k]!.test(key(w))));
+/** Lo que Cloudbeds escribe libre, traducido a las opciones de la web. Lo que no se reconoce se queda fuera. */
+export const roomFeaturesFrom = (words: string[]) => has<RoomFeature>({ lagoon: /lag(o|u)on|laguna|lake view|vista al lago/, private_bath: /(private|ensuite|en suite) bath|bano privado/, shared_bath: /shared bath|bano compartido/, women: /female|women|mujeres|femenin/, ac: /air cond|aire acond|^a c$/, cleaning: /housekeeping|daily clean|limpieza/ }, words);
+export const amenitiesFrom = (words: string[]) => has<Amenity>({ bar: /\bbar\b|restaurant/, dock: /dock|muelle|pier/, activities: null, tours: /\btours?\b/, rental: /kayak|canoe|canoa/, ac: /air cond|aire acond/, wifi: /wi ?fi|internet/, reception: /24 h.*(reception|desk|recepcion)|(reception|desk|recepcion).*24/, cleaning: /housekeeping|daily clean|limpieza diaria/ }, words);
