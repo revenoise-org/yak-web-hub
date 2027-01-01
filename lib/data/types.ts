@@ -67,7 +67,7 @@ export type Scene = "sunrise" | "lagoon" | "night" | "room" | "table" | "paddle"
 export type BlockType =
   | "hero" | "page_title" | "direct" | "agenda_preview" | "activities_preview" | "tours_preview" | "rooms_preview" | "lagoon" | "location"
   | "reviews" | "faq" | "activities_list" | "rooms_list" | "tours_list" | "gallery" | "promos" | "menu" | "table_form"
-  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "agenda" | "amenities";
+  | "groups" | "contact" | "engine" | "legal" | "site" | "site_frame" | "site_services" | "site_words" | "site_photos" | "agenda" | "amenities";
 export interface WebItem {
   id: Id; visible: boolean;
   /** Dato tomado del sitio anterior que falta confirmar. */
@@ -87,8 +87,10 @@ export interface WebBlock {
   badge?: BlockBadge;
   /** Datos de la casa que no se traducen: horarios y dirección. */
   facts?: Record<string, string>;
-  /** Servicios de la casa. */
+  /** Opciones elegidas de una lista fija. */
   features?: string[];
+  /** Apagado: la sección sigue, pero sin lo que recibe datos. */
+  off?: boolean;
 }
 export interface WebPage {
   slug: string; seoTitle: Localized; seoDescription: Localized; blocks: WebBlock[];
@@ -105,7 +107,7 @@ export interface WebRecord {
 }
 /** Sticker de la submarca dentro de una sección. Sin esto, usa el de `blockDefs`. */
 export interface BlockBadge { area: string; side: "left" | "right"; size: "s" | "m" | "l" }
-export interface MediaFile { id: Id; url: string; name: string; kind: "image" | "video"; width: number; height: number; createdAt: string }
+export interface MediaFile { id: Id; url: string; name: string; kind: "image" | "video"; width: number; height: number; createdAt: string; /** Descripción en el idioma de la página. Se arma al mostrarla: no se guarda aquí. */ alt?: string }
 
 // Solicitudes
 export type RequestStatus = "new" | "in_review" | "in_progress" | "done" | "rejected";

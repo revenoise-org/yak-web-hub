@@ -64,6 +64,6 @@ export async function uploadMedia(form: FormData): Promise<MediaFile | { error: 
 
 export const saveHouseAction = async (slug: string, rev: number, block: unknown): Promise<EditorResult> => saveBlockData(String(slug), rev, block);
 export const saveSeoAction = async (slug: string, rev: number, page: unknown): Promise<SeoResult> => saveSeo(String(slug), rev, page);
-export const pullAction = async (tab: string) => pullFromCloudbeds(tab === "house" ? "house" : "rooms");
+export const pullAction = async (tab: string) => pullFromCloudbeds(tab === "rooms" ? "rooms" : "house");
 export const pullPhotosAction = async (roomId: string) => pullRoomPhotos(String(roomId));
 export const translateAction = async (texts: unknown): Promise<TranslateResult> => translateWeb(texts);

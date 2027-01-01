@@ -6,13 +6,12 @@ import { publicAgenda, publicPromos, type PublicAgenda, type PublicPromo } from 
 import { houseNow } from "@/lib/agenda/week";
 import { publicPage, withNewBlocks } from "@/lib/web/content";
 import { publicRibbon, type PublicRibbon } from "@/lib/hub/ribbon";
-import { AMENITIES, type Amenity } from "@/lib/web/house";
 import type { TrackingIds } from "@/lib/web/tracking";
-import type { TableData } from "@/lib/web/table-form";
+import { tableRules, type TableData, type TableRules } from "@/lib/web/table-form";
 import { notifyWho } from "./notifications";
 import { systemStore } from "./store";
 import { publicTracking } from "./tracking";
-import type { MediaFile, WebBlock, WebPage, WebRecord } from "./types";
+import type { MediaFile, WebBlock, WebItem, WebPage, WebRecord } from "./types";
 
 /** Contenido público: no usa sesión, así las páginas se pueden preparar una sola vez. */
 
@@ -44,7 +43,12 @@ export interface SiteContent {
   /** Fichas que Inicio toma de otras páginas. */
   lists: { activities: WebPage["blocks"]; rooms: WebPage["blocks"]; experiences: WebPage["blocks"] };
   media: Record<string, MediaFile>;
-  amenities: Amenity[];
+  /** Servicios de la casa. */
+  services: WebItem[];
+  /** Frases cambiadas en el Hub, y descripción de las fotos. Se aplican con `webTexts` y `withAlts`. */
+  words?: WebBlock; photos?: WebBlock;
+  /** Si el formulario de mesa puede guardar solicitudes. */
+  tables: boolean;
   /** Identificadores de medición. Son públicos: los tokens nunca salen del servidor. */
   tracking: TrackingIds;
   /** Semana activa, sin nada interno. `null`: no hay o ya terminó. */
@@ -77,7 +81,10 @@ export async function composeContent(slug: string, pick: (record: WebRecord) => 
     shareImage: general?.seoImage,
     lists: { activities: get("activities")?.blocks ?? [], rooms: get("rooms")?.blocks ?? [], experiences: get("experiences")?.blocks ?? [] },
     media: Object.fromEntries(media.map((m) => [m.id, m])),
-    amenities: AMENITIES.filter((a) => house?.features?.includes(a)),
+    services: general?.blocks.find((b) => b.type === "site_services")?.items ?? [],
+    words: general?.blocks.find((b) => b.type === "site_words"),
+    photos: general?.blocks.find((b) => b.type === "site_photos"),
+    tables: tablesOpen(),
     tracking,
     ...agenda,
   };
@@ -90,6 +97,14 @@ export async function getSiteIcon(): Promise<MediaFile | undefined> {
   const [records, media] = await Promise.all([readRecords(), listMedia()]);
   const id = records.find((r) => r.slug === "site")?.published.icon;
   return id ? media.find((m) => m.id === id) : undefined;
+}
+
+/** En internet no se guardan datos de visitantes hasta abrirlo: faltan respaldos y cerrar las pruebas de acceso. */
+export const tablesOpen = () => !process.env.VERCEL || process.env.YAK_TABLES_OPEN === "true";
+/** Reglas del formulario publicado. `null`: está cerrado, apagado u oculto. */
+export async function getTableRules(): Promise<TableRules | null> {
+  const block = (await readRecords()).find((r) => r.slug === "restaurant")?.published.blocks.find((b) => b.type === "table_form");
+  return block?.visible && !block.off && tablesOpen() ? tableRules(block) : null;
 }
 
 export async function createTableReservation(data: TableData): Promise<void> {

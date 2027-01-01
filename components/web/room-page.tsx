@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { WebItem, WebLang } from "@/lib/data/types";
 import type { SiteContent } from "@/lib/data/web";
-import { webStrings } from "@/lib/i18n/web";
+import { webTexts, withAlts } from "@/lib/web/words";
 import { ROOMS_PAGE, roomPath, roomsOf } from "@/lib/web/rooms";
 import { cn } from "@/lib/utils";
 import { roomCards, type BlockContext } from "./blocks";
@@ -12,8 +12,9 @@ import { WebFrame } from "./page-view";
 import { Features, RoomTile } from "./rooms";
 
 /** Página propia de una habitación: fotos, qué incluye, fechas y las demás. */
-export function RoomPageView({ lang, item, content, preview = false }: { lang: WebLang; item: WebItem; content: SiteContent; preview?: boolean }) {
-  const t = webStrings[lang], base = preview ? "/preview" : "";
+export function RoomPageView({ lang, item, content: all, preview = false }: { lang: WebLang; item: WebItem; content: SiteContent; preview?: boolean }) {
+  const content = { ...all, media: withAlts(all.media, all.photos, lang) };
+  const t = webTexts(lang, content.words), base = preview ? "/preview" : "";
   const ctx: BlockContext = { lang, root: `${base}/${lang}`, content, preview };
   const [room] = roomCards([item], ctx), others = roomCards(roomsOf(content).filter((r) => r.id !== item.id), ctx);
   const photos = room.photos.length ? room.photos : [undefined];

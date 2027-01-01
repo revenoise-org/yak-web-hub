@@ -4,10 +4,10 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import type { BlockType, WebItem, WebLang, WebPage } from "@/lib/data/types";
 import type { SiteContent } from "@/lib/data/web";
-import { webStrings } from "@/lib/i18n/web";
 import { addressLine } from "@/lib/web/config";
 import { NAV_PAGES, NAV_PLACES, pagePath, type NavPage } from "@/lib/web/content";
 import { pickText } from "@/lib/web/localized";
+import { webTexts, withAlts } from "@/lib/web/words";
 import { socialLinks } from "@/lib/web/social";
 import { cn } from "@/lib/utils";
 import { Block, type BlockContext } from "./blocks";
@@ -20,8 +20,8 @@ import { PromoRibbon } from "./promo-ribbon";
 import { Reveal } from "./reveal";
 
 /** Encabezado y pie. `base` es "" en la web y "/preview" en la vista previa. */
-export function WebFrame({ lang, slug, base = "", content: { site, frame, tracking, ribbon }, still, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon">; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; children: React.ReactNode }) {
-  const t = webStrings[lang];
+export function WebFrame({ lang, slug, base = "", content: { site, frame, tracking, ribbon, words }, still, children }: { content: Pick<SiteContent, "site" | "frame" | "tracking" | "ribbon" | "words">; /** Sin efectos al bajar, para el editor. */ still?: boolean; lang: WebLang; slug: string; base?: string; children: React.ReactNode }) {
+  const t = webTexts(lang, words);
   const root = `${base}/${lang}`;
   const pages: Pick<WebItem, "id" | "texts" | "features">[] = frame?.items ?? NAV_PAGES.map((id) => ({ id, texts: {}, features: [...NAV_PLACES] }));
   const linksIn = (place: (typeof NAV_PLACES)[number]) => pages.filter((p) => p.features?.includes(place)).map((p) => ({ href: `${root}${pagePath(p.id)}`, label: pickText(p.texts.name, lang) || t.nav[p.id as NavPage] }));
@@ -69,10 +69,11 @@ export function WebFrame({ lang, slug, base = "", content: { site, frame, tracki
   );
 }
 
-export function WebPageView({ lang, page, content, preview = false, edit }: { lang: WebLang; page: WebPage; content: SiteContent; preview?: boolean; /** En el editor: nombre de cada bloque, para los que no tienen nada que mostrar. */ edit?: Partial<Record<BlockType, string>> }) {
+export function WebPageView({ lang, page, content: all, preview = false, edit }: { lang: WebLang; page: WebPage; content: SiteContent; preview?: boolean; /** En el editor: nombre de cada bloque, para los que no tienen nada que mostrar. */ edit?: Partial<Record<BlockType, string>> }) {
   const base = preview ? "/preview" : "";
+  const content = { ...all, media: withAlts(all.media, all.photos, lang) };
   const ctx: BlockContext = { lang, root: `${base}/${lang}`, content, preview, edit: !!edit };
-  const bar = <BookingBar action={`${ctx.root}/book`} lang={lang} t={webStrings[lang].booking} />;
+  const bar = <BookingBar action={`${ctx.root}/book`} lang={lang} t={webTexts(lang, content.words).booking} />;
   // Al reservar, las fechas van dentro de los pasos.
   const noBar = page.slug === "book";
   const leads = ["hero", "page_title"].includes(page.blocks[0]?.type);
