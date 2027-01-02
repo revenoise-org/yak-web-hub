@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, CopyPlus, ExternalLink, Inbox, Link2, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { changeRecordsAction, deleteRecordAction, deleteRecordsAction, loadBankAction, saveRecordAction } from "@/app/hub/hub-actions";
+import { changeRecordsAction, deleteRecordAction, deleteRecordsAction, loadBankAction, repeatEventAction, saveRecordAction } from "@/app/hub/hub-actions";
 import { BulkBar, PickBox } from "@/components/ui/bulk";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
@@ -16,11 +16,13 @@ import { toast } from "@/components/ui/toast";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
 import type { HubLang, Localized } from "@/lib/data/types";
 import { BULK_FIELDS, forms, type FieldDef, type FormId, type FormValue, type FormValues, type OptionKey } from "@/lib/hub/forms";
-import { weekdayShort } from "@/lib/hub/format";
+import { formatShortDay, weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
+import { houseToday } from "@/lib/web/booking";
 import { oneText } from "@/lib/web/localized";
 import { cn } from "@/lib/utils";
 import { FieldInput, isWide, type Choice } from "./field-input";
+import { RepeatFields, type Repeat } from "./repeat-fields";
 import { fitsCell, SheetCell } from "./sheet-cell";
 
 export interface RecordColumn { key: string; label: string; className?: string; /** En tarjetas sale sin su nombre y a todo lo ancho. */ bare?: true; /** Campo del formulario que se cambia aquí mismo, sin abrir la ficha. */ field?: string }
@@ -48,7 +50,7 @@ export interface RecordRow {
 interface Props {
   form: FormId; rows: RecordRow[]; columns: RecordColumn[]; filters?: RecordFilter[]; /** Vista al entrar. */ view?: ViewMode; choices?: Partial<Record<OptionKey, Choice[]>>; can: { create: boolean; edit: boolean; delete: boolean };
   /** Listas que esta persona puede ampliar desde el mismo menú. */
-  addable?: OptionKey[]; /** Agrega "Duplicar": copia todo menos estos campos. */ duplicate?: string[]; /** Nombre del grupo plegado. */ oldLabel?: string; /** Página para crear, en lugar de la ventana. */ newHref?: string;
+  addable?: OptionKey[]; /** Agrega "Duplicar": copia todo menos estos campos. */ duplicate?: string[]; /** Al crear, deja repetir el evento en varias fechas. */ repeat?: { canWeek: boolean }; /** Nombre del grupo plegado. */ oldLabel?: string; /** Página para crear, en lugar de la ventana. */ newHref?: string;
   newLabel: string; defaults?: FormValues; hideForNew?: string[]; /** Registro que se abre al entrar, por ejemplo desde un aviso. */ openId?: string;
   /** Categorías que piden los datos de talento. */
   talentCategories?: string[]; bankOnOpen?: boolean; notice?: string; lang: HubLang; t: HubStrings;
@@ -203,7 +205,7 @@ function BulkChange({ form, ids, defs, choices, lang, t, onClose }: Pick<Props, 
   );
 }
 
-function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hideForNew, talentCategories, bankOnOpen, notice, lang, t, onClose }: Props & { row?: RecordRow; onClose: (message?: string) => void }) {
+function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hideForNew, repeat, talentCategories, bankOnOpen, notice, lang, t, onClose }: Props & { row?: RecordRow; onClose: (message?: string) => void }) {
   const editable = row ? can.edit && !row.locked : can.create;
   const [saved, setSaved] = useState<FormValues>(row?.values ?? defaults ?? {});
   const [values, setValues] = useState(saved);
@@ -211,6 +213,7 @@ function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hi
   const [problem, setProblem] = useState("");
   const [asking, setAsking] = useState<"leave" | "remove" | null>(null);
   const [pending, start] = useTransition();
+  const [plan, setPlan] = useState<Repeat | null>(null);
   const body = useRef<HTMLFormElement>(null);
   const hide = row ? (row.hide ?? []) : (hideForNew ?? []);
   const hasBank = bankOnOpen && !!row && ["bank", "account", "clabe"].some((k) => !hide.includes(k));
@@ -226,11 +229,20 @@ function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hi
 
   const isTalent = talentCategories?.includes(values.categoryId as string);
   const defs = (forms[form] as FieldDef[]).filter((d) => !hide.includes(d.key) && (!d.talentOnly || isTalent));
-  const dirty = JSON.stringify(values) !== JSON.stringify(saved);
+  const dirty = !!plan || JSON.stringify(values) !== JSON.stringify(saved);
   const fail = (r: { errors?: string[]; reason?: "gone" | "in_use" }) => { setErrors(r.errors ?? []); setProblem(r.reason ? t.records[r.reason] : t.records.fix); requestAnimationFrame(() => body.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus()); };
   const run = (work: () => Promise<{ ok: boolean; errors?: string[]; reason?: "gone" | "in_use" }>, done: string) => start(async () => {
     setProblem(""); setErrors([]);
     try { const r = await work(); if (r.ok) onClose(done); else fail(r); } catch { setProblem(t.records.failed); }
+  });
+  const repeatAll = (p: Repeat) => start(async () => {
+    setProblem(""); setErrors([]);
+    const w = t.agenda.repeat;
+    try {
+      const r = await repeatEventAction(values, { ...p, inWeek: p.inWeek && !!repeat?.canWeek });
+      if (!r.ok) return fail(r);
+      onClose([`${w.created} ${r.created}.`, r.existing && `${w.existing} ${r.existing}.`, r.placed && `${w.placed} ${r.placed}.`, r.full.length && `${w.full} ${r.full.map((d) => formatShortDay(d, lang)).join(", ")}.`].filter(Boolean).join(" "));
+    } catch { setProblem(t.records.failed); }
   });
 
   return (
@@ -239,9 +251,13 @@ function RecordDialog({ form, row, choices, addable, can, newLabel, defaults, hi
       {bank === "loading" && <p className="text-muted-foreground">{t.records.loading}</p>}
       {bank === "failed" && <p role="alert" className="text-destructive">{t.records.loadFailed}</p>}
       {bank === "ready" && (editable ? (
-        <form ref={body} noValidate onSubmit={(e) => { e.preventDefault(); run(() => saveRecordAction(form, row?.id ?? null, values), t.records.saved); }}>
+        <form ref={body} noValidate onSubmit={(e) => { e.preventDefault(); if (plan) return repeatAll(plan); run(() => saveRecordAction(form, row?.id ?? null, values), t.records.saved); }}>
+          {repeat && !row && <div className="mb-4 rounded-lg border p-4">
+            <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={!!plan} onChange={(e) => setPlan(e.target.checked ? { days: [], from: (values.date as string) || houseToday(), to: "", inWeek: repeat.canWeek } : null)} className="size-5 accent-primary" />{t.agenda.repeat.label}</label>
+            {plan && <RepeatFields value={plan} onChange={setPlan} canWeek={repeat.canWeek} error={errors.includes("repeat")} lang={lang} t={t} />}
+          </div>}
           <div className="grid gap-4 sm:grid-cols-2">
-            {defs.map((d) => <div key={d.key} className={isWide(d) ? "sm:col-span-2" : undefined}>
+            {defs.filter((d) => !plan || d.key !== "date").map((d) => <div key={d.key} className={isWide(d) ? "sm:col-span-2" : undefined}>
               <FieldInput def={d} value={values[d.key]} onChange={(v) => setValues((old) => ({ ...old, [d.key]: v }))} choices={d.from && choices?.[d.from]} addable={!!d.from && addable?.includes(d.from)} error={errors.includes(d.key)} hubLang={lang} t={t} /></div>)}
           </div>
           {problem && <p role="alert" className="mt-4 font-medium text-destructive">{problem}</p>}

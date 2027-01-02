@@ -2,7 +2,7 @@ import "server-only";
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { randomUUID } from "node:crypto";
 import { goalProgress, type Range, type Session } from "@/lib/agenda/results";
-import { houseNow, copyWeek, daySlots, hasStarted, inScope, isMonday, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
+import { houseNow, copyWeek, daySlots, hasStarted, inScope, isMonday, MAX_REPEAT, placeSlot, repeatDates, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
 import { forms, readForm } from "@/lib/hub/forms";
 import { cardShows, webShows, withField } from "@/lib/agenda/show";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
@@ -11,9 +11,9 @@ import { addDays } from "@/lib/web/booking";
 import { oneText } from "@/lib/web/localized";
 import { audit } from "./audit";
 import { authorize, requireViewer } from "./index";
-import { getChoices, type SaveResult } from "./records";
+import { allowedOptions, getChoices, type SaveResult } from "./records";
 import { store, systemStore } from "./store";
-import type { ActivityColor, AgendaSettings, HubLang, Id, Localized, Slot, SlotResult, SlotTalent, WeekGoal } from "./types";
+import type { ActivityColor, AgendaSettings, HubLang, Id, Localized, NightEvent, Slot, SlotResult, SlotTalent, WeekGoal } from "./types";
 import { refreshWeb } from "./web";
 
 /** Semana, resultados y objetivos. Quien tiene alcance "night" solo recibe y cambia eventos nocturnos. */
@@ -56,21 +56,22 @@ export async function getWeek(startsOn: string) {
     return { ...s, result: { ...rest, ...(revenue && { revenue: sold }) } };
   });
   const edit = access(viewer, "agenda_week", "edit"), create = access(viewer, "agenda_week", "create");
-  const pick = <T extends { id: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id }>(kind: Slot["kind"], label: (x: T) => string) => (x: T) => ({
-    kind, value: x.id, label: label(x), startTime: x.startTime, endTime: x.endTime, guestPrice: x.guestPrice, externalPrice: x.externalPrice, talent: choices.talents.find((t) => t.value === x.talentId)?.label,
+  const pick = <T extends { id: Id; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; date?: string }>(kind: Slot["kind"], label: (x: T) => string) => (x: T) => ({
+    kind, value: x.id, label: label(x), dated: !!x.date, startTime: x.startTime, endTime: x.endTime, guestPrice: x.guestPrice, externalPrice: x.externalPrice, talent: choices.talents.find((t) => t.value === x.talentId)?.label,
   });
   const active = weeks.find((w) => w.active)?.startsOn;
   return {
     slots, days: weekDates(startsOn), active, activeEnded: !!active && addDays(active, 6) < houseNow().date,
     weeks: weeks.map((w) => ({ startsOn: w.startsOn, active: w.active, count: mine.filter((s) => s.weekId === w.id).length })).filter((w) => w.count || w.active).sort((a, b) => b.startsOn.localeCompare(a.startsOn)),
-    catalog: [...activities.map(pick("activity", (a) => both(a.name)[lang])), ...events.map(pick("night", (e) => (e.date ? `${e.name} (${e.date})` : e.name)))].filter((c) => inScope(c.kind, edit) || inScope(c.kind, create)),
+    catalog: [...activities.map(pick("activity", (a) => both(a.name)[lang])), ...events.filter((e) => !e.date || weekStart(e.date) === startsOn || slots.some((s) => s.catalogId === e.id)).map(pick("night", (e) => (e.date ? `${e.name} (${e.date})` : e.name)))].filter((c) => inScope(c.kind, edit) || inScope(c.kind, create)),
     talents: choices.talents, settings: settings[0], shows: { card: cardShows(settings[0]), web: webShows(settings[0]) },
-    can: { create, edit, delete: access(viewer, "agenda_week", "delete"), manage: edit === "all" && create === "all", results: showResults && can(viewer, "agenda_results", "edit"), seeResults: showResults, revenue },
+    can: { create, edit, events: can(viewer, "agenda_events", "edit"), delete: access(viewer, "agenda_week", "delete"), manage: edit === "all" && create === "all", results: showResults && can(viewer, "agenda_results", "edit"), seeResults: showResults, revenue },
   };
 }
 export type WeekView = Awaited<ReturnType<typeof getWeek>>;
 
-const ensureWeek = (startsOn: string) => store.update("weeks", (rows) => (rows.some((w) => w.startsOn === startsOn) ? rows : [...rows, { id: weekId(startsOn), startsOn, active: false }]));
+const ensureWeeks = (starts: string[]) => store.update("weeks", (rows) => { const missing = [...new Set(starts)].filter((x) => !rows.some((w) => w.startsOn === x)); return missing.length ? [...rows, ...missing.map((startsOn) => ({ id: weekId(startsOn), startsOn, active: false }))] : rows; });
+const ensureWeek = (startsOn: string) => ensureWeeks([startsOn]);
 
 /** Revisa todo antes de guardar. `result` solo se guarda si la ficha ya empezó. */
 export async function saveSlot(id: Id | null, input: unknown, result?: unknown): Promise<SaveResult | { ok: false; reason: "full" }> {
@@ -119,6 +120,47 @@ export async function saveSlot(id: Id | null, input: unknown, result?: unknown):
   });
   refreshWeb();
   return { ok: true };
+}
+
+export type RepeatResult = { ok: true; created: number; existing: number; /** Fichas agregadas a la semana. */ placed: number; /** Noches que ya tenían el máximo de eventos. */ full: string[] } | { ok: false; errors: string[] };
+/** Crea el mismo evento en varias fechas, uno por noche, y si se pide lo agrega a cada semana. Repetirlo no lo duplica. */
+export async function repeatEvent(input: unknown, repeat: unknown): Promise<RepeatResult> {
+  const viewer = await authorize("agenda_events", "create");
+  const raw = (typeof repeat === "object" && repeat !== null ? repeat : {}) as Record<string, unknown>;
+  const inWeek = raw.inWeek === true;
+  if (inWeek && !inScope("night", access(viewer, "agenda_week", "create"))) throw new Error("Sin permiso para la semana");
+  const { data, errors } = readForm(forms.event.filter((d) => d.key !== "date"), input, await allowedOptions());
+  const dates = repeatDates(Array.isArray(raw.days) ? raw.days.map(Number) : [], String(raw.from), String(raw.to));
+  if (!dates.length || dates.length > MAX_REPEAT) errors.push("repeat");
+  if (errors.length) return { ok: false, errors };
+  const values = data as unknown as Omit<NightEvent, "id" | "date">, ids = new Map(dates.map((date) => [date, randomUUID() as Id]));
+  const same = (e: NightEvent) => e.name.toLowerCase() === values.name.toLowerCase();
+  let created = 0;
+  const events = await store.update("events", (rows) => {
+    const taken = new Set(rows.filter(same).map((e) => e.date)), fresh = dates.filter((d) => !taken.has(d));
+    created = fresh.length;
+    return fresh.length ? [...rows, ...fresh.map((date) => ({ ...values, date, id: ids.get(date)! }))] : rows;
+  });
+  let placed = 0, full: string[] = [];
+  if (inWeek) {
+    const now = new Date().toISOString(), named = new Set(events.filter(same).map((e) => e.id));
+    await ensureWeeks(dates.map(weekStart));
+    await store.update("slots", (rows) => {
+      placed = 0; full = [];
+      return dates.reduce((all, date) => {
+        // Esa noche ya lo tiene, aunque venga del evento sin fecha.
+        if (all.some((s) => s.kind === "night" && s.date === date && named.has(s.catalogId))) return all;
+        const event = events.find((e) => same(e) && e.date === date)!;
+        const next = placeSlot(all, { id: randomUUID(), weekId: weekId(weekStart(date)), date, order: 0, kind: "night", catalogId: event.id, startTime: event.startTime, endTime: event.endTime, guestPrice: event.guestPrice, externalPrice: event.externalPrice, status: "scheduled", talent: { mode: "inherit" }, createdAt: now, updatedAt: now });
+        if (next) placed++; else full.push(date);
+        return next ?? all;
+      }, rows);
+    });
+  }
+  if (created) await audit(viewer.user.id, "record_created", `${values.name} (${created})`);
+  if (placed) await audit(viewer.user.id, "section_created", "agenda_week");
+  refreshWeb();
+  return { ok: true, created, existing: dates.length - created, placed, full };
 }
 
 /** De estas fichas, las que esta persona puede cambiar o borrar. */

@@ -4,7 +4,7 @@ import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
-import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
+import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, repeatEvent, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
 import { flyersInDrive, openFlyerUpload, removeDriveLink, startDriveLink } from "@/lib/data/flyer-drive";
 import { saveFlyerQr, saveFlyerSettings } from "@/lib/data/flyers";
@@ -36,6 +36,7 @@ export const addOptionAction = async (list: string, name: string) => then(addOpt
 export const loadBankAction = async (id: string) => getBank(String(id));
 
 export const saveSlotAction = async (id: string | null, slot: unknown, result?: unknown) => then(saveSlot(idOrNull(id), slot, result));
+export const repeatEventAction = async (event: unknown, repeat: unknown) => then(repeatEvent(event, repeat));
 export const deleteSlotAction = async (id: string) => then(deleteSlot(String(id)));
 export const deleteSlotsAction = async (ids: string[]) => then(deleteSlots(idList(ids)));
 export const slotsStatusAction = async (ids: string[], status: string) => then(setSlotsStatus(idList(ids), String(status)));

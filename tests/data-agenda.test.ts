@@ -16,6 +16,39 @@ beforeEach(async () => {
 const week = "2026-12-21";
 const slot = { kind: "activity", catalogId: "yoga", date: "2026-12-22", startTime: "08:00", endTime: "09:00", guestPrice: 0, externalPrice: 100, status: "approved", talent: "inherit" };
 
+describe("repetir un evento", () => {
+  const event = { typeId: "ty-party", name: "Noche Inventada", talentId: "t-marea", startTime: "21:00", endTime: "01:00", guestPrice: 0, externalPrice: 100 };
+  const plan = { days: [3, 6], from: "2027-02-03", to: "2027-02-17", inWeek: true };
+  const dates = ["2027-02-03", "2027-02-06", "2027-02-10", "2027-02-13", "2027-02-17"];
+  test("crea uno por noche, lo agrega a su semana y repetirlo no lo duplica", async () => {
+    expect(await agenda.repeatEvent(event, plan)).toEqual({ ok: true, created: 5, existing: 0, placed: 5, full: [] });
+    const { getEvents } = await import("@/lib/data/catalogs");
+    const made = (await getEvents()).events.filter((e) => e.name === event.name);
+    expect(made.map((e) => e.date)).toEqual(dates);
+    const view = await agenda.getWeek("2027-02-08");
+    expect(view.slots.map((s) => [s.date, s.name.es, s.status, s.talentId, s.startTime])).toEqual([["2027-02-10", event.name, "scheduled", "t-marea", "21:00"], ["2027-02-13", event.name, "scheduled", "t-marea", "21:00"]]);
+    // Cambiar una noche no toca las demás, y el menú de la semana solo trae los suyos.
+    await records.saveField("event", made[0].id, "genreId", "g-house");
+    expect((await getEvents()).events.filter((e) => e.name === event.name && e.genreId)).toHaveLength(1);
+    expect(view.catalog.filter((c) => c.label.startsWith(event.name))).toHaveLength(2);
+    expect(await agenda.repeatEvent(event, { ...plan, to: "2027-02-20" })).toMatchObject({ created: 1, existing: 5, placed: 1 });
+  });
+  test("una noche llena se avisa y las demás entran; sin marcarlo no toca la semana", async () => {
+    for (let i = 0; i < 3; i++) await agenda.saveSlot(null, { ...slot, kind: "night", catalogId: "talent", date: dates[0] });
+    expect(await agenda.repeatEvent(event, plan)).toMatchObject({ created: 5, placed: 4, full: [dates[0]] });
+    expect(await agenda.repeatEvent({ ...event, name: "Otra" }, { ...plan, inWeek: false })).toMatchObject({ created: 5, placed: 0 });
+  });
+  test("revisa datos, fechas, límite y permisos", async () => {
+    expect(await agenda.repeatEvent({ ...event, name: "" }, { ...plan, days: [] })).toEqual({ ok: false, errors: ["name", "repeat"] });
+    expect(await agenda.repeatEvent(event, { ...plan, to: "2027-01-01" })).toMatchObject({ errors: ["repeat"] });
+    expect(await agenda.repeatEvent(event, { ...plan, to: "2099-01-01" })).toMatchObject({ errors: ["repeat"] });
+    as("dj");
+    expect(await agenda.repeatEvent(event, plan)).toMatchObject({ ok: true, placed: 5 });
+    as("staff");
+    await expect(agenda.repeatEvent(event, plan)).rejects.toThrow("Sin permiso");
+  });
+});
+
 describe("fichas de la semana", () => {
   test("se crean hasta 5 actividades por día y la sexta no entra", async () => {
     for (let i = 0; i < 3; i++) expect(await agenda.saveSlot(null, slot)).toEqual({ ok: true });
