@@ -137,6 +137,8 @@
 | `BulkBar` · `PickBox` | Elegir varios y actuar sobre todos. Ya lo usan `RecordManager`, la semana y las fichas de la web | `components/ui/bulk.tsx` |
 | `deleteRecords` · `changeRecords` · `BULK_FIELDS` · `deleteSlots` · `setSlotsStatus` | Borrar o cambiar varios, con los mismos permisos que uno solo. Lo que se usa en otra parte no se borra y se avisa | `lib/data/records.ts` · `lib/hub/forms.ts` · `lib/data/agenda.ts` |
 | `RecordManager` · `FieldInput` | Tabla o tarjetas con buscador, filtros y ventana de edición para cualquier formulario | `components/hub/records/` |
+| `getTalent` · `listContacts` | Talento (Agenda → Talento) y Contactos (Documentación) son la misma base, separada por categoría. `whole` en `hubPages` cierra Contactos a quien solo ve talento | `lib/data/catalogs.ts` · `lib/data/records.ts` |
+| `phoneCell` · `emailCell` · `instagramCell` | Teléfono, correo e Instagram en una tabla, para abrir o copiar | `components/hub/records/contact-cells.tsx` |
 | `SheetCell` · `saveField` | Cambiar un dato en su celda. En `RecordManager` se activa con `field` en la columna; `duplicate`, `sort` y `old` agregan Duplicar, ordenar y el grupo plegado | `components/hub/records/sheet-cell.tsx` · `lib/data/records.ts` |
 | `cardShows` · `webShows` · `ShownFields` | Qué datos llevan las fichas del Hub y la agenda de la web. Un dato nuevo se agrega a `CARD_FIELDS` o `WEB_FIELDS` | `lib/agenda/show.ts` · `components/hub/agenda/week-tools.tsx` |
 | `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |

@@ -3,7 +3,7 @@ import { talentOf } from "@/lib/agenda/week";
 import { access, can } from "@/lib/permissions/check";
 import type { Section } from "@/lib/permissions/types";
 import { authorize, type Viewer } from "./index";
-import { addableLists, getChoices } from "./records";
+import { addableLists, getChoices, listContacts } from "./records";
 import { store, systemStore } from "./store";
 import type { Id } from "./types";
 
@@ -33,6 +33,12 @@ async function talentCards(viewer: Viewer): Promise<TalentCard[] | null> {
     const p = talents.find((x) => x.contactId === c.id), name = `${c.firstName} ${c.lastName ?? ""}`.trim();
     return { id: c.id, stageName: p?.stageName || name, name, country: p?.country, instagram: p?.instagram, mixesUrl: p?.mixesUrl, notes: c.notes, dates: [...(dates.get(c.id) ?? [])].sort() };
   }).sort((a, b) => a.stageName.localeCompare(b.stageName));
+}
+/** Las fichas de talento, con sus fechas. Lo que cada quien puede ver y cambiar lo decide listContacts. */
+export async function getTalent() {
+  const viewer = await authorize("contacts", "view"), [list, cards] = await Promise.all([listContacts("talent"), talentCards(viewer)]);
+  const dates = new Map((cards ?? []).map((c) => [c.id, c.dates]));
+  return { ...list, contacts: list.contacts.map((c) => ({ ...c, dates: dates.get(c.contact.id) ?? [] })) };
 }
 export async function getEvents() {
   const viewer = await authorize("agenda_events", "view");
