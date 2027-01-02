@@ -105,7 +105,8 @@ Valores iniciales, todos editables en Settings:
 | Home | Llegadas, salidas, ocupación, ingresos del mes, próximos eventos, accesos | Cada bloque desaparece si no hay permiso |
 | Branding | Brandbook y descarga de logos | Brandbook completo en 13 pestañas con el formato del Hub, y una página pública `/brandbook` sin Hospitalidad para externos (decisión de Adrián, 2026-12-31). La fuente es `client/brandbook.ts` |
 | Links | Enlaces útiles por categoría | |
-| Contactos | Proveedores, equipo, talento y categorías nuevas | Talento agrega nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Nunca se guarda número de tarjeta |
+| Contactos | Equipo de trabajo, proveedores y categorías nuevas | El talento no sale aquí. Nunca se guarda número de tarjeta |
+| Talento (en Agenda) | DJs, músicos e instructores, con las fechas en que han venido o vienen | Nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Usa el permiso de Contactos: quien solo ve talento entra aquí y no a Contactos |
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |
 | Métricas | Web, Ads, orgánico y operación | El filtro por la marca Yak se fija en el servidor |
 | Operación | Promociones, cuartos y disponibilidad | Lo de Cloudbeds es solo lectura; las promociones manuales y el listón de la web se configuran aquí |
