@@ -70,11 +70,11 @@ export async function uploadFlyerQrAction(form: FormData) {
   return file ? saveFlyerQr(file) : { error: "type" as const };
 }
 
-export const flyersInDriveAction = async (startsOn: string) => flyersInDrive(String(startsOn));
-export async function openFlyerUploadAction(startsOn: string, key: string, file: string, print: string, size: number) {
+export const flyersInDriveAction = async (startsOn: string, flat: boolean) => flyersInDrive(String(startsOn), flat === true);
+export async function openFlyerUploadAction(startsOn: string, key: string, file: string, print: string, size: number, flat: boolean) {
   const h = await headers();
   // Google solo acepta que termine la subida la misma dirección que la empezó.
-  return openFlyerUpload(String(startsOn), String(key), String(file), String(print), Number(size), h.get("origin") ?? hubOrigin(h.get("host")));
+  return openFlyerUpload(String(startsOn), String(key), String(file), String(print), Number(size), h.get("origin") ?? hubOrigin(h.get("host")), flat === true);
 }
 /** Da la ventana de Google y deja una marca de 10 minutos para reconocer el regreso. */
 export async function connectDriveAction() {
