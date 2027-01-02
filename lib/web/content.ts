@@ -1,4 +1,4 @@
-import type { WebPage } from "@/lib/data/types";
+import type { Localized, WebPage } from "@/lib/data/types";
 import { arranged, refreshed } from "./retired";
 
 /** Orden de las páginas en el editor y el sitemap. "site" guarda los enlaces generales y no es una página. */
@@ -13,6 +13,12 @@ export const NAV_PLACES = ["menu", "footer"] as const;
 export const isPageSlug = (slug: string): slug is PageSlug => (PAGE_SLUGS as readonly string[]).includes(slug);
 export const pagePath = (slug: string) => (slug === "home" ? "" : `/${slug}`);
 
+/** Los textos de un bloque o de una ficha, con los iniciales retirados ya al día. Sin cambios, regresa los mismos. */
+function renewed(saved: Record<string, Localized>, first?: Record<string, Localized>) {
+  const now = Object.fromEntries(Object.entries(saved).map(([k, v]) => [k, refreshed(v, first?.[k])]));
+  return Object.keys(now).some((k) => now[k] !== saved[k]) ? now : saved;
+}
+
 /** Agrega a una página guardada los bloques y los campos que el proyecto sumó después, en su lugar original. Si nadie movió ni cambió lo inicial, llega también el orden y los textos nuevos. */
 export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
   const blocks = page.blocks.map((saved) => {
@@ -22,9 +28,10 @@ export function withNewBlocks(page: WebPage, initial: WebPage): WebPage {
     // Un servicio que se sumó después llega una vez; si luego se quita, no regresa.
     const newServices = saved.type === "site_services" && !saved.features ? (first?.items ?? []).filter((i) => first?.features?.includes(i.id) && !saved.items?.some((x) => x.id === i.id || x.plain.icon === i.plain.icon)) : [];
     const more = [...newPages, ...newServices];
-    const old = Object.entries(saved.texts).filter(([k, v]) => refreshed(v, first?.texts[k]) !== v);
-    const fresh = old.length ? { ...saved, texts: { ...saved.texts, ...Object.fromEntries(old.map(([k, v]) => [k, refreshed(v, first?.texts[k])])) } } : saved;
-    const b = more.length ? { ...fresh, items: [...(saved.items ?? []), ...more] } : fresh;
+    const texts = renewed(saved.texts, first?.texts);
+    const items = saved.items?.map((i) => { const now = renewed(i.texts, first?.items?.find((x) => x.id === i.id)?.texts); return now === i.texts ? i : { ...i, texts: now }; });
+    const fresh = texts === saved.texts && !items?.some((i, n) => i !== saved.items![n]) ? saved : { ...saved, texts, ...(items && { items }) };
+    const b = more.length ? { ...fresh, items: [...(fresh.items ?? []), ...more] } : fresh;
     const lacks = (k: "texts" | "facts") => Object.keys(first?.[k] ?? {}).some((key) => !(key in (b[k] ?? {})));
     if (!first || (!lacks("texts") && !lacks("facts") && !(first.features && !b.features))) return b;
     return { ...b, texts: { ...first.texts, ...b.texts }, ...(first.facts && { facts: { ...first.facts, ...b.facts } }), ...(first.features && { features: b.features ?? first.features }) };

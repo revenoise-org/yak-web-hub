@@ -140,6 +140,14 @@ describe("contenido inicial", () => {
     const back = { ...home, blocks: ["hero", "direct", "reasons", ...retiredOrder.home.slice(2)].map((id) => home.blocks.find((b) => b.id === id)!) };
     expect(ids(withNewBlocks(back, home))).toEqual(ids(back));
   });
+  test("las preguntas guardadas también toman los textos nuevos, y las escritas a mano se respetan", () => {
+    const home = seedPages.find((p) => p.slug === "home")!, old = "La entrada es desde las 2:00 pm y la salida hasta las 11:00 am. La recepción está abierta las 24 horas.";
+    const saved = (es: string): WebPage => ({ ...home, blocks: home.blocks.map((b) => (b.id === "faq" ? { ...b, items: b.items!.map((i) => (i.id === "times" ? { ...i, texts: { ...i.texts, answer: { values: { es } } } } : i)) } : b)) });
+    const answer = (p: WebPage) => withNewBlocks(p, home).blocks.find((b) => b.id === "faq")!.items!.find((i) => i.id === "times")!.texts.answer.values.es;
+    expect(answer(saved(old))).toContain("14:00");
+    expect(answer(saved("Llega cuando quieras."))).toBe("Llega cuando quieras.");
+    expect(withNewBlocks(home, home)).toBe(home);
+  });
   test("los títulos y descripciones caben en Google y no se repiten", () => {
     for (const lang of WEB_LANGS) {
       const all = seedPages.filter((p) => p.slug !== "site").map((p) => seoTexts(p, lang));

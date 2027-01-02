@@ -193,7 +193,7 @@
 | `cleanAccess` · `hasAdmin` · `AccessEditor` | Revisa permisos editados; siempre queda un Super admin | `lib/hub/access-form.ts` |
 | `audit` | Registro de cambios, sin datos sensibles | `lib/data/audit.ts` |
 | `withNewBlocks` · `refreshWeb` | Suma bloques y campos nuevos a páginas guardadas; vuelve a preparar la web | `lib/web/content.ts` · `lib/data/web.ts` |
-| `refreshed` · `arranged` | Cambia un texto inicial retirado por el nuevo en páginas guardadas; respeta lo escrito a mano. Igual con el orden inicial de los bloques. Lo retirado está en `client/content/retired.ts` | `lib/web/retired.ts` |
+| `refreshed` · `arranged` | Cambia un texto inicial retirado por el nuevo en páginas guardadas, también en sus fichas y preguntas; respeta lo escrito a mano. Igual con el orden inicial de los bloques. Lo retirado está en `client/content/retired.ts` | `lib/web/retired.ts` |
 
 ## Acceso y base de datos
 
