@@ -83,17 +83,24 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
     if (!style || job) return;
     stop.current = false;
     setJob({ n: 1, of: list.length, done: 0 });
+    // En qué iba: si algo falla, el aviso dice qué fue.
+    let why = t.stale;
     try {
-      const { flyerVideo, canMakeVideo } = await import("@/lib/flyers/video");
+      const { flyerVideo, canMakeVideo, canAddMusic } = await import("@/lib/flyers/video");
+      why = t.failed;
       if (!(await canMakeVideo())) return toast(t.noVideo, true);
+      if (list.some(songOf) && !(await canAddMusic())) return toast(t.noMusic, true);
       for (const [i, plan] of list.entries()) {
         let shown = 0;
-        const song = songOf(plan), print = await printOf(plan), sound = song && (await soundtrack(song, durationOf(plan.flyer)));
+        const song = songOf(plan), print = await printOf(plan);
+        if (song) why = t.badSong.replace("{name}", () => song.name);
+        const sound = song && (await soundtrack(song, durationOf(plan.flyer)));
+        why = t.failed;
         const file = await flyerVideo(await withPhotos(plan.flyer), style, (done) => { if (done - shown >= 0.05 || done === 1) { shown = done; setJob({ n: i + 1, of: list.length, done }); } }, () => stop.current, sound);
         if (!file || !(await deliver(plan, file, print))) return;
       }
       toast(done);
-    } catch (e) { console.error(e); toast(t.failed, true); } finally { setJob(undefined); }
+    } catch (e) { console.error(e); toast(why, true); } finally { setJob(undefined); }
   }
   const download = (list: FlyerPlan[]) => make(list, (plan, file) => {
     const link = document.createElement("a"), url = URL.createObjectURL(file);
