@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Globe } from "lucide-react";
-import { duplicateWeekAction, publicSettingAction, publishWeekAction } from "@/app/hub/hub-actions";
+import { Copy, Globe, SlidersHorizontal } from "lucide-react";
+import { duplicateWeekAction, publicSettingAction, publishWeekAction, shownFieldAction } from "@/app/hub/hub-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { fieldClass } from "@/components/ui/field";
+import { CARD_FIELDS, WEB_FIELDS } from "@/lib/agenda/show";
 import { weekStart } from "@/lib/agenda/week";
+import type { WeekView } from "@/lib/data/agenda";
 import type { HubLang } from "@/lib/data/types";
 import { formatDay } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
@@ -57,5 +59,28 @@ export function DuplicateWeek({ startsOn, lang, t: all }: { startsOn: string; la
 /** Interruptor que guarda al momento. */
 export function PublicSwitch({ name, value, label }: { name: "showPrices" | "showStatus" | "showPromos" | "showRibbon"; value: boolean; label: string }) {
   const [pending, start] = useTransition();
-  return <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" role="switch" checked={value} disabled={pending} onChange={(e) => { const next = e.target.checked; start(() => publicSettingAction(name, next)); }} className="size-5 accent-primary" />{label}</label>;
+  return <label className="flex min-h-11 items-center gap-3"><input type="checkbox" role="switch" checked={value} disabled={pending} onChange={(e) => { const next = e.target.checked; start(() => publicSettingAction(name, next)); }} className="size-5 accent-primary" />{label}</label>;
+}
+
+function FieldSwitch({ place, field, value, label }: { place: "card" | "web"; field: string; value: boolean; label: string }) {
+  const [pending, start] = useTransition();
+  return <label className="flex min-h-11 items-center gap-3"><input type="checkbox" role="switch" checked={value} disabled={pending} onChange={(e) => { const next = e.target.checked; start(() => shownFieldAction(place, field, next)); }} className="size-5 shrink-0 accent-primary" />{label}</label>;
+}
+
+/** Qué datos llevan las fichas del Hub y la agenda de la web. */
+export function ShownFields({ week, t: all }: { week: WeekView; t: HubStrings }) {
+  const t = all.agenda, [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}><SlidersHorizontal aria-hidden />{t.show}</Button>
+      <Dialog open={open} wide onOpenChange={setOpen} title={t.show} description={t.showText} closeLabel={all.close}>
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          <fieldset><legend className="mb-1 font-heading text-lg font-bold">{t.showCards}</legend>{CARD_FIELDS.map((f) => <FieldSwitch key={f} place="card" field={f} value={week.shows.card.includes(f)} label={t.showField[f]} />)}</fieldset>
+          <fieldset><legend className="mb-1 font-heading text-lg font-bold">{t.showWeb}</legend>{WEB_FIELDS.map((f) => <FieldSwitch key={f} place="web" field={f} value={week.shows.web.includes(f)} label={t.showField[f]} />)}
+            <PublicSwitch name="showPrices" value={week.settings.showPrices} label={t.showPrices} /><PublicSwitch name="showStatus" value={week.settings.showStatus} label={t.showStatus} />
+            <p className="mt-1 text-sm text-muted-foreground">{t.publicNote}</p></fieldset>
+        </div>
+      </Dialog>
+    </>
+  );
 }

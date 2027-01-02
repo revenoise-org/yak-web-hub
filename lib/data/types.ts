@@ -49,7 +49,7 @@ export interface HubAppearance {
   id: "hub"; images: Partial<Record<"home" | "login" | "docs" | "metrics" | "agenda" | "operations" | "web" | "settings", Cover>>;
   colors: Partial<Record<Theme, Partial<Record<"primary" | "accent" | "background", string>>>>; /** Frase bajo el saludo. */ welcome?: Partial<Record<HubLang, string>>; brand?: HubBrand; /** Secciones y pantallas apagadas. */ modulesOff?: string[]; /** Cambios de la web que se aprueban por mes. 0 es sin límite. */ requestLimit?: number; updatedAt: string;
 }
-export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche" }
+export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche"; /** Qué se ve en las fichas del Hub y en la web; sin elegir, lo de `lib/agenda/show.ts`. */ cardFields?: string[]; webFields?: string[] }
 /** Sin `revenue`: lo capturó quien no ve ingresos. */
 export interface SlotResult { slotId: Id; guestPax: number; externalPax: number; revenue?: number; evidenceUrl?: string }
 export interface Activity { id: Id; name: Localized; description: Localized; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; color: ActivityColor; /** Ficha de la web que toma de aquí sus días y su hora. */ webItemId?: string; internalNotes?: string }

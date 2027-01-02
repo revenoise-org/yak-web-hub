@@ -8,7 +8,7 @@ import { LOCALES } from "@/lib/web/langs";
 import { cn } from "@/lib/utils";
 
 /** Una actividad ya con sus textos en el idioma de la página. */
-export interface AgendaRow { id: string; night: boolean; startTime: string; endTime: string; name: string; text: string; talent: string; /** Talento, género, temática y dresscode. */ who: string; price: string; status: string }
+export interface AgendaRow { id: string; night: boolean; startTime: string; endTime: string; endHidden?: boolean; name: string; text: string; talent: string; /** Talento, género, temática y dresscode. */ who: string; price: string; status: string }
 export interface AgendaDay { date: string; slots: AgendaRow[] }
 
 const noop = () => () => {};
@@ -40,7 +40,7 @@ export function WeekAgenda({ days, lang, label, empty }: { days: AgendaDay[]; la
           <ul className="divide-y divide-espuma/25 border-y border-espuma/25 empty:hidden">
             {slots.map((s) => (
               <li key={s.id} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[9rem_1fr_auto] sm:items-baseline">
-                <p className="flex items-center gap-2 font-medium whitespace-nowrap text-arena tabular-nums"><span aria-hidden className={cn("size-2 shrink-0 rounded-full", s.night ? "bg-atardecer" : "bg-laguna")} />{s.startTime} – {s.endTime}</p>
+                <p className="flex items-center gap-2 font-medium whitespace-nowrap text-arena tabular-nums"><span aria-hidden className={cn("size-2 shrink-0 rounded-full", s.night ? "bg-atardecer" : "bg-laguna")} />{s.startTime}{!s.endHidden && ` – ${s.endTime}`}</p>
                 <div className="min-w-0"><h4 className="font-heading text-lg leading-snug font-bold sm:text-xl">{s.name}{s.who && <span className="ml-2 font-sans text-base font-medium text-arena">{s.who}</span>}</h4>
                   {s.text && <p className="text-pretty">{s.text}</p>}</div>
                 {(s.price || s.status) && <p className="text-sm sm:max-w-60 sm:text-right sm:text-balance">{[s.price, s.status].filter(Boolean).join(" · ")}</p>}

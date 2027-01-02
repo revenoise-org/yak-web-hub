@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { goalProgress, type Range, type Session } from "@/lib/agenda/results";
 import { houseNow, copyWeek, daySlots, hasStarted, inScope, isMonday, placeSlot, SLOT_STATUSES, talentOf, weekDates, weekId, weekStart } from "@/lib/agenda/week";
 import { forms, readForm } from "@/lib/hub/forms";
+import { cardShows, webShows, withField } from "@/lib/agenda/show";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
 import type { Action, PermissionHolder } from "@/lib/permissions/types";
 import { addDays } from "@/lib/web/booking";
@@ -63,7 +64,7 @@ export async function getWeek(startsOn: string) {
     slots, days: weekDates(startsOn), active, activeEnded: !!active && addDays(active, 6) < houseNow().date,
     weeks: weeks.map((w) => ({ startsOn: w.startsOn, active: w.active, count: mine.filter((s) => s.weekId === w.id).length })).filter((w) => w.count || w.active).sort((a, b) => b.startsOn.localeCompare(a.startsOn)),
     catalog: [...activities.map(pick("activity", (a) => both(a.name)[lang])), ...events.map(pick("night", (e) => (e.date ? `${e.name} (${e.date})` : e.name)))].filter((c) => inScope(c.kind, edit) || inScope(c.kind, create)),
-    talents: choices.talents, settings: settings[0],
+    talents: choices.talents, settings: settings[0], shows: { card: cardShows(settings[0]), web: webShows(settings[0]) },
     can: { create, edit, delete: access(viewer, "agenda_week", "delete"), manage: edit === "all" && create === "all", results: showResults && can(viewer, "agenda_results", "edit"), seeResults: showResults, revenue },
   };
 }
@@ -199,6 +200,18 @@ export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "i
   }
   await audit((await requireViewer()).user.id, "section_changed", "showRibbon" in change || "ribbonTone" in change ? "operations" : "agenda_week");
   refreshWeb();
+}
+
+/** Enciende o apaga un dato de las fichas del Hub ("card") o de la agenda de la web ("web"). Es igual para todo el equipo. */
+export async function saveShownField(place: unknown, field: unknown, on: boolean): Promise<void> {
+  const userId = await manage();
+  await store.update("agendaSettings", ([s]) => {
+    const next = withField(s, place, field, on);
+    if (!next) throw new Error("Dato desconocido");
+    return [next];
+  });
+  await audit(userId, "section_changed", "agenda_week");
+  if (place === "web") refreshWeb();
 }
 
 /** Lo que sigue, para Home. Las canceladas no cuentan. */

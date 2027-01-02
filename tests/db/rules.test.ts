@@ -108,6 +108,7 @@ describe("lo demás que es sensible", () => {
     await override("reader", { sections: { operations: { actions: ["view", "edit"] } } });
     await ask(person("reader"), "update public.agenda_settings set show_ribbon = true");
     await expect(ask(person("reader"), "update public.agenda_settings set show_prices = false")).rejects.toThrow("Sin permiso");
+    for (const column of ["card_fields", "web_fields"]) await expect(ask(person("reader"), `update public.agenda_settings set ${column} = '{}'`), column).rejects.toThrow("Sin permiso");
     await expect(ask(person("reader"), "update public.agenda_settings set show_promos = false")).rejects.toThrow("Sin permiso");
   });
 });
