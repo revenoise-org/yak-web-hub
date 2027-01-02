@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { checks, isSample } from "@/lib/integrations";
+import { checks } from "@/lib/integrations";
 import { readService, SERVICES } from "@/lib/integrations/status";
 import { can } from "@/lib/permissions/check";
 import { usesBase } from "@/lib/supabase/env";
@@ -77,7 +77,7 @@ export async function checkConnection(id: string): Promise<void> {
   const latencyMs = Math.round(performance.now() - started);
   await systemStore.update("integrations", (rows) => {
     const old = rows.find((r) => r.provider === provider);
-    return [...rows.filter((r) => r.provider !== provider), { provider, state: lastError ? "error" as const : unset || isSample(provider) ? "sample" as const : "ok" as const, lastCallAt, latencyMs, errors: (old?.errors ?? 0) + (lastError ? 1 : 0), ...(lastError ? { lastError } : old?.lastError && { lastError: old.lastError }) }];
+    return [...rows.filter((r) => r.provider !== provider), { provider, state: lastError ? "error" as const : unset ? "sample" as const : "ok" as const, lastCallAt, latencyMs, errors: (old?.errors ?? 0) + (lastError ? 1 : 0), ...(lastError ? { lastError } : old?.lastError && { lastError: old.lastError }) }];
   });
   let outage: Outage | undefined;
   await systemStore.update("outages", (rows) => {

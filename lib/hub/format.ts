@@ -15,3 +15,8 @@ export const formatMoney = (n: number, lang: HubLang) =>
 export const formatNumber = (n: number, lang: HubLang, digits = 0) => new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits }).format(n);
 export const formatShortDay = (date: string, lang: HubLang) =>
   new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+/** "Dic 2026", de cualquier día del mes. */
+export const formatMonth = (date: string, lang: HubLang) => {
+  const name = new Intl.DateTimeFormat(locale(lang), { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};

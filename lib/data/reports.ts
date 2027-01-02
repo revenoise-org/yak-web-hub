@@ -34,6 +34,7 @@ export async function createReport(dashboard: string, query: SpanQuery, question
   const key = await claudeKeyOf(user.id);
   if (!key) return { ok: false, reason: "no_key" };
   const d = await getDashboard(id, query, lang);
+  if (d.problem) return { ok: false, reason: "failed" };
   const all = d.modules.flatMap((m) => ("nature" in m ? [m] : [])).filter((m) => m.rows.length);
   // Periodos largos van por semana: se leen mejor y no llenan la solicitud.
   const charts = all.map((m) => ((m.nature === "time" || m.nature === "rate") && m.rows.length > 92 ? { ...m, rows: byWeeks(m.rows, m.nature === "rate") } : m));

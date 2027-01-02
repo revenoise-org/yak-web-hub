@@ -25,7 +25,7 @@ const es = {
   },
   account: { title: "Tu llave de Claude", intro: "Con ella se escriben los reportes y, si eres Super admin, se traduce la web. Es solo tuya: nadie más la ve ni la usa.", where: "Créala en la consola de Claude, en la sección de llaves (API keys).", open: "Abrir la consola de Claude", test: "Probar llave", testing: "Probando…", works: "La llave funciona.", you: "Tus datos" },
   keys: {
-    intro: "Pega aquí cada llave. Se guarda cifrada y después solo se ven sus últimos 4 caracteres. Nunca la mandes por chat.", add: "Agregar", change: "Cambiar", remove: "Quitar", value: "Pega el valor", save: "Guardar", cancel: "Cancelar", saved: "Llave guardada", removed: "Llave quitada", fromFile: "En el archivo .env.local", fromHub: "Guardada en el Hub", removeSure: "¿Quitar esta llave?", removeText: "La conexión que la usa dejará de funcionar.", invalid: "Revisa el valor: no puede tener espacios ni quedar vacío.", updated: "Actualizada", later: "Google Drive se conecta en cuanto pongas sus dos datos. Cloudbeds ya llena Información de la casa y los precios al reservar en la web; en Operación y Métricas todavía verás datos de ejemplo, igual que con las demás conexiones.", claude: "La llave de Claude es de cada persona y se pone en Mi cuenta.",
+    intro: "Pega aquí cada llave. Se guarda cifrada y después solo se ven sus últimos 4 caracteres. Nunca la mandes por chat.", add: "Agregar", change: "Cambiar", remove: "Quitar", value: "Pega el valor", save: "Guardar", cancel: "Cancelar", saved: "Llave guardada", removed: "Llave quitada", fromFile: "En el archivo .env.local", fromHub: "Guardada en el Hub", removeSure: "¿Quitar esta llave?", removeText: "La conexión que la usa dejará de funcionar.", invalid: "Revisa el valor: no puede tener espacios ni quedar vacío.", updated: "Actualizada", later: "Google Drive se conecta en cuanto pongas sus dos datos. Cloudbeds llena Información de la casa, los precios al reservar en la web y Métricas de operación. Metricool llena Social Media, y Google Analytics llena Web: mientras falten sus datos verás ejemplos.", claude: "La llave de Claude es de cada persona y se pone en Mi cuenta.",
   },
   tracking: {
     intro: "Pega los identificadores de cada plataforma. La web los usa sola, y nada se enciende hasta que el visitante acepta las cookies.", limit: "Se mide la búsqueda de fechas, la habitación elegida y el paso a poner la tarjeta. La reserva terminada ocurre en Cloudbeds y no se ve desde aquí.",
@@ -36,7 +36,7 @@ const es = {
   },
   funnel: {
     overall: "{n} de las visitas termina en reserva", worst: "Donde menos gente sigue:", worstText: "Solo {n} pasa a esta etapa.", passed: "Siguió", lost: "Se fue", volume: "Cantidad", points: "puntos",
-    note: "El porcentaje junto a cada cifra es del total de visitas; \"siguió\" y \"se fue\" se miden desde la etapa anterior. Los cambios son contra los {n} días anteriores.",
+    note: "El porcentaje junto a cada cifra es del total de visitas; \"siguió\" y \"se fue\" se miden desde la etapa anterior. Los cambios son contra el periodo anterior.",
   },
   security: {
     intro: "Qué tan protegidos están la web y el Hub. Se revisa cada vez que abres esta pestaña.", check: "Revisión", todo: "Qué hacer", states: { good: "Bien", warn: "Atención", bad: "Urgente", none: "Sin revisar" } as Names<KpiState>,
@@ -107,7 +107,7 @@ const en: SystemStrings = {
   },
   account: { title: "Your Claude key", intro: "Reports are written with it. It's only yours: nobody else sees or uses it.", where: "Create it in the Claude Console, under API keys.", open: "Open the Claude Console", test: "Test key", testing: "Testing…", works: "The key works.", you: "Your details" },
   keys: {
-    intro: "Paste each key here. It's stored encrypted and afterwards only its last 4 characters are shown. Never send it by chat.", add: "Add", change: "Change", remove: "Remove", value: "Paste the value", save: "Save", cancel: "Cancel", saved: "Key saved", removed: "Key removed", fromFile: "In the .env.local file", fromHub: "Stored in the Hub", removeSure: "Remove this key?", removeText: "The connection that uses it will stop working.", invalid: "Check the value: it can't have spaces or be empty.", updated: "Updated", later: "Google Drive connects as soon as you add its two values. Cloudbeds already fills in House information and the prices when booking on the website; Operations and Metrics still show sample data, like the other connections.", claude: "The Claude key belongs to each person and goes in My account.",
+    intro: "Paste each key here. It's stored encrypted and afterwards only its last 4 characters are shown. Never send it by chat.", add: "Add", change: "Change", remove: "Remove", value: "Paste the value", save: "Save", cancel: "Cancel", saved: "Key saved", removed: "Key removed", fromFile: "In the .env.local file", fromHub: "Stored in the Hub", removeSure: "Remove this key?", removeText: "The connection that uses it will stop working.", invalid: "Check the value: it can't have spaces or be empty.", updated: "Updated", later: "Google Drive connects as soon as you add its two values. Cloudbeds fills in House information, the prices when booking on the website and Operations metrics. Metricool fills in Social Media, and Google Analytics fills in Web: until their values are added you'll see samples.", claude: "The Claude key belongs to each person and goes in My account.",
   },
   tracking: {
     intro: "Paste each platform's IDs. The website uses them on its own, and nothing turns on until the visitor accepts cookies.", limit: "We measure the date search, the chosen room and the step to add a card. The finished booking happens on Cloudbeds and can't be seen from here.",
@@ -118,7 +118,7 @@ const en: SystemStrings = {
   },
   funnel: {
     overall: "{n} of visits end in a booking", worst: "Where fewest people continue:", worstText: "Only {n} reach this stage.", passed: "Continued", lost: "Left", volume: "Volume", points: "points",
-    note: "The percentage next to each number is of all visits; \"continued\" and \"left\" are counted from the previous stage. Changes are against the previous {n} days.",
+    note: "The percentage next to each number is of all visits; \"continued\" and \"left\" are counted from the previous stage. Changes are vs. the previous period.",
   },
   security: {
     intro: "How well protected the website and the Hub are. Checked every time you open this tab.", check: "Check", todo: "What to do", states: { good: "Good", warn: "Attention", bad: "Urgent", none: "Not checked" } as Names<KpiState>,

@@ -1,8 +1,13 @@
 import "server-only";
+import { client } from "@/client";
+import { houseToday } from "@/lib/web/booking";
 import type { TaxRule } from "@/lib/web/taxes";
+import { ConnectionError, freshness, lane, remember } from "./remember";
+import { readStay, stayReportOf, type RoomUnits, type Stay } from "./stays";
+import type { DateRange, StayReport } from "./types";
 
-/** Cloudbeds de verdad, solo lectura. Lo usan Configuración de la web y la reserva en la web. Operación y Métricas siguen con ejemplos. */
-export class CloudbedsError extends Error { name = "CloudbedsError"; }
+/** Cloudbeds de verdad, solo lectura. Lo usan Configuración de la web, la reserva en la web y Métricas de operación. */
+export class CloudbedsError extends Error { name = "CloudbedsError"; constructor(message: string, /** Lo que respondió. 403 también si no aceptó la consulta. */ readonly code?: number) { super(message); } }
 const API = "https://api.cloudbeds.com/api/v1.3";
 
 type Raw = Record<string, unknown>;
@@ -23,12 +28,12 @@ export const isConnected = async () => !!(await settings());
 async function ask(method: string, params: Record<string, string>, fresh: number): Promise<unknown> {
   const config = await settings();
   if (!config) throw new CloudbedsError("Falta la llave");
-  const { property } = config, query = new URLSearchParams({ ...params, ...(property && { [method === "getHotelDetails" ? "propertyID" : "propertyIDs"]: property }) });
+  const { property } = config, query = new URLSearchParams({ ...params, ...(property && { [["getHotelDetails", "getReservationsWithRateDetails"].includes(method) ? "propertyID" : "propertyIDs"]: property }) });
   // La llave va en el encabezado, nunca en la dirección, para que no quede en registros.
-  const res = await fetch(`${API}/${method}?${query}`, { headers: { "x-api-key": config.key }, signal: AbortSignal.timeout(12_000), ...(fresh ? { next: { revalidate: fresh } } : { cache: "no-store" as const }) });
-  if (!res.ok) throw new CloudbedsError(`Cloudbeds respondió ${res.status}`);
+  const res = await fetch(`${API}/${method}?${query}`, { headers: { "x-api-key": config.key }, signal: AbortSignal.timeout(method === "getReservationsWithRateDetails" ? 30_000 : 12_000), ...(fresh ? { next: { revalidate: fresh } } : { cache: "no-store" as const }) });
+  if (!res.ok) throw new CloudbedsError(`Cloudbeds respondió ${res.status}`, res.status);
   const body = (await res.json()) as Raw;
-  if (!body.success) throw new CloudbedsError("Cloudbeds no aceptó la consulta");
+  if (!body.success) throw new CloudbedsError("Cloudbeds no aceptó la consulta", 403);
   return body.data;
 }
 
@@ -99,4 +104,43 @@ export async function offers({ checkIn, checkOut, adults, children, nights }: { 
     }
   }
   return [...best.values()];
+}
+
+const queue = lane(3);
+const monthEnd = (month: string) => { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+const nextMonth = (month: string) => { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7); };
+/** Una lectura para Métricas. Si Cloudbeds está ocupado se intenta una vez más. */
+async function read(method: string, params: Record<string, string>): Promise<unknown> {
+  for (let again = true; ; again = false) {
+    try { return await queue(() => ask(method, params, 0)); } catch (e) {
+      const code = e instanceof CloudbedsError ? e.code : undefined;
+      if (again && (code === 429 || code === undefined)) { await new Promise((go) => setTimeout(go, 1500)); continue; }
+      throw new ConnectionError("cloudbeds", code && code < 500 && code !== 429 ? "access" : "down", code ? String(code) : "");
+    }
+  }
+}
+/** Reservaciones que salen ese mes, ya sin nombres ni datos de nadie. La respuesta completa nunca se guarda. */
+const leaving = (month: string, field: string, property: string, today: string) =>
+  remember(["cloudbeds", "stays", property, month, field], freshness(monthEnd(month), today), async () => {
+    const third = new Map(list(await read("getSources", {}).catch(() => [])).map((s) => [text(s.sourceID), s.isThirdParty === true]));
+    const out: Stay[] = [];
+    for (let page = 1; page <= 60; page++) {
+      const rows = list(await read("getReservationsWithRateDetails", { reservationCheckOutFrom: `${month}-01`, reservationCheckOutTo: monthEnd(month), includeCustomFields: "true", pageSize: "100", pageNumber: String(page) }));
+      out.push(...rows.flatMap((r) => readStay(r, field, third) ?? []));
+      if (rows.length < 100) break;
+    }
+    return out;
+  });
+/** Los lugares que se venden. En un dormitorio cada cama es un lugar. */
+const places = (property: string) => remember(["cloudbeds", "units", property], 3600, async (): Promise<RoomUnits[]> =>
+  list(await read("getRoomTypes", { pageSize: "100" })).filter((r) => r.isVirtual !== true).map((r) => ({ id: text(r.roomTypeID), name: plainText(r.roomTypeName), units: (Number(r.roomTypeUnits) || 0) * (r.isPrivate === false ? Math.max(1, Number(r.roomTypeUnitDormBeds) || 1) : 1) })).filter((r) => r.id && r.units > 0));
+
+/** `null`: falta la llave. Quien llega en el periodo puede salir hasta dos meses después. */
+export async function stays({ from, to }: DateRange): Promise<StayReport | null> {
+  const config = await settings();
+  if (!config) return null;
+  const property = config.property ?? "", months: string[] = [], last = nextMonth(nextMonth(to.slice(0, 7)));
+  for (let m = from.slice(0, 7); m <= last; m = nextMonth(m)) months.push(m);
+  const today = houseToday(), [rooms, ...parts] = await Promise.all([places(property), ...months.map((m) => leaving(m, client.business.heardField, property, today))]);
+  return stayReportOf(parts.flat(), rooms, { from, to });
 }

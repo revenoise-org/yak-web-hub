@@ -90,7 +90,7 @@ export async function listMinutes() {
   const viewer = await authorize("minutes", "view");
   const [rows, people, events] = await Promise.all([store.read("meetings"), peopleFor("minutes"), calendar.events(viewer.user.id)]);
   return {
-    events, calendarSample: isSample("google_calendar"),
+    events, calendarSample: await isSample("google_calendar"),
     minutes: rows.filter((m) => m.attendeeIds.includes(viewer.user.id)).sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`)),
     people, me: viewer.user.id, can: { create: can(viewer, "minutes", "create"), edit: can(viewer, "minutes", "edit"), delete: can(viewer, "minutes", "delete") },
   };

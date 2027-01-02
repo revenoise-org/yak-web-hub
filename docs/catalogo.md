@@ -148,7 +148,11 @@
 | `listMinutes` · `listLinks` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
-| Conexiones | Cloudbeds, Metricool y GA4 para Operación y Métricas. Hoy dan datos de ejemplo; en la fase 7 se cambian aquí | `lib/integrations/` |
+| Conexiones | `ga4`, `metricool` y `cloudbeds` para Métricas: datos reales si están sus llaves, ejemplos si no. Cuartos, Disponibilidad y Promociones siguen con ejemplos | `lib/integrations/` |
+| `remember` · `lane` · `ConnectionError` | Guardar un resultado ya resumido, limitar consultas a la vez y avisar que una conexión no dejó leer. Nunca se guarda la respuesta completa: trae datos de huéspedes | `lib/integrations/remember.ts` |
+| `readStay` · `stayReportOf` | Quita a cada reservación todo lo personal y de ahí saca ocupación, ingresos, orígenes y cómo nos conocieron | `lib/integrations/stays.ts` |
+| `heardKey` · `heardName` | Agrupa las respuestas a "¿Cómo nos conociste?". Lo que no reconoce queda como "Otra respuesta" | `lib/web/heard-groups.ts` |
+| `spans` · `byMonth` | Periodos de Métricas: mes en curso, mes pasado, días o fechas libres, y los últimos seis meses, cada uno contra el anterior | `lib/data/metrics.ts` |
 | `roomTypes` · `hotel` · `offers` · `taxes` · `terms` | Cloudbeds de verdad, solo lectura: cuartos, datos públicos del hotel, lugares con todas sus tarifas, impuestos (pide el permiso de leer impuestos; sin él la web dice "sin impuestos") y términos. Solo se suman los impuestos de `client.directTaxes`: los demás son de otros canales | `lib/integrations/cloudbeds.ts` |
 | `HouseForm` · `CloudbedsPull` · `saveBlockData` · `HOUSE_BLOCKS` | Configuración de la web (`/web/info`): campos que llenan la web, con botón para traerlos de Cloudbeds. Guarda en el mismo bloque que usa el editor y publica solo ese. `only` reparte un bloque en varias pestañas | `components/hub/editor/` · `lib/data/editor.ts` · `lib/web/blocks.ts` |
 | `SeoForm` · `getSeoPages` · `saveSeo` · `seoTexts` | Pestaña Buscadores: metatítulo, metadescripción e imagen al compartir de cada página y habitación, y el ícono de la web (`/icon.png`) | `components/hub/editor/seo-form.tsx` · `lib/data/editor.ts` · `lib/web/seo.ts` |
