@@ -71,7 +71,7 @@ export function stayReport(range: DateRange): StayReport {
     sold.forEach((n, i) => { soldBy[i] += n; });
     const income = sum(sold.map((n, i) => n * rooms[i].priceFrom));
     revenue += income;
-    return { date, occupancy: Math.round((100 * sum(sold)) / units), revenue: income, arrivals: between(`in${date}`, 6, 13), departures: between(`out${date}`, 6, 13) };
+    return { date, occupancy: Math.round((100 * sum(sold)) / units), revenue: income, webRevenue: Math.round(income * 0.34), arrivals: between(`in${date}`, 6, 13), departures: between(`out${date}`, 6, 13) };
   });
   const stay = Math.round(10 * (2.4 + noise(`stay${range.to}`) * 0.7)) / 10, reservations = Math.round(nights / stay), available = units * days.length;
   return {

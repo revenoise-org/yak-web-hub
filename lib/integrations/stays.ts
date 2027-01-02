@@ -33,6 +33,7 @@ export function readStay(r: Raw, field: string, thirdParty: Map<string, boolean>
 const OUT = ["canceled", "cancelled", "no_show"];
 const gap = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const SOURCES: [RegExp, Record<HubLang, string>][] = [[/web ?site|booking engine|sitio web/i, both("Web propia", "Own website")], [/walk/i, both("En recepción", "Walk-in")], [/^(phone|tel[eé]fono)/i, both("Teléfono", "Phone")], [/^(e-?mail|correo)/i, both("Correo", "Email")]];
+const isWeb = (s: string) => SOURCES[0][0].test(s);
 const sourceName = (s: string) => SOURCES.find(([is]) => is.test(s))?.[1] ?? both(s || "Sin origen", s || "No source");
 const regions = { es: new Intl.DisplayNames(["es-MX"], { type: "region" }), en: new Intl.DisplayNames(["en-US"], { type: "region" }) };
 const country = (code: string) => both(regions.es.of(code) ?? code, regions.en.of(code) ?? code);
@@ -51,17 +52,18 @@ const steps = (list: Stay[], value: (s: Stay) => number | undefined, groups: [st
 export function stayReportOf(stays: Stay[], rooms: RoomUnits[], { from, to }: DateRange): StayReport {
   const inside = (d: string) => d >= from && d <= to, units = rooms.reduce((n, r) => n + r.units, 0);
   const real = stays.filter((s) => !OUT.includes(s.status)), due = stays.filter((s) => inside(s.in)), came = real.filter((s) => inside(s.in));
-  const sold = new Map<string, { nights: number; revenue: number }>(), byRoom = new Map(rooms.map((r) => [r.id, { nights: 0, revenue: 0 }]));
+  const sold = new Map<string, { nights: number; revenue: number; web: number }>(), byRoom = new Map(rooms.map((r) => [r.id, { nights: 0, revenue: 0 }]));
   for (const s of real) for (const r of s.rooms) for (const [d, rate] of r.nights) {
     if (!inside(d)) continue;
-    const a = sold.get(d) ?? { nights: 0, revenue: 0 }, b = byRoom.get(r.type);
+    const a = sold.get(d) ?? { nights: 0, revenue: 0, web: 0 }, b = byRoom.get(r.type);
+    if (isWeb(s.source)) a.web += rate;
     a.nights++; a.revenue += rate; sold.set(d, a);
     if (b) { b.nights++; b.revenue += rate; }
   }
   const days: StayReport["days"] = [], part = (n: number, of: number) => (of ? Math.min(100, Math.round((100 * n) / of)) : 0), mean = (n: number[]) => (n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0);
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const x = sold.get(d);
-    days.push({ date: d, occupancy: part(x?.nights ?? 0, units), revenue: Math.round(x?.revenue ?? 0), arrivals: came.filter((s) => s.in === d).length, departures: real.filter((s) => s.out === d).length });
+    days.push({ date: d, occupancy: part(x?.nights ?? 0, units), revenue: Math.round(x?.revenue ?? 0), webRevenue: Math.round(x?.web ?? 0), arrivals: came.filter((s) => s.in === d).length, departures: real.filter((s) => s.out === d).length });
   }
   const nights = [...sold.values()].reduce((n, x) => n + x.nights, 0), revenue = Math.round([...sold.values()].reduce((n, x) => n + x.revenue, 0)), available = units * days.length;
   const length = (s: Stay) => gap(s.in, s.out), lead = (s: Stay) => (s.made ? Math.max(0, gap(s.made, s.in)) : undefined), known = came.filter((s) => s.direct !== undefined);
