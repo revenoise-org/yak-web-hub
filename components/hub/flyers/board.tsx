@@ -63,7 +63,9 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   const songOf = (plan: FlyerPlan) => songFor(view.songs, plan.music.key, plan.music.kind, settings.music?.[plan.music.key]);
   const printOf = (plan: FlyerPlan) => flyerPrint(plan, settings, songOf(plan));
   const [drive, setDrive] = useState<Awaited<ReturnType<typeof flyersInDriveAction>> | undefined>(came && { problem: came }), [prints, setPrints] = useState<Record<string, string>>({});
-  const look = useCallback(() => flyersInDriveAction(startsOn).then(setDrive, () => setDrive({ problem: "down" })), [startsOn]);
+  const flat = !!settings.flat, turn = useRef(0);
+  // Si se cambia de opción mientras revisa, cuenta solo la última.
+  const look = useCallback(() => { const mine = ++turn.current, put = (d: Awaited<ReturnType<typeof flyersInDriveAction>>) => { if (mine === turn.current) setDrive(d); }; return flyersInDriveAction(startsOn, flat).then(put, () => put({ problem: "down" })); }, [startsOn, flat]);
   // Al volver de Google con un problema, se dice cuál; si no, se revisa la carpeta.
   useEffect(() => { if (view.upload && !came) void look(); }, [look, view.upload, came]);
   const [leaving, setLeaving] = useState(false);
@@ -110,7 +112,7 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   }, t.ready);
   const upload = (list: FlyerPlan[]) => make(list, async (plan, file, print) => {
     setJob((j) => j && { ...j, sending: true });
-    const at = await openFlyerUploadAction(startsOn, plan.key, plan.file, print, file.size);
+    const at = await openFlyerUploadAction(startsOn, plan.key, plan.file, print, file.size, flat);
     if ("problem" in at) { setDrive(at); toast(t.drive.problems[at.problem], true); return false; }
     // Directo a Google: el archivo pesa más de lo que acepta nuestro servidor.
     const sent = await fetch(at.to, { method: "PUT", headers: { "content-type": "video/mp4" }, body: file }).catch(() => null);
@@ -160,6 +162,8 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
                 <Button asChild variant="outline"><a href={drive.url} target="_blank" rel="noreferrer"><ExternalLink aria-hidden />{t.drive.open}</a></Button>
                 {view.connect && <><Button type="button" variant="ghost" disabled={!!job} onClick={connect}>{t.drive.change}</Button><Button type="button" variant="ghost" disabled={!!job} onClick={() => setLeaving(true)}>{t.drive.disconnect}</Button></>}
               </div>
+              {view.edit && <div><label className="block text-sm font-medium md:w-80">{t.drive.where}<select value={flat ? "flat" : "week"} disabled={!!job} onChange={(e) => { const on = e.target.value === "flat"; setSettings(({ flat: _, ...s }) => (on ? { ...s, flat: true } : s)); }} className={`mt-1 ${fieldClass}`}><option value="week">{t.drive.byWeek}</option><option value="flat">{t.drive.direct}</option></select></label>
+                <p className="mt-1 max-w-prose text-sm text-muted-foreground">{t.drive.moveNote} {flat && chosen.some((p) => settings.names?.[p.key] && !/\{(fecha|date)\}/i.test(settings.names[p.key])) && t.drive.noDate}</p></div>}
               <DriveList plans={plans} settings={settings} stateOf={stateOf} canName={view.edit} open={!view.settings.names && !view.settings.skip} onChange={setSettings} t={t} />
               {!!extra.length && <p className="text-sm break-words text-muted-foreground">{t.drive.extra} {extra.map((x) => `${x}.mp4`).join(", ")}</p>}
             </>)}

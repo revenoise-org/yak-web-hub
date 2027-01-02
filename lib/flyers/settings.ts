@@ -9,7 +9,7 @@ export interface FlyerSettings {
   /** Foto de portada de la semana, y de lo que no tenga una. */ cover?: string;
   /** Foto por actividad o evento del catálogo, y la fija de cada día ("day-0" es domingo). */ photos: Record<string, string>;
   /** Canción por flyer: su id, o "none". Lo que falta se elige solo. */ music?: Record<string, string>;
-  /** Nombre del video por flyer, sin ".mp4". `{fecha}` se cambia por la fecha. */ names?: Record<string, string>; /** Flyers que no se suben a Drive. */ skip?: string[];
+  /** Nombre del video por flyer, sin ".mp4". `{fecha}` se cambia por la fecha. */ names?: Record<string, string>; /** Flyers que no se suben a Drive. */ skip?: string[]; /** En Drive van directo en la carpeta, sin una subcarpeta por semana. */ flat?: true;
 }
 export const FLYER_LIMITS = { link: 200, linkText: 40, note: 90, call: 24 } as const;
 /** El QR que se sube: cuadrado, para que no se deforme, y grande, para que se pueda leer. */
@@ -42,5 +42,5 @@ export function cleanFlyers(input: unknown, mediaIds: readonly string[], catalog
   const names = Object.fromEntries(Object.entries((raw.names ?? {}) as Record<string, unknown>).flatMap(([k, v]) => { const name = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_NAME); return known(k) && fileName(name, "x") ? [[k, name]] : []; }));
   const skip = [...new Set(Array.isArray(raw.skip) ? raw.skip.map(String).filter(known) : [])];
   const cover = mediaIds.find((id) => id === raw.cover);
-  return { lang: raw.lang === "es" ? "es" : "en", prices: raw.prices !== false, qr, photos, ...(link && { link }), ...(linkText && { linkText }), ...(note && { note }), ...(call && { call }), ...(qrImage && { qrImage }), ...(cover && { cover }), ...(Object.keys(music).length && { music }), ...(Object.keys(names).length && { names }), ...(skip.length && { skip }) };
+  return { lang: raw.lang === "es" ? "es" : "en", prices: raw.prices !== false, qr, photos, ...(link && { link }), ...(linkText && { linkText }), ...(note && { note }), ...(call && { call }), ...(qrImage && { qrImage }), ...(cover && { cover }), ...(Object.keys(music).length && { music }), ...(Object.keys(names).length && { names }), ...(skip.length && { skip }), ...(raw.flat === true && { flat: true as const }) };
 }

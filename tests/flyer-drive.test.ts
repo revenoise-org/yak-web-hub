@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => mocks.navigation);
 vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (f: unknown) => f }));
 
 const ROOT = "carpeta-inventada-01", WEEK = "2027-01-04", PRINT = "a".repeat(32), ORIGIN = "https://hub.example", BACK = "https://hub.example/google/drive";
-type File = { id: string; name: string; parent: string; mimeType: string; appProperties?: { print: string; flyer?: string } };
+type File = { id: string; name: string; parent: string; mimeType: string; appProperties?: { print: string; flyer?: string; week?: string } };
 let grant: "ok" | "gone" | "once", files: File[], about: object | null, calls: { method: string; url: URL; headers: Headers }[], m: typeof import("@/lib/data/flyer-drive");
 beforeEach(async () => {
   freshData(); files = []; calls = []; about = { name: "Mis flyers", mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: true } };
@@ -25,13 +25,13 @@ beforeEach(async () => {
     const body = typeof init.body === "string" ? JSON.parse(init.body) as Partial<File> & { parents?: string[] } : {};
     if (url.pathname.startsWith("/upload/")) {
       const id = url.pathname.split("/files/")[1] ?? `f${files.length}`;
-      files = [...files.filter((f) => f.id !== id), { ...files.find((f) => f.id === id), ...body, id, ...(body.parents && { parent: body.parents[0] }) } as File];
+      files = [...files.filter((f) => f.id !== id), { ...files.find((f) => f.id === id), ...body, id, ...(body.parents && { parent: body.parents[0] }), ...(url.searchParams.has("addParents") && { parent: url.searchParams.get("addParents") }) } as File];
       return new Response(null, { headers: { location: `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=${id}` } });
     }
     if (method === "POST") { files.push({ id: "semana", name: body.name!, mimeType: body.mimeType!, parent: body.parents![0] }); return Response.json({ id: "semana" }); }
     const q = url.searchParams.get("q");
     if (!q) return about ? Response.json(about) : new Response("", { status: 404 });
-    return Response.json({ files: files.filter((f) => q.includes(`'${f.parent}' in parents`) && q.includes(`mimeType = '${f.mimeType}'`) && (!q.includes("name =") || q.includes(`name = '${f.name}'`))) });
+    return Response.json({ files: files.filter((f) => q.includes(`'${f.parent}' in parents`) && q.includes(`mimeType = '${f.mimeType}'`) && (!q.includes("name =") || q.includes(`name = '${f.name}'`)) && (!q.includes("appProperties has") || q.includes(`value='${f.appProperties?.week}'`))) });
   });
   m = await import("@/lib/data/flyer-drive");
 });
@@ -53,6 +53,21 @@ test("crea la carpeta de la semana una vez, y volver a subir reemplaza el mismo 
   // Sin esto Google no busca ni guarda en unidades compartidas. El pase nunca va en la dirección.
   for (const c of calls) { expect(c.url.searchParams.get("supportsAllDrives")).toBe("true"); expect(c.headers.get("authorization")).toBe("Bearer pase"); expect(c.url.href).not.toContain("pase"); }
   expect(JSON.stringify(made)).not.toContain("pase");
+});
+test("directo en la carpeta: cada semana conserva los suyos, y al cambiar de opción se mueven", async () => {
+  await m.saveDriveLink("codigo", ROOT, BACK);
+  const up = (week: string, flat: boolean) => m.openFlyerUpload(week, "day-0", "Sunday", PRINT, 5000, ORIGIN, flat), videos = () => files.filter((f) => f.mimeType === "video/mp4").map((f) => [f.appProperties?.week, f.parent]);
+  expect(await up(WEEK, true)).toMatchObject({ url: `https://drive.google.com/drive/folders/${ROOT}` });
+  await up("2027-01-11", true); await up(WEEK, true);
+  expect(videos().toSorted()).toEqual([[WEEK, ROOT], ["2027-01-11", ROOT]]);
+  expect(files.some((f) => f.name.startsWith("Semana"))).toBe(false);
+  expect(await m.flyersInDrive(WEEK, true)).toMatchObject({ files: [{ key: "day-0", print: PRINT }] });
+  // En el otro lugar sale por actualizar, y al subirlo se mueve sin duplicarse.
+  expect(await m.flyersInDrive(WEEK)).toMatchObject({ files: [{ key: "day-0", print: "" }] });
+  await up(WEEK, false);
+  expect(videos().toSorted()).toEqual([[WEEK, "semana"], ["2027-01-11", ROOT]]);
+  await up(WEEK, true);
+  expect(videos().toSorted()).toEqual([[WEEK, ROOT], ["2027-01-11", ROOT]]);
 });
 test("conectar: pide permiso solo para la carpeta, la revisa antes de guardar, y se puede quitar", async () => {
   const problem = async () => ((await m.flyersInDrive(WEEK)) as { problem?: string }).problem, save = (picked = ROOT) => m.saveDriveLink("codigo", picked, BACK);
