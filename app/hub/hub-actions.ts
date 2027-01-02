@@ -2,15 +2,17 @@
 
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { randomUUID } from "node:crypto";
 import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
-import { flyersInDrive, openFlyerUpload } from "@/lib/data/flyer-drive";
+import { flyersInDrive, openFlyerUpload, removeDriveLink, startDriveLink } from "@/lib/data/flyer-drive";
 import { saveFlyerQr, saveFlyerSettings } from "@/lib/data/flyers";
 import { addSong, deleteSong, saveSong } from "@/lib/data/songs";
 import { saveInnovationCosts } from "@/lib/data/innovation";
 import { filesFrom } from "@/lib/data/uploads";
 import { hubOrigin } from "@/lib/routing";
+import { DRIVE_STATE, driveReturn } from "@/lib/hub/drive-link";
 import { MAX_BULK } from "@/lib/hub/forms";
 import { addOption, changeRecords, deleteRecord, deleteRecords, getBank, saveField, saveRecord } from "@/lib/data/records";
 import { commentPost, publish, removeFromWall } from "@/lib/data/wall";
@@ -74,6 +76,13 @@ export async function openFlyerUploadAction(startsOn: string, file: string, prin
   // Google solo acepta que termine la subida la misma dirección que la empezó.
   return openFlyerUpload(String(startsOn), String(file), String(print), Number(size), h.get("origin") ?? hubOrigin(h.get("host")));
 }
+/** Da la ventana de Google y deja una marca de 10 minutos para reconocer el regreso. */
+export async function connectDriveAction() {
+  const origin = hubOrigin((await headers()).get("host")), state = randomUUID(), made = await startDriveLink(driveReturn(origin), state);
+  if ("url" in made) (await cookies()).set(DRIVE_STATE, state, { httpOnly: true, sameSite: "lax", secure: origin.startsWith("https"), path: "/google/drive", maxAge: 600 });
+  return made;
+}
+export const disconnectDriveAction = async () => removeDriveLink();
 
 export async function addSongAction(form: FormData, fields: unknown, seconds: number) {
   const [song] = await filesFrom(form, "song");

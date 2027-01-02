@@ -34,7 +34,7 @@ export const providers: { id: Provider; vars: { name: string; secret: boolean }[
   { id: "metricool", vars: [{ name: "YAK_METRICOOL_TOKEN", secret: true }, { name: "YAK_METRICOOL_USER_ID", secret: false }, { name: "YAK_METRICOOL_BRAND_ID", secret: false }] },
   { id: "ga4", vars: [{ name: "YAK_GA4_PROPERTY_ID", secret: false }, { name: "YAK_GA4_CLIENT_EMAIL", secret: false }, { name: "YAK_GA4_PRIVATE_KEY", secret: true }] },
   { id: "google_drive", vars: [{ name: "YAK_DRIVE_API_KEY", secret: true }, { name: "YAK_DRIVE_FOLDER_ID", secret: false }] },
-  { id: "google_flyers", vars: [{ name: "YAK_FLYERS_FOLDER_ID", secret: false }, { name: "YAK_FLYERS_CLIENT_EMAIL", secret: false }, { name: "YAK_FLYERS_PRIVATE_KEY", secret: true }] },
+  { id: "google_flyers", vars: [{ name: "YAK_GOOGLE_CLIENT_ID", secret: false }, { name: "YAK_GOOGLE_CLIENT_SECRET", secret: true }] },
   { id: "pagespeed", vars: [{ name: "YAK_PAGESPEED_API_KEY", secret: true }] },
 ];
 /** Una prueba de cada conexión, para Monitoreo. `null`: falta poner sus llaves. */

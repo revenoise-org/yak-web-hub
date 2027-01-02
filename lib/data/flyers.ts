@@ -11,7 +11,7 @@ import { putFile } from "./files";
 import { authorize } from "./index";
 import { listSongChoices, listSongs } from "./songs";
 import { store, systemStore } from "./store";
-import { canUpload } from "./flyer-drive";
+import { canConnect, canUpload } from "./flyer-drive";
 import { listMedia } from "./web";
 
 /** Lo que llevan los flyers de una semana. `getWeek` ya revisó el permiso y filtró por alcance; aquí solo pasa lo que se publica. */
@@ -27,7 +27,7 @@ export async function getFlyers(startsOn: string) {
   }));
   const used = new Set([settings.cover, ...Object.values(settings.photos)]);
   const songs = await listSongChoices(), library = edit ? await listSongs() : [];
-  return { slots, settings, edit, upload: canUpload(viewer), songs, library, photos: Object.fromEntries(Object.entries(urls).filter(([id]) => used.has(id))), media: edit ? images.toReversed() : [] };
+  return { slots, settings, edit, upload: canUpload(viewer), connect: canConnect(viewer), songs, library, photos: Object.fromEntries(Object.entries(urls).filter(([id]) => used.has(id))), media: edit ? images.toReversed() : [] };
 }
 export type FlyersView = Awaited<ReturnType<typeof getFlyers>>;
 

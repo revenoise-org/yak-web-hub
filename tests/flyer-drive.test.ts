@@ -1,4 +1,3 @@
-import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { planFlyers, type FlyerSlot } from "@/lib/flyers/build";
 import { flyerPrint } from "@/lib/flyers/print";
@@ -12,16 +11,16 @@ vi.mock("next/cache", () => mocks.cache);
 vi.mock("next/navigation", () => mocks.navigation);
 vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (f: unknown) => f }));
 
-const ROOT = "carpeta-inventada-01", WEEK = "2027-01-04", PRINT = "a".repeat(32), ORIGIN = "https://hub.example", key = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+const ROOT = "carpeta-inventada-01", WEEK = "2027-01-04", PRINT = "a".repeat(32), ORIGIN = "https://hub.example", BACK = "https://hub.example/google/drive";
 type File = { id: string; name: string; parent: string; mimeType: string; appProperties?: { print: string } };
-let files: File[], about: object | null, calls: { method: string; url: URL; headers: Headers }[], m: typeof import("@/lib/data/flyer-drive");
+let grant: "ok" | "gone" | "once", files: File[], about: object | null, calls: { method: string; url: URL; headers: Headers }[], m: typeof import("@/lib/data/flyer-drive");
 beforeEach(async () => {
-  freshData(); files = []; calls = []; about = { mimeType: "application/vnd.google-apps.folder", driveId: "unidad", capabilities: { canAddChildren: true } };
-  vi.stubEnv("YAK_FLYERS_FOLDER_ID", `https://drive.google.com/drive/folders/${ROOT}?usp=sharing`); vi.stubEnv("YAK_FLYERS_CLIENT_EMAIL", "robot@example.com"); vi.stubEnv("YAK_FLYERS_PRIVATE_KEY", key.replaceAll("\n", "\\n"));
+  freshData(); files = []; calls = []; about = { name: "Mis flyers", mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: true } };
+  vi.stubEnv("YAK_GOOGLE_CLIENT_ID", "app-inventada"); vi.stubEnv("YAK_GOOGLE_CLIENT_SECRET", "secreto-inventado"); grant = "ok";
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
     const url = new URL(input), method = init.method ?? "GET";
-    if (url.host === "oauth2.googleapis.com") return Response.json({ access_token: "pase", expires_in: 3600 });
+    if (url.host === "oauth2.googleapis.com") return grant === "gone" ? new Response("", { status: 400 }) : Response.json({ access_token: "pase", expires_in: 3600, ...(grant === "ok" && String(init.body).includes("authorization_code") && { refresh_token: "duradero" }) });
     calls.push({ method, url, headers: new Headers(init.headers) });
     const body = typeof init.body === "string" ? JSON.parse(init.body) as Partial<File> & { parents?: string[] } : {};
     if (url.pathname.startsWith("/upload/")) {
@@ -39,7 +38,8 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 test("crea la carpeta de la semana una vez, y volver a subir reemplaza el mismo archivo", async () => {
-  expect(await m.flyersInDrive(WEEK)).toEqual({ url: `https://drive.google.com/drive/folders/${ROOT}`, files: {} });
+  expect(await m.saveDriveLink("codigo", ROOT, BACK)).toEqual({}); calls = [];
+  expect(await m.flyersInDrive(WEEK)).toEqual({ url: `https://drive.google.com/drive/folders/${ROOT}`, files: {}, name: "Mis flyers" });
   const made = await m.openFlyerUpload(WEEK, "2027-01-04-yoga", PRINT, 5000, ORIGIN);
   expect(made).toEqual({ to: expect.stringContaining("upload_id=f1"), url: "https://drive.google.com/drive/folders/semana" });
   await m.openFlyerUpload(WEEK, "2027-01-04-yoga", "b".repeat(32), 5000, ORIGIN);
@@ -51,15 +51,29 @@ test("crea la carpeta de la semana una vez, y volver a subir reemplaza el mismo 
   for (const c of calls) { expect(c.url.searchParams.get("supportsAllDrives")).toBe("true"); expect(c.headers.get("authorization")).toBe("Bearer pase"); expect(c.url.href).not.toContain("pase"); }
   expect(JSON.stringify(made)).not.toContain("pase");
 });
-test("dice qué falta en lugar de fallar al final", async () => {
-  const problem = async () => ((await m.flyersInDrive(WEEK)) as { problem?: string }).problem;
-  about = { mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: true } }; expect(await problem()).toBe("mine");
-  about = { mimeType: "application/vnd.google-apps.folder", driveId: "x", capabilities: { canAddChildren: false } }; expect(await problem()).toBe("read");
-  about = { mimeType: "image/png", driveId: "x" }; expect(await problem()).toBe("link");
+test("conectar: pide permiso solo para la carpeta, la revisa antes de guardar, y se puede quitar", async () => {
+  const problem = async () => ((await m.flyersInDrive(WEEK)) as { problem?: string }).problem, save = (picked = ROOT) => m.saveDriveLink("codigo", picked, BACK);
+  expect(await problem()).toBe("connect");
+  const url = new URL(((await m.startDriveLink(BACK, "marca")) as { url: string }).url);
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({ scope: "https://www.googleapis.com/auth/drive.file", redirect_uri: BACK, state: "marca", access_type: "offline", trigger_onepick: "true", allow_folder_selection: "true" });
+  expect(url.href).not.toContain("secreto");
+  expect(await save("")).toEqual({ problem: "pick" });
+  grant = "once"; expect(await save()).toEqual({ problem: "access" }); grant = "ok";
+  const good = about;
+  about = { mimeType: "video/mp4" }; expect(await save()).toEqual({ problem: "pick" });
+  about = { ...good, capabilities: { canAddChildren: false } }; expect(await save()).toEqual({ problem: "read" });
+  expect(await problem()).toBe("connect");
+  about = good; expect(await save()).toEqual({}); expect(await problem()).toBeUndefined();
   about = null; expect(await problem()).toBe("closed");
-  vi.stubEnv("YAK_FLYERS_FOLDER_ID", "https://ejemplo.com/x"); expect(await problem()).toBe("link");
-  vi.stubEnv("YAK_FLYERS_PRIVATE_KEY", "no-es-llave"); vi.stubEnv("YAK_FLYERS_FOLDER_ID", ROOT); expect(await problem()).toBe("access");
-  vi.stubEnv("YAK_FLYERS_FOLDER_ID", ""); expect(await problem()).toBe("unset");
+  about = good; await m.removeDriveLink(); expect(await problem()).toBe("connect");
+  vi.stubEnv("YAK_GOOGLE_CLIENT_SECRET", ""); expect(await problem()).toBe("unset");
+});
+test("si se quita el permiso en Google, pide conectar otra vez", async () => {
+  await m.saveDriveLink("codigo", ROOT, BACK); grant = "gone";
+  expect(await m.flyersInDrive(WEEK)).toEqual({ problem: "access" });
+});
+test("solo conecta quien maneja las llaves", async () => {
+  for (const who of ["activities", "volunteer"]) { as(who); for (const f of [() => m.startDriveLink(BACK, "x"), () => m.saveDriveLink("c", ROOT, BACK), () => m.removeDriveLink()]) await expect(f(), who).rejects.toThrow("Sin permiso"); }
 });
 test("sube quien edita toda la semana, y solo flyers", async () => {
   for (const who of ["volunteer", "dj"]) { as(who); await expect(m.flyersInDrive(WEEK), who).rejects.toThrow("Sin permiso"); await expect(m.openFlyerUpload(WEEK, "x", PRINT, 1, ORIGIN), who).rejects.toThrow("Sin permiso"); }

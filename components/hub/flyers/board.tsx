@@ -3,16 +3,18 @@
 import { CloudUpload, Download, ExternalLink, Play } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flyersInDriveAction, openFlyerUploadAction } from "@/app/hub/hub-actions";
+import { connectDriveAction, disconnectDriveAction, flyersInDriveAction, openFlyerUploadAction } from "@/app/hub/hub-actions";
 import { FlyerPreview } from "@/components/hub/flyers/preview";
 import { FlyerSettingsForm } from "@/components/hub/flyers/settings";
 import { SongLibrary } from "@/components/hub/flyers/songs";
 import { Light } from "@/components/hub/charts/light";
 import { MediaPicker } from "@/components/hub/editor/media-picker";
 import { Button } from "@/components/ui/button";
+import { Confirm } from "@/components/ui/confirm";
 import { fieldClass } from "@/components/ui/field";
 import { Card, EmptyState, SectionHead } from "@/components/ui/surface";
 import { toast } from "@/components/ui/toast";
+import type { DriveProblem } from "@/lib/data/flyer-drive";
 import type { FlyersView } from "@/lib/data/flyers";
 import { flyerStyle, withPhotos } from "@/lib/flyers/assets";
 import { planFlyers, type FlyerPlan } from "@/lib/flyers/build";
@@ -39,7 +41,7 @@ function Still({ plan, style, label }: { plan: FlyerPlan; style: FlyerStyle; lab
 }
 
 /** Flyers de la semana. Se dibujan y se vuelven video en este navegador. Lo que cambia en los ajustes se ve aquí antes de guardar. */
-export function FlyerBoard({ startsOn, view, keys, t: all }: { startsOn: string; view: FlyersView; /** Puede abrir Settings → Llaves. */ keys: boolean; t: HubStrings }) {
+export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { startsOn: string; view: FlyersView; /** Puede abrir Settings → Llaves. */ keys: boolean; /** Con qué regresó de Google. */ failed?: DriveProblem; t: HubStrings }) {
   const t = all.flyers;
   const [settings, setSettings] = useState(view.settings), [media, setMedia] = useState(view.media);
   const [style, setStyle] = useState<FlyerStyle>(), [failed, setFailed] = useState(false), [open, setOpen] = useState<FlyerPlan>();
@@ -59,9 +61,12 @@ export function FlyerBoard({ startsOn, view, keys, t: all }: { startsOn: string;
 
   const songOf = (plan: FlyerPlan) => songFor(view.songs, plan.music.key, plan.music.kind, settings.music?.[plan.music.key]);
   const printOf = (plan: FlyerPlan) => flyerPrint(plan, settings, songOf(plan));
-  const [drive, setDrive] = useState<Awaited<ReturnType<typeof flyersInDriveAction>>>(), [prints, setPrints] = useState<Record<string, string>>({});
+  const [drive, setDrive] = useState<Awaited<ReturnType<typeof flyersInDriveAction>> | undefined>(came && { problem: came }), [prints, setPrints] = useState<Record<string, string>>({});
   const look = useCallback(() => flyersInDriveAction(startsOn).then(setDrive, () => setDrive({ problem: "down" })), [startsOn]);
-  useEffect(() => { if (view.upload) void look(); }, [look, view.upload]);
+  // Al volver de Google con un problema, se dice cuál; si no, se revisa la carpeta.
+  useEffect(() => { if (view.upload && !came) void look(); }, [look, view.upload, came]);
+  const [leaving, setLeaving] = useState(false);
+  const connect = async () => { try { const r = await connectDriveAction(); if ("url" in r) location.assign(r.url); else setDrive(r); } catch { toast(t.drive.problems.down, true); } };
   useEffect(() => {
     let live = true;
     void Promise.all(plans.map(async (p) => [p.file, await flyerPrint(p, settings, songFor(view.songs, p.music.key, p.music.kind, settings.music?.[p.music.key]))])).then((list) => live && setPrints(Object.fromEntries(list)));
@@ -101,7 +106,7 @@ export function FlyerBoard({ startsOn, view, keys, t: all }: { startsOn: string;
     // Directo a Google: el archivo pesa más de lo que acepta nuestro servidor.
     const sent = await fetch(at.to, { method: "PUT", headers: { "content-type": "video/mp4" }, body: file }).catch(() => null);
     if (!sent?.ok) { toast(t.drive.problems.down, true); return false; }
-    setDrive((d) => (d && "files" in d ? { url: at.url, files: { ...d.files, [plan.file]: print } } : d));
+    setDrive((d) => (d && "files" in d ? { ...d, url: at.url, files: { ...d.files, [plan.file]: print } } : d));
     return true;
   }, t.drive.done);
 
@@ -132,15 +137,22 @@ export function FlyerBoard({ startsOn, view, keys, t: all }: { startsOn: string;
           {view.upload && <Card className="flex flex-col gap-2 p-4">
             <h2 className="font-medium">{t.drive.title}</h2>
             {!drive ? <p role="status" className="text-sm text-muted-foreground">{t.drive.checking}</p> : "problem" in drive ? (
-              <div className="flex flex-wrap items-center gap-3"><p role="status" className="max-w-prose min-w-0 flex-1 basis-60 text-sm">{t.drive.problems[drive.problem]}</p>{keys && <Button asChild variant="outline"><Link href="/settings/keys">{t.drive.goKeys}</Link></Button>}{drive.problem !== "unset" && <Button type="button" variant="ghost" onClick={() => { setDrive(undefined); void look(); }}>{t.drive.retry}</Button>}</div>
+              <div className="flex flex-wrap items-center gap-3">
+                <p role="status" className="max-w-prose min-w-0 flex-1 basis-60 text-sm">{t.drive.problems[drive.problem]} {drive.problem === "connect" && t.drive.scope}</p>
+                {drive.problem === "unset" ? keys && <Button asChild variant="outline"><Link href="/settings/keys">{t.drive.goKeys}</Link></Button> : view.connect && drive.problem !== "down" && <Button type="button" onClick={connect}>{t.drive.connect}</Button>}
+                {drive.problem === "down" && <Button type="button" variant="outline" onClick={() => { setDrive(undefined); void look(); }}>{t.drive.retry}</Button>}
+              </div>
             ) : (<>
+              <p className="text-sm break-words text-muted-foreground">{t.drive.folder}: {drive.name}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <p role="status" className="text-sm">{waiting.length ? `${waiting.length} ${t.drive.pending}` : t.drive.all}</p>
                 {!!waiting.length && <Button type="button" disabled={!style || !!job} onClick={() => upload(waiting)}><CloudUpload aria-hidden />{t.drive.uploadAll}</Button>}
                 <Button asChild variant="outline"><a href={drive.url} target="_blank" rel="noreferrer"><ExternalLink aria-hidden />{t.drive.open}</a></Button>
+                {view.connect && <><Button type="button" variant="ghost" disabled={!!job} onClick={connect}>{t.drive.change}</Button><Button type="button" variant="ghost" disabled={!!job} onClick={() => setLeaving(true)}>{t.drive.disconnect}</Button></>}
               </div>
               {!!extra.length && <p className="text-sm break-words text-muted-foreground">{t.drive.extra} {extra.map((x) => `${x}.mp4`).join(", ")}</p>}
             </>)}
+            <Confirm open={leaving} onClose={() => setLeaving(false)} busy={false} title={t.drive.sure} text={t.drive.sureText} action={t.drive.disconnect} cancel={all.keys.cancel} onConfirm={async () => { setLeaving(false); try { await disconnectDriveAction(); setDrive({ problem: "connect" }); } catch { toast(t.drive.problems.down, true); } }} />
           </Card>}
           {groups.map(([kind, title]) => (
             <section key={kind} aria-label={title}><SectionHead title={title} />

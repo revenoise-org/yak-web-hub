@@ -143,7 +143,6 @@
 | `cardShows` · `webShows` · `ShownFields` | Qué datos llevan las fichas del Hub y la agenda de la web. Un dato nuevo se agrega a `CARD_FIELDS` o `WEB_FIELDS` | `lib/agenda/show.ts` · `components/hub/agenda/week-tools.tsx` |
 | `planFlyers` · `drawFlyer` · `flyerVideo` · `flyerStyle` | Flyers verticales en video (actividad, día y semana) desde la agenda. Se dibujan y se convierten a MP4 en el navegador, con `mediabunny`. El pie lleva invitación, enlace, lugar, nota y QR (`qrcode-generator`) | `lib/flyers/` |
 | `flyersInDrive` · `openFlyerUpload` · `flyerPrint` | Sube los flyers a una carpeta por semana en Drive: el servidor abre la subida y el navegador manda el video directo a Google. La huella de cada flyer vive en el archivo y dice si quedó por actualizar | `lib/data/flyer-drive.ts` · `lib/integrations/flyer-drive.ts` · `lib/flyers/print.ts` |
-| `robotToken` | Pase de una cuenta de servicio de Google (Analytics y flyers) | `lib/integrations/google-robot.ts` |
 | `SongLibrary` · `songFor` · `soundtrack` · `addSong` | Música de los flyers: límites en `SONG_RULES` (12 MB, 30 canciones). Se elige sola por ambiente o a mano por flyer; volumen parejo y salida suave. Los archivos son privados | `components/hub/flyers/songs.tsx`, `lib/flyers/`, `lib/data/songs.ts` |
 | `FlyerBoard` · `FlyerSettingsForm` · `FlyerPreview` · `getFlyers` | Agenda → Flyers: vista previa y descargas para quien ve la semana; ajustes y fotos solo Super admin. QR propio: cuadrado, 500 px o más y 2 MB (`QR_RULES`) | `components/hub/flyers/`, `lib/data/flyers.ts` |
 | `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`; la noche empieza a las 20:00), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |
@@ -230,7 +229,7 @@ Se pegan en Settings → Llaves. También sirven desde `.env.local`; si están e
 | Metricool | `YAK_METRICOOL_TOKEN` · `YAK_METRICOOL_USER_ID` · `YAK_METRICOOL_BRAND_ID` (la única marca que se consulta) |
 | Google Analytics | `YAK_GA4_PROPERTY_ID` · `YAK_GA4_CLIENT_EMAIL` · `YAK_GA4_PRIVATE_KEY` |
 | Google Drive | `YAK_DRIVE_API_KEY` (solo lee carpetas públicas con enlace) · `YAK_DRIVE_FOLDER_ID` (enlace o clave de la carpeta) |
-| Google Drive (flyers) | `YAK_FLYERS_FOLDER_ID` (enlace de la carpeta, en una unidad compartida) · `YAK_FLYERS_CLIENT_EMAIL` · `YAK_FLYERS_PRIVATE_KEY` (cuenta de servicio, Colaborador de esa unidad) |
+| Google Drive (flyers) | `YAK_GOOGLE_CLIENT_ID` · `YAK_GOOGLE_CLIENT_SECRET` (acceso OAuth tipo web). La carpeta se elige con Conectar Google en Agenda → Flyers; el permiso queda cifrado y solo alcanza esa carpeta |
 | Google PageSpeed | `YAK_PAGESPEED_API_KEY` (gratis; solo recibe la dirección pública de la web) |
 
 La llave de Claude es de cada persona y se pega en Settings → Mi cuenta.
