@@ -29,7 +29,9 @@ export function FlyerSettingsForm({ value, saved: first, onChange, t: all }: { v
       <span className="mt-1 flex justify-between gap-3 font-normal text-muted-foreground"><span>{hint}</span><span className="tabular-nums">{(value[key] ?? "").length}/{FLYER_LIMITS[key]}</span></span>
     </label>
   );
-  return (
+  return (<>
+    {/* Las fotos y canciones se eligen más abajo: el aviso acompaña. */}
+    {changed && <div className="fixed inset-x-4 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-xl bg-card p-2 pl-4 shadow-lg ring-1 ring-foreground/15"><p role="status" className="text-sm font-medium">{t.unsaved}</p><Button type="button" variant="ghost" onClick={() => onChange(saved)}>{t.undo}</Button><Button type="button" disabled={saving} onClick={send}>{t.save}</Button></div>}
     <details className="group rounded-xl bg-card ring-1 ring-foreground/10" open={!first.link && !first.note}>
       <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium">{t.settings}{changed && <span className="ml-2 text-sm font-normal text-muted-foreground">{t.unsaved}</span>}</summary>
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="grid gap-5 border-t p-4 md:grid-cols-2">
@@ -53,5 +55,5 @@ export function FlyerSettingsForm({ value, saved: first, onChange, t: all }: { v
         <div className="flex items-center gap-2 md:justify-end">{changed && <Button type="button" variant="ghost" onClick={() => onChange(saved)}>{t.undo}</Button>}<Button disabled={!changed || saving}>{t.save}</Button></div>
       </form>
     </details>
-  );
+  </>);
 }

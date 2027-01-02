@@ -37,3 +37,10 @@ export async function removeStored(area: Area, name: string): Promise<void> {
 }
 /** Dirección pública en el almacén. `null`: se entrega desde esta computadora. */
 export const publicFileUrl = (name: string) => (usesBase() ? `${supabaseEnv().url}/storage/v1/object/public/web/${name}` : null);
+/** Dirección de un solo archivo privado, que vence en un minuto. `download`: con ese nombre. `null`: se entrega desde esta computadora. */
+export async function signedUrl(area: Area, name: string, download?: string): Promise<string | null> {
+  if (!usesBase()) return null;
+  const { data, error } = await systemClient().storage.from(BUCKET[area]).createSignedUrl(name, 60, download ? { download } : undefined);
+  if (error) throw error;
+  return data.signedUrl;
+}

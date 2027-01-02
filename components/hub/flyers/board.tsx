@@ -4,14 +4,18 @@ import { Download, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlyerPreview } from "@/components/hub/flyers/preview";
 import { FlyerSettingsForm } from "@/components/hub/flyers/settings";
+import { SongLibrary } from "@/components/hub/flyers/songs";
 import { MediaPicker } from "@/components/hub/editor/media-picker";
 import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/field";
 import { Card, EmptyState, SectionHead } from "@/components/ui/surface";
 import { toast } from "@/components/ui/toast";
 import type { FlyersView } from "@/lib/data/flyers";
 import { flyerStyle, withPhotos } from "@/lib/flyers/assets";
 import { planFlyers, type FlyerPlan } from "@/lib/flyers/build";
-import { drawFlyer, HEIGHT, WIDTH, type Flyer, type FlyerStyle } from "@/lib/flyers/draw";
+import { drawFlyer, durationOf, HEIGHT, WIDTH, type Flyer, type FlyerStyle } from "@/lib/flyers/draw";
+import { songFor } from "@/lib/flyers/songs";
+import { audioContext, soundtrack } from "@/lib/flyers/sound";
 import type { HubStrings } from "@/lib/i18n/hub";
 
 /** El cuadro que mejor cuenta cada flyer, ya con todo a la vista. */
@@ -49,6 +53,7 @@ export function FlyerBoard({ startsOn, view, t: all }: { startsOn: string; view:
     return () => { live = false; clearTimeout(wait); };
   }, [settings]);
 
+  const songOf = (plan: FlyerPlan) => songFor(view.songs, plan.music.key, plan.music.kind, settings.music?.[plan.music.key]);
   /** De uno en uno: así no se satura la computadora. */
   async function download(list: FlyerPlan[]) {
     if (!style || job) return;
@@ -59,7 +64,8 @@ export function FlyerBoard({ startsOn, view, t: all }: { startsOn: string; view:
       if (!(await canMakeVideo())) return toast(t.noVideo, true);
       for (const [i, plan] of list.entries()) {
         let shown = 0;
-        const file = await flyerVideo(await withPhotos(plan.flyer), style, (done) => { if (done - shown >= 0.05 || done === 1) { shown = done; setJob({ n: i + 1, of: list.length, done }); } }, () => stop.current);
+        const song = songOf(plan), sound = song && (await soundtrack(song, durationOf(plan.flyer)));
+        const file = await flyerVideo(await withPhotos(plan.flyer), style, (done) => { if (done - shown >= 0.05 || done === 1) { shown = done; setJob({ n: i + 1, of: list.length, done }); } }, () => stop.current, sound);
         if (!file) return;
         const link = document.createElement("a"), url = URL.createObjectURL(file);
         link.href = url; link.download = `${plan.file}.mp4`; link.click();
@@ -75,9 +81,17 @@ export function FlyerBoard({ startsOn, view, t: all }: { startsOn: string; view:
     const id = plan.catalogId, set = (photo?: string) => setSettings((s) => { if (!id) return { ...s, cover: photo }; const { [id]: _, ...rest } = s.photos; return { ...s, photos: photo ? { ...rest, [id]: photo } : rest }; });
     return <MediaPicker kind="image" label={t.photo} hint={false} preview={false} value={id ? settings.photos[id] : settings.cover} media={media} onAdd={(m) => setMedia((list) => [m, ...list])} onChange={set} t={all.editor} />;
   };
+  const pickSong = (plan: FlyerPlan) => {
+    const { key } = plan.music, chosen = settings.music?.[key], auto = songFor(view.songs, key, plan.music.kind);
+    if (!view.songs.length) return null;
+    if (!view.edit) return <p className="text-sm text-muted-foreground">{t.music.label}: {songOf(plan)?.name ?? t.music.none}</p>;
+    const set = (id: string) => setSettings((s) => { const { [key]: _, ...rest } = s.music ?? {}, music = id ? { ...rest, [key]: id } : rest; const { music: __, ...others } = s; return Object.keys(music).length ? { ...others, music } : others; });
+    return <label className="text-sm font-medium">{t.music.label}<select value={chosen === "none" || view.songs.some((s) => s.id === chosen) ? chosen : ""} onChange={(e) => set(e.target.value)} className={`mt-1 ${fieldClass}`}><option value="">{t.music.auto} ({auto?.name})</option>{view.songs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}<option value="none">{t.music.none}</option></select></label>;
+  };
   return (
     <div className="mt-6 flex flex-col gap-8">
       {view.edit && <FlyerSettingsForm value={settings} saved={view.settings} onChange={setSettings} t={all} />}
+      {view.edit && <SongLibrary songs={view.library} t={all} />}
       {failed && <p role="alert" className="text-destructive">{t.failed}</p>}
       {!plans.length ? <EmptyState title={t.empty} /> : (
         <>
@@ -90,16 +104,16 @@ export function FlyerBoard({ startsOn, view, t: all }: { startsOn: string; view:
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
                 {plans.filter((p) => p.flyer.kind === kind).map((plan) => (
                   <li key={plan.id}><Card className="flex h-full flex-col gap-2 p-2.5">
-                    {style ? <button type="button" onClick={() => setOpen(plan)} aria-label={`${t.preview}: ${plan.title}`} className="group relative rounded-lg"><Still plan={plan} style={style} label={plan.title} /><span className="absolute top-2 right-2 flex size-9 items-center justify-center rounded-full bg-noche/70 text-white group-hover:bg-noche"><Play aria-hidden className="size-4" /></span></button> : <div className="aspect-[9/16] w-full rounded-lg bg-muted" />}
+                    {style ? <button type="button" onClick={() => { if (songOf(plan)) audioContext(); setOpen(plan); }} aria-label={`${t.preview}: ${plan.title}`} className="group relative rounded-lg"><Still plan={plan} style={style} label={plan.title} /><span className="absolute top-2 right-2 flex size-9 items-center justify-center rounded-full bg-noche/70 text-white group-hover:bg-noche"><Play aria-hidden className="size-4" /></span></button> : <div className="aspect-[9/16] w-full rounded-lg bg-muted" />}
                     <p className="text-sm font-medium text-pretty">{plan.title}</p>
-                    <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{pickPhoto(plan)}</div>
+                    <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{pickSong(plan)}{pickPhoto(plan)}</div>
                   </Card></li>
                 ))}
               </ul></section>
           ))}
         </>
       )}
-      {open && style && <FlyerPreview plan={open} style={style} busy={!!job} onClose={() => setOpen(undefined)} onDownload={() => download([open])} t={t} close={all.close} />}
+      {open && style && <FlyerPreview plan={open} song={songOf(open)} style={style} busy={!!job} onClose={() => setOpen(undefined)} onDownload={() => download([open])} t={t} close={all.close} />}
     </div>
   );
 }

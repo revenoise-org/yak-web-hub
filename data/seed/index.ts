@@ -1,3 +1,4 @@
+import type { FlyerSong } from "@/lib/flyers/songs";
 import type {
   Activity, AgendaSettings, BankDetails, BarPromo, CatalogItem, Contact, HubAppearance, InnovationCost, ContactCategory, NightEvent, Slot, SlotResult, TalentProfile, VolunteerCount, Week, WeekGoal,
 } from "@/lib/data/types";
@@ -35,6 +36,7 @@ export interface Collections extends Record<string, unknown[]> {
   agendaSettings: AgendaSettings[];
   appearance: HubAppearance[];
   innovation: InnovationCost[];
+  songs: FlyerSong[];
   categories: ContactCategory[];
   contacts: Contact[];
   talents: TalentProfile[];
@@ -63,6 +65,6 @@ export const seed: Collections = {
   media, tables, requests, comments, notifications,
   ...agenda, ...docs,
   innovation: [{ id: "ic1", name: "Mejoras de la web", amount: 20_000, fromMonth: "2026-08" }, { id: "ic2", name: "Sesión de fotos", amount: 15_000, fromMonth: "2026-11", untilMonth: "2026-11" }],
-  appearance: [], invitations: [], integrations: [], audit: [], keys: [], services: [], siteChecks: [], outages: [], reports: [],
+  songs: [], appearance: [], invitations: [], integrations: [], audit: [], keys: [], services: [], siteChecks: [], outages: [], reports: [],
   alertRules: (["platform", "connection", "app", "security"] as const).map((id) => ({ id, active: true, userIds: ["u-super"], channels: ["hub"], minImpact: "major" })),
 };

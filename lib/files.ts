@@ -12,3 +12,13 @@ export function detectFile(data: Buffer): FileType | null {
   if (data.length >= 4 && data.readUInt32BE(0) === 0x1a45dfa3) return "video/webm";
   return null;
 }
+
+export type AudioType = "audio/mpeg" | "audio/mp4" | "audio/wav";
+/** MP3, M4A o WAV, también por sus primeros bytes. */
+export function detectAudio(data: Buffer): AudioType | null {
+  const text = (from: number, to: number) => data.toString("latin1", from, to);
+  if (text(0, 3) === "ID3" || (data[0] === 0xff && (data[1] & 0xe0) === 0xe0 && (data[1] & 0x06) !== 0)) return "audio/mpeg";
+  if (text(4, 8) === "ftyp" && /^(M4A|mp4|iso)/.test(text(8, 12))) return "audio/mp4";
+  if (text(0, 4) === "RIFF" && text(8, 12) === "WAVE") return "audio/wav";
+  return null;
+}

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { usesBase } from "@/lib/supabase/env";
 import { systemClient } from "@/lib/supabase/server";
 import { BRAND_MAX_UPLOAD } from "@/lib/hub/appearance";
+import { SONG_RULES } from "@/lib/flyers/songs";
 import { MEDIA_RULES } from "@/lib/web/media-rules";
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "./attachments";
 import { authorize, requireViewer } from "./index";
@@ -15,6 +16,8 @@ export const UPLOADS = {
   web_editor: { action: "edit", max: MEDIA_RULES.image.maxUpload, count: 1 },
   requests: { action: "create", max: MAX_ATTACHMENT_BYTES, count: MAX_ATTACHMENTS },
   settings: { action: "edit", max: BRAND_MAX_UPLOAD, count: 1 },
+  /** Canciones y comprobantes: son ajustes, no una sección aparte. */
+  flyers: { section: "settings", action: "edit", max: SONG_RULES.maxUpload, count: 1 },
   branding: { action: "create", max: MAX_ATTACHMENT_BYTES, count: 1 },
 } as const;
 export type UploadFor = keyof typeof UPLOADS;
@@ -24,7 +27,7 @@ export interface UploadRef { path: string; name: string; type: string }
 export async function startUploads(purpose: UploadFor, sizes: number[]): Promise<{ path: string; url: string }[] | null> {
   const rule = UPLOADS[purpose];
   if (!rule) throw new Error("Subida desconocida");
-  const { user } = await authorize(purpose, rule.action);
+  const { user } = await authorize("section" in rule ? rule.section : (purpose as Exclude<UploadFor, "flyers">), rule.action);
   if (!usesBase()) return null;
   if (!sizes.length || sizes.length > rule.count || sizes.some((s) => !(s > 0 && s <= rule.max))) throw new Error("Archivo no permitido");
   return Promise.all(sizes.map(async () => {

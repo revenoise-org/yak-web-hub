@@ -8,6 +8,7 @@ export interface FlyerSettings {
   lang: HubLang; prices: boolean; qr: "auto" | "own" | "off"; qrImage?: string;
   /** Foto de portada de la semana, y de lo que no tenga una. */ cover?: string;
   /** Foto por actividad o evento del catálogo. */ photos: Record<string, string>;
+  /** Canción por flyer: su id, o "none". Lo que falta se elige solo. */ music?: Record<string, string>;
 }
 export const FLYER_LIMITS = { link: 200, linkText: 40, note: 90, call: 24 } as const;
 /** El QR que se sube: cuadrado, para que no se deforme, y grande, para que se pueda leer. */
@@ -20,7 +21,7 @@ export function shortLink(link: string): string {
   return text.length <= FLYER_LIMITS.linkText ? text : text.split("/")[0].slice(0, FLYER_LIMITS.linkText);
 }
 /** `null`: hay algo que no se puede usar. */
-export function cleanFlyers(input: unknown, mediaIds: readonly string[], catalogIds: readonly string[]): FlyerSettings | null {
+export function cleanFlyers(input: unknown, mediaIds: readonly string[], catalogIds: readonly string[], songIds: readonly string[] = []): FlyerSettings | null {
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
   const text = (k: keyof typeof FLYER_LIMITS) => String(raw[k] ?? "").replace(/\s+/g, " ").trim();
   const link = text("link"), linkText = text("linkText"), note = text("note"), call = text("call"), qr = (["auto", "own", "off"] as const).find((x) => x === raw.qr) ?? "auto";
@@ -29,6 +30,7 @@ export function cleanFlyers(input: unknown, mediaIds: readonly string[], catalog
   const qrImage = raw.qrImage ? String(raw.qrImage) : undefined;
   if (qrImage && !BRAND_FILE.test(qrImage)) return null;
   const photos = Object.fromEntries(Object.entries((raw.photos ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => catalogIds.includes(x[0]) && mediaIds.includes(x[1] as string)));
+  const keys = ["week", ...[0, 1, 2, 3, 4, 5, 6].map((n) => `day-${n}`), ...catalogIds], music = Object.fromEntries(Object.entries((raw.music ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => keys.includes(x[0]) && (x[1] === "none" || songIds.includes(x[1] as string))));
   const cover = mediaIds.find((id) => id === raw.cover);
-  return { lang: raw.lang === "es" ? "es" : "en", prices: raw.prices !== false, qr, photos, ...(link && { link }), ...(linkText && { linkText }), ...(note && { note }), ...(call && { call }), ...(qrImage && { qrImage }), ...(cover && { cover }) };
+  return { lang: raw.lang === "es" ? "es" : "en", prices: raw.prices !== false, qr, photos, ...(link && { link }), ...(linkText && { linkText }), ...(note && { note }), ...(call && { call }), ...(qrImage && { qrImage }), ...(cover && { cover }), ...(Object.keys(music).length && { music }) };
 }
