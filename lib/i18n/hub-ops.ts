@@ -32,7 +32,7 @@ const es = {
     } as Names<AuditAction>,
   },
   lists: { intro: "Cambia, agrega o quita las opciones de los menús del Hub. Lo que ya se usa no se puede borrar, pero sí cambiar de nombre.", names: { linkCategories: "Categorías de links", categories: "Categorías de contactos", contactStatuses: "Estatus de contactos", types: "Tipos de evento", genres: "Géneros", themes: "Temáticas", dresscodes: "Dresscodes" }, tones: { neutral: "Agua", strong: "Noche", laguna: "Laguna", arena: "Arena", outline: "Solo contorno" }, records: "registros", manage: "Configurar listas" },
-  providers: { cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", claude: "Claude", google_calendar: "Google Calendar", google_drive: "Google Drive", pagespeed: "Google PageSpeed" } as Names<Provider>,
+  providers: { cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", claude: "Claude", google_calendar: "Google Calendar", google_drive: "Google Drive (marca)", google_flyers: "Google Drive (flyers)", pagespeed: "Google PageSpeed" } as Names<Provider>,
   sections: {
     home: "Home", branding: "Branding", links: "Links", contacts: "Contactos", minutes: "Minutas", metrics: "Métricas", agenda_week: "Agenda: semana", agenda_activities: "Agenda: actividades", agenda_events: "Agenda: eventos y catálogos", agenda_promos: "Agenda: promos", agenda_results: "Agenda: resultados",
     operations: "Operación", requests: "Solicitudes de cambios", table_reservations: "Reservaciones de mesa", web_editor: "Editor de la web", settings: "Settings", wall: "Wall", reports: "Reportes con IA", lists: "Listas desplegables", keys: "Llaves", monitoring: "Monitoreo",
@@ -72,7 +72,7 @@ const en: OpsStrings = {
     },
   },
   lists: { intro: "Change, add or remove the options in the Hub's menus. Options in use can't be deleted, but you can rename them.", names: { linkCategories: "Link categories", categories: "Contact categories", contactStatuses: "Contact statuses", types: "Event types", genres: "Genres", themes: "Themes", dresscodes: "Dresscodes" }, tones: { neutral: "Water", strong: "Night", laguna: "Lagoon", arena: "Sand", outline: "Outline only" }, records: "records", manage: "Set up lists" },
-  providers: { cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", claude: "Claude", google_calendar: "Google Calendar", google_drive: "Google Drive", pagespeed: "Google PageSpeed" },
+  providers: { cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", claude: "Claude", google_calendar: "Google Calendar", google_drive: "Google Drive (brand)", google_flyers: "Google Drive (flyers)", pagespeed: "Google PageSpeed" },
   sections: {
     home: "Home", branding: "Branding", links: "Links", contacts: "Contacts", minutes: "Minutes", metrics: "Metrics", agenda_week: "Agenda: week", agenda_activities: "Agenda: activities", agenda_events: "Agenda: events and catalogs", agenda_promos: "Agenda: promos", agenda_results: "Agenda: results",
     operations: "Operations", requests: "Change requests", table_reservations: "Table reservations", web_editor: "Web editor", settings: "Settings", wall: "Wall", reports: "AI reports", lists: "Dropdown lists", keys: "Keys", monitoring: "Monitoring",
