@@ -60,7 +60,7 @@ export interface NightEvent { id: Id; date?: string; typeId: Id; name: string; g
 export interface CatalogItem { id: Id; kind: "genre" | "event_type" | "theme" | "dresscode"; name: string; description?: Localized; internalNotes?: string }
 /** De qué hora a qué hora. */
 export interface Hours { startTime: string; endTime: string }
-export interface BarPromo extends Hours { id: Id; name: Localized; description: Localized; price: number; /** Otros horarios los mismos días. Para mostrarlos todos: `hoursOf`. */ moreTimes?: Hours[]; days: number[]; validFrom?: string; validTo?: string; internalTerms?: string; active: boolean }
+export interface BarPromo extends Hours { id: Id; name: Localized; description: Localized; price: number; /** "2x1", "3x2"… Si tiene, sale en lugar del precio. */ deal?: string; /** Otros horarios los mismos días. Para mostrarlos todos: `hoursOf`. */ moreTimes?: Hours[]; days: number[]; validFrom?: string; validTo?: string; internalTerms?: string; active: boolean }
 export interface WeekGoal { weekId: Id; revenue?: number; pax?: number; guestPax?: number; externalPax?: number; minVolunteers?: number; /** Por actividad o tipo de evento. */ byCatalogId: Record<Id, { revenue?: number; pax?: number; guestPax?: number; externalPax?: number }> }
 export interface VolunteerCount { weekId: Id; actual: number }
 

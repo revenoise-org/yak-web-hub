@@ -211,7 +211,8 @@ describe("orden de la base", () => {
 
 test("los horarios extra de una promo se guardan, se cambian y se quitan", async () => {
   const db = createDbStore(() => connection(pg, server)), more = [{ startTime: "18:00", endTime: "20:00" }], mine = async () => (await db.read("promos")).find((p) => p.id === "p-dos")?.moreTimes;
-  await db.add("promos", [{ ...seed.promos[0], id: "p-dos", moreTimes: more }]);
+  await db.add("promos", [{ ...seed.promos[0], id: "p-dos", moreTimes: more, deal: "2x1" }]);
+  expect((await db.read("promos")).find((p) => p.id === "p-dos")?.deal).toBe("2x1");
   expect(await mine()).toEqual(more);
   await db.update("promos", (rows) => rows.map((p) => (p.id === "p-dos" ? { ...p, moreTimes: undefined } : p)));
   expect(await mine()).toBeUndefined();

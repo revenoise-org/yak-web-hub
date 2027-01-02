@@ -108,6 +108,10 @@ describe("flyers de promociones", () => {
     expect(one.flyer.kind === "promo" && one.flyer.item.text!.length).toBeLessThanOrEqual(91);
     expect(late).toMatchObject({ music: { key: "b", kind: "night" }, flyer: { item: { back: "night", photo: "/foto", until: "Hasta el 31 de enero", badge: "$100" } } });
   });
+  test("la oferta va en el sello en lugar del precio, aunque no se muestren precios", () => {
+    const [p] = promosOfWeek([bar("Margaritas", { deal: "3x2", price: 180 })], WEEK);
+    expect([badgeOf(p, true), badgeOf(p, false)]).toEqual(["3x2", "3x2"]);
+  });
   test("con varios horarios sale un solo flyer con todos", () => {
     const two = { startTime: "21:00", endTime: "23:00", moreTimes: [{ startTime: "12:00", endTime: "14:00" }] }, list = promosOfWeek([bar("a", two)], WEEK);
     const plans = planPromos(WEEK, list, { lang: "es", prices: true });

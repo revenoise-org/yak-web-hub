@@ -151,7 +151,9 @@ create table public.bar_promos (
   internal_terms text,
   active boolean not null default true,
   -- Otros horarios del mismo día, además de start_time y end_time.
-  more_times jsonb
+  more_times jsonb,
+  -- "2x1", "3x2"… Sale en lugar del precio.
+  deal text
 );
 create table public.weeks (
   id text primary key,
