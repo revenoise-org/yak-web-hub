@@ -30,18 +30,19 @@ async function tell<T>(work: () => Promise<T>): Promise<T | { problem: DriveProb
     throw e;
   }
 }
-/** Nombre de cada flyer guardado y con qué datos se hizo. */
-export async function flyersInDrive(startsOn: string): Promise<{ name: string; url: string; files: Record<string, string> } | { problem: DriveProblem }> {
+export interface DriveFlyer { name: string; print: string; key?: string }
+/** Los flyers guardados y con qué datos se hizo cada uno. */
+export async function flyersInDrive(startsOn: string): Promise<{ name: string; url: string; files: DriveFlyer[] } | { problem: DriveProblem }> {
   await guard(startsOn);
   return tell(async () => {
     const saved = await savedFlyers(folderOf(startsOn));
-    return { name: saved.name, url: urlOf(saved.folder), files: Object.fromEntries(saved.files.map((f) => [f.name.replace(/\.mp4$/, ""), f.print ?? ""])) };
+    return { name: saved.name, url: urlOf(saved.folder), files: saved.files.map((f) => ({ name: f.name.replace(/\.mp4$/, ""), print: f.print ?? "", ...(f.key && { key: f.key }) })) };
   });
 }
-export async function openFlyerUpload(startsOn: string, file: string, print: string, size: number, origin: string): Promise<{ to: string; /** La carpeta de la semana. */ url: string } | { problem: DriveProblem }> {
+export async function openFlyerUpload(startsOn: string, key: string, file: string, print: string, size: number, origin: string): Promise<{ to: string; /** La carpeta de la semana. */ url: string } | { problem: DriveProblem }> {
   await guard(startsOn);
-  if (!/^[a-z0-9-]{1,140}$/.test(file) || !/^[0-9a-f]{32}$/.test(print) || !Number.isSafeInteger(size) || size < 1 || size > MAX) throw new Error("Flyer inválido");
-  return tell(async () => { const made = await startUpload({ week: folderOf(startsOn), name: `${file}.mp4`, print, size, origin }); return { to: made.to, url: urlOf(made.folder) }; });
+  if (!/^[\w~-]{1,80}$/.test(key) || !/^[^\\/:*?"<>|{}\p{C}]{1,160}$/u.test(file) || !/^[0-9a-f]{32}$/.test(print) || !Number.isSafeInteger(size) || size < 1 || size > MAX) throw new Error("Flyer inválido");
+  return tell(async () => { const made = await startUpload({ week: folderOf(startsOn), key, name: `${file}.mp4`, print, size, origin }); return { to: made.to, url: urlOf(made.folder) }; });
 }
 
 /** `state` lo revisa la ruta de regreso, para que nadie conecte otra cuenta a escondidas. */
