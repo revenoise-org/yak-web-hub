@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, Bold, Eye, EyeOff, Heading2, Link2, List, Plus, Tra
 import { BulkBar, PickBox } from "@/components/ui/bulk";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
+import { PhoneField } from "@/components/ui/phone-field";
 import type { HubLang, Localized, MediaFile, WebBlock, WebItem, WebLang } from "@/lib/data/types";
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
@@ -268,7 +269,8 @@ export function BlockFields({ block, saved, onChange, ctx, data, only }: { /** S
         <span><span className="font-medium">{t.look.glow}</span><span className="block text-muted-foreground">{t.look.glowHint}</span></span></label>}
       {def.schedule && <TableFields block={block} onChange={onChange} ctx={ctx} />}
       {(!data || def.item?.nav) && def.texts.map((k) => <TextField key={k} name={k === "title" && def.item?.nav ? "footTitle" : k === "text" && def.item?.nav ? "footText" : k} value={block.texts[k] ?? EMPTY} saved={saved?.texts[k]} ctx={ctx} onChange={(v) => onChange({ ...block, texts: { ...block.texts, [k]: v } })} />)}
-      {facts.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{facts.map((k) => <PlainField key={k} field={k} t={t} label={t.fields[k]} {...(k === "maxPeople" && { min: 1, max: 40, inputMode: "numeric" as const })} type={isTimeFact(k) ? "time" : k === "maxPeople" ? "number" : k === "phone" ? "tel" : k === "email" ? "email" : "text"} value={block.facts?.[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, facts: { ...block.facts, [k]: v } })} />)}</div>}
+      {facts.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{facts.map((k) => k === "phone" ? <div key={k} data-field={k}><label htmlFor={`${block.id}-phone`} className="block text-sm font-medium">{t.fields[k]}</label><PhoneField id={`${block.id}-phone`} value={block.facts?.[k] ?? ""} onChange={(v) => onChange({ ...block, facts: { ...block.facts, [k]: v } })} lang={ctx.hubLang} codeLabel={t.countryCode} className={`mt-1 ${fieldClass}`} invalid={ctx.errors.includes(`${block.id}.${k}`)} describedBy={`${block.id}-phone-error`} />
+        {ctx.errors.includes(`${block.id}.${k}`) && <span id={`${block.id}-phone-error`} role="alert" className="mt-1 block text-sm font-medium text-destructive">{t.invalidField}</span>}</div> : <PlainField key={k} field={k} t={t} label={t.fields[k]} {...(k === "maxPeople" && { min: 1, max: 40, inputMode: "numeric" as const })} type={isTimeFact(k) ? "time" : k === "maxPeople" ? "number" : k === "email" ? "email" : "text"} value={block.facts?.[k] ?? ""} invalid={ctx.errors.includes(`${block.id}.${k}`)} onChange={(v) => onChange({ ...block, facts: { ...block.facts, [k]: v } })} />)}</div>}
       {block.type === "site" && shows("businessType") && <>
         <Chips label={t.fields.businessType} options={BUSINESS_TYPES.map((id) => ({ id, name: t.business.types[id] }))} on={(k) => block.facts?.businessType === k} onPick={(k) => fact("businessType", k)} />
         <Chips label={t.fields.priceRange} options={PRICE_RANGES.map((id) => ({ id, name: id }))} on={(k) => block.facts?.priceRange === k} onPick={(k) => fact("priceRange", block.facts?.priceRange === k ? "" : k)} />

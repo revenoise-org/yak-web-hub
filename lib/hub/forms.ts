@@ -1,4 +1,5 @@
 import type { Localized } from "@/lib/data/types";
+import { cleanPhone, isPhone } from "@/lib/phone";
 import { isDate } from "@/lib/web/booking";
 import { cleanText, safeUrl } from "@/lib/web/edit";
 import { asOneText, oneText } from "@/lib/web/localized";
@@ -64,7 +65,7 @@ export function hasCardNumber(text: string): boolean {
 
 const checks: Partial<Record<FieldType, (v: string) => boolean>> = {
   time: isTime, date: isDate, url: (v) => /^https?:\/\//i.test(v) && safeUrl(v), email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
-  tel: (v) => /^[\d\s()+.-]{7,30}$/.test(v), clabe: (v) => /^\d{18}$/.test(v), account: (v) => /^[\d\s-]{4,30}$/.test(v) && !hasCardNumber(v), long: (v) => !hasCardNumber(v),
+  tel: isPhone, clabe: (v) => /^\d{18}$/.test(v), account: (v) => /^[\d\s-]{4,30}$/.test(v) && !hasCardNumber(v), long: (v) => !hasCardNumber(v),
 };
 
 /** Entrega solo los campos definidos. `errors` trae los que hay que corregir, en el orden del formulario. */
@@ -95,7 +96,7 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
       out = value === undefined || value === null || value === "" ? 0 : Number(value);
       bad = !Number.isInteger(out) || (out as number) < 0 || (out as number) > (type === "percent" ? 100 : 365) || (!!required && !out);
     } else {
-      const text = typeof value === "string" ? value.trim().slice(0, type === "long" ? 5000 : 500) : "";
+      const typed = typeof value === "string" ? value.trim().slice(0, type === "long" ? 5000 : 500) : "", text = type === "tel" ? cleanPhone(typed) : typed;
       out = text || undefined;
       bad = text ? (type === "select" ? !options[from!]?.includes(text) : checks[type]?.(text) === false) : !!required;
     }

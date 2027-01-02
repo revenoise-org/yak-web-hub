@@ -8,7 +8,7 @@ const es: WebStrings = {
   free: "Gratis", from: "Desde", askSchedule: "Pregunta en recepción el horario de esta semana", whatsapp: "Escribir a recepción",
   source: "Fuente",
   agenda: {guests: "Huéspedes", visitors: "Visitantes", until: "Hasta el", status: {approved: "Confirmado", scheduled: "Programado", pending: "Por confirmar"}},
-  form: { name: "Nombre", phone: "Teléfono", email: "Correo", date: "Fecha", time: "Hora", people: "Personas", notes: "¿Algo que debamos saber?", optional: "opcional", contactHint: "Déjanos un teléfono o un correo para confirmarte.", send: "Pedir mesa", sending: "Enviando…",
+  form: { name: "Nombre", phone: "Teléfono", countryCode: "Código de país", email: "Correo", date: "Fecha", time: "Hora", people: "Personas", notes: "¿Algo que debamos saber?", optional: "opcional", contactHint: "Déjanos un teléfono o un correo para confirmarte.", send: "Pedir mesa", sending: "Enviando…",
     ok: "¡Listo! Tu mesa aún no está confirmada: te escribimos para confirmarla.", invalid: "Revisa los campos marcados e inténtalo de nuevo.", busy: "Demasiadas solicitudes seguidas. Espera unos minutos e inténtalo de nuevo.", failed: "No pudimos enviarla. Inténtalo de nuevo o escribe a recepción.",
     hours: "Horario para reservar",
     errors: { name: "Escribe tu nombre", contact: "Deja un teléfono o un correo válido", date: "Elige una fecha a partir de hoy", day: "Ese día no recibimos reservaciones", time: "Elige una hora", people: "Entre 1 y {max} personas" } },

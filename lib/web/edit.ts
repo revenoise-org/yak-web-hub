@@ -7,7 +7,8 @@ import { mapCoord, pointKind } from "./map";
 import { ROOM_FEATURES, serviceIcon } from "./house";
 import { WEB_LANGS } from "./langs";
 import { MAX_PEOPLE, WEEK } from "./table-form";
-import { isEmail, isPhone } from "./social";
+import { cleanPhone, isPhone } from "@/lib/phone";
+import { isEmail } from "./social";
 import { slugify } from "./rooms";
 import { isDate } from "./booking";
 
@@ -136,7 +137,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
       if (area === "" || (typeof area === "string" && Object.hasOwn(areaDrawings, area))) out.badge = { area, side: BADGE_SIDES.find((x) => x === side) ?? "left", size: BADGE_SIZES.find((x) => x === size) ?? "m" };
     }
     if (def.facts) out.facts = Object.fromEntries(def.facts.map((key) => {
-      const v = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200);
+      const typed = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200), v = key === "phone" ? cleanPhone(typed) : typed;
       if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)) || !businessFactOk(key, v) || (/^home[XY]$/.test(key) && mapCoord(v) === null) || (key === "maxPeople" && !(/^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= MAX_PEOPLE)))) errors.push(`${block.id}.${key}`);
       return [key, v];
     }));

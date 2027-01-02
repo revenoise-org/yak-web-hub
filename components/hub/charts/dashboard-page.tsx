@@ -15,7 +15,7 @@ import { can } from "@/lib/permissions/check";
 const PROVIDERS = { metrics_web: "ga4", metrics_ads: "metricool", metrics_organic: "metricool", metrics_operation: "cloudbeds" } as const;
 
 /** Pantalla de cualquier tablero de Métricas: periodo, cifras, módulos y reporte. */
-export async function DashboardPage({ id, path, query, children }: { id: DashboardId; path: string; query: SpanQuery; children?: React.ReactNode }) {
+export async function DashboardPage({ id, path, query }: { id: DashboardId; path: string; query: SpanQuery }) {
   const { denied, t, lang, viewer } = await openPage(id);
   if (denied) return denied;
   const d = await getDashboard(id, query, lang);
@@ -29,7 +29,6 @@ export async function DashboardPage({ id, path, query, children }: { id: Dashboa
       {d.problem && <div role="status" className="max-w-prose rounded-xl bg-card p-5 ring-1 ring-foreground/10"><h2 className="text-lg">{t.metrics.problem.title}</h2><p className="mt-1 text-muted-foreground">{id === "metrics_ads" && d.problem === "access" && d.detail ? t.metrics.problem.ads.replace("{detail}", d.detail) : t.metrics.problem[d.problem].replace("{name}", t.providers[PROVIDERS[id]])}{d.problem === "access" && id === "metrics_operation" && ` ${t.metrics.problem.reservations}`}</p></div>}
       <Stats items={d.kpis} />
       {d.notice && <p className="mt-4 text-muted-foreground">{d.notice}</p>}
-      {children}
       {d.funnel && <FunnelChart funnel={d.funnel} lang={lang} t={t} />}
       {!d.problem && <div className="mt-8"><Board id={id} modules={d.funnel ? d.modules.filter((m) => m.id !== "funnel") : d.modules} saved={viewer.preference.boards?.[id]} lang={lang} t={t} /></div>}
     </div>

@@ -458,7 +458,7 @@ function TableBlock({ block, ctx }: Props) {
     <section className={cn(section, "bg-agua")}>
       <div className={cn(wrap, "grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-20")}>
         <div><h2 className={h2} {...mark(ctx, block, "title")}>{say(block, "title", lang)}</h2><p className="mt-4 text-lg" {...mark(ctx, block, "text")}>{say(block, "text", lang)}</p></div>
-        {open ? <TableForm t={t.form} preview={preview} rules={tableRules(block)} /> : whatsapp && <a href={whatsapp} {...external} className={webButton("line", "self-center justify-self-start")}>{t.whatsapp}</a>}
+        {open ? <TableForm t={t.form} lang={lang} preview={preview} rules={tableRules(block)} /> : whatsapp && <a href={whatsapp} {...external} className={webButton("line", "self-center justify-self-start")}>{t.whatsapp}</a>}
       </div>
     </section>
   );
