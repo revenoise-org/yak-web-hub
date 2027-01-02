@@ -10,7 +10,7 @@ export interface FlyerDay<P = Picture> { /** "Wednesday". */ weekday: string; /*
 /** `P`: la foto ya cargada, o su dirección mientras no se dibuja. */
 export type Flyer<P = Picture> =
   | { kind: "activity"; item: FlyerItem<P>; /** "Wednesday, January 6". */ when: string }
-  | { kind: "day"; day: FlyerDay<P> }
+  | { kind: "day"; day: FlyerDay<P>; /** Una sola foto todo el video. Sin ella van pasando las de sus actividades. */ cover?: P }
   | { kind: "week"; title: string; range: string; days: FlyerDay<P>[]; cover?: P };
 export interface FlyerStyle {
   heading: string; body: string;
@@ -145,8 +145,9 @@ function oneDay(c: Ctx, f: Extract<Flyer, { kind: "day" }>, s: FlyerStyle, t: nu
   const photoH = Math.min(900, Math.max(400, BOTTOM - foots - 172 - title.size * 0.72 - count * 142)), now = turn(t, 1.2, durationOf(f), count);
   // Las que no tienen foto toman la de otra del mismo día.
   const shot = (i: number) => items[i].photo ?? items.find((x) => x.photo)?.photo, zoom = (local: number) => 1.02 + 0.03 * Math.max(0, local);
-  if (now.n > 0 && now.k < 1) photo(c, shot(now.n - 1), 0, 0, WIDTH, photoH, zoom(now.each + now.local), 0, colors.main);
-  c.save(); c.globalAlpha = now.n > 0 ? swing(now.k) : 1; photo(c, shot(now.n), 0, 0, WIDTH, photoH, zoom(now.n ? now.local : t), 0, colors.main); c.restore();
+  if (f.cover) photo(c, f.cover, 0, 0, WIDTH, photoH, 1.02 + 0.008 * t, 0, colors.main);
+  else if (now.n > 0 && now.k < 1) photo(c, shot(now.n - 1), 0, 0, WIDTH, photoH, zoom(now.each + now.local), 0, colors.main);
+  if (!f.cover) { c.save(); c.globalAlpha = now.n > 0 ? swing(now.k) : 1; photo(c, shot(now.n), 0, 0, WIDTH, photoH, zoom(now.n ? now.local : t), 0, colors.main); c.restore(); }
   const titleY = photoH + 96 + title.size * 0.72;
   pill(c, day.date, M, photoH - 38, at(t, 0.2), `700 38px ${s.body}`, colors.accent, colors.ink);
   c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`; rise(c, title.lines[0], M - 4, titleY, title.size, at(t, 0.35, 0.8));
