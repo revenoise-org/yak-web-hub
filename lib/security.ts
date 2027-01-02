@@ -30,12 +30,13 @@ export function webPolicy(path: string): string {
   });
 }
 
-/** El Hub es más estricto: solo corre lo que lleva el sello de esa visita, y solo habla con este servidor y con el almacén. */
+/** El Hub es más estricto: solo corre lo que lleva el sello de esa visita, y solo habla con este servidor, con el almacén y con la subida a Drive. */
 export function hubPolicy(nonce: string, store = ""): string {
   const box = store && ` ${new URL(store).origin}`;
   return join({
     "default-src": "'self'", "script-src": `'self' 'nonce-${nonce}'${dev()}`, "style-src": "'self' 'unsafe-inline'", "img-src": `'self' data: blob:${box}`, "media-src": `'self' blob:${box}`, "font-src": "'self' data:",
-    "connect-src": `'self'${box}`, "frame-src": "'self'", "form-action": `'self'${box} https://accounts.google.com`, ...ALWAYS,
+    // A Google solo le habla para dejar los flyers en Drive.
+    "connect-src": `'self'${box} https://www.googleapis.com/upload/drive/`, "frame-src": "'self'", "form-action": `'self'${box} https://accounts.google.com`, ...ALWAYS,
   });
 }
 /** Los archivos que se descargan ya traen su propio candado. */

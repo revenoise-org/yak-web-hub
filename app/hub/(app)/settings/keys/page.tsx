@@ -21,7 +21,7 @@ export default async function KeysPage() {
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">{k.later}</p>
       <p className="mt-2 mb-6 max-w-prose text-sm text-muted-foreground">{k.claude} {canOpenPage(viewer, "settings_account") && <Link href="/settings/account" className="underline underline-offset-4">{all.report.goAccount}</Link>}</p>
       <div className="flex flex-col gap-8">{providers.map((p) => (
-        <section key={p.id}><SectionHead title={all.providers[p.id]} />
+        <section key={p.id}><SectionHead title={all.providers[p.id]} />{p.id === "google_flyers" && <p className="mb-3 max-w-prose text-sm text-muted-foreground">{k.flyers}</p>}
           <Table label={all.providers[p.id]} head={[{ label: all.columns.key }, { label: all.columns.state, className: "md:w-72" }, { label: all.shell.actions, className: "text-right md:w-48" }]}>
             {p.vars.map((v) => <Row key={v.name}><Cell><code className="text-sm break-all">{v.name}</code></Cell>
               <Cell label={all.columns.state}><Light state={v.from ? "good" : "warn"} label={v.from ? `${t.isSet}${v.last4 ? `, ${t.endsIn} ${v.last4}` : ""}` : t.missing} />{v.from && <span className="block text-xs text-muted-foreground">{v.from === "file" ? k.fromFile : `${k.updated} ${formatDateTime(v.updatedAt!, lang)}`}</span>}</Cell>

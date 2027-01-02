@@ -13,9 +13,9 @@ import { store, systemStore } from "./store";
 import type { AlertRule, AuditEntry, HubLang, Id, Outage, Provider } from "./types";
 
 /** Estado de plataformas y conexiones, caídas documentadas, registro de todo y avisos. */
-const CONNECTIONS = ["cloudbeds", "metricool", "ga4", "google_drive"] as const satisfies readonly Provider[];
+const CONNECTIONS = ["cloudbeds", "metricool", "ga4", "google_drive", "google_flyers"] as const satisfies readonly Provider[];
 const STALE = 5 * 60_000, KEEP = 300;
-const NAMES: Record<string, string> = { vercel: "Vercel", github: "GitHub", supabase: "Supabase", claude: "Claude", cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", google_drive: "Google Drive" };
+const NAMES: Record<string, string> = { vercel: "Vercel", github: "GitHub", supabase: "Supabase", claude: "Claude", cloudbeds: "Cloudbeds", metricool: "Metricool", ga4: "Google Analytics", google_drive: "Google Drive", google_flyers: "Google Drive (flyers)" };
 
 export async function getMonitoring() {
   const viewer = await authorize("monitoring", "view");

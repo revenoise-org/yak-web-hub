@@ -12,6 +12,11 @@ const es = {
     qrRules: "PNG, JPG, WebP o SVG. Cuadrado, de 500 × 500 px o más, y hasta 2 MB. Pruébalo con tu celular antes de publicar.",
     qrErrors: { type: "Ese archivo no se puede usar. Sube un PNG, JPG, WebP o SVG.", size: "El archivo pesa más de 2 MB.", small: "La imagen es muy chica. Sube una de 500 × 500 px o más.", square: "La imagen debe ser cuadrada. Recórtala y vuelve a subirla." },
     badSettings: "No se guardó. Revisa que el enlace empiece con https:// y que los textos no sean muy largos.",
+    drive: {
+      title: "Google Drive", upload: "Subir a Drive", uploadAll: "Subir pendientes a Drive", sending: "Subiendo", open: "Abrir la carpeta", checking: "Revisando Drive…", retry: "Revisar otra vez",
+      saved: "En Drive", old: "Por actualizar", none: "Sin subir", all: "Todo está en Drive y al día.", pending: "por subir o actualizar", done: "Listo. Ya están en Drive.", extra: "En la carpeta hay videos que ya no corresponden a la agenda. Bórralos en Drive si no los necesitas:", goKeys: "Ir a Llaves",
+      problems: { unset: "Para subir los flyers, falta conectar tu carpeta en Settings → Llaves.", link: "El enlace no es de una carpeta de Drive. Revísalo en Settings → Llaves.", closed: "La cuenta de servicio no ve la carpeta. Agrégala a la unidad compartida como Colaborador.", mine: "La carpeta está en Mi unidad. Debe estar dentro de una unidad compartida.", read: "La cuenta de servicio ve la carpeta, pero no puede guardar. Cámbiala a Colaborador.", access: "Google no aceptó la conexión. Revisa el correo y la llave en Settings → Llaves.", down: "Google Drive no respondió. Intenta otra vez en unos minutos." },
+    },
     music: {
       title: "Biblioteca de música", label: "Música", auto: "Automática", none: "Sin música", intro: "Usa música que permita uso comercial en redes. El Hub elige una según el ambiente, y puedes cambiarla en cada flyer.",
       add: "Agregar una canción", file: "Canción", choose: "Elegir archivo", rules: "MP3, M4A o WAV, de 10 segundos a 10 minutos y hasta 12 MB.",
@@ -36,6 +41,11 @@ const en: FlyerStrings = {
     qrRules: "PNG, JPG, WebP or SVG. Square, 500 × 500 px or larger, up to 2 MB. Test it with your phone before posting.",
     qrErrors: { type: "That file can't be used. Upload a PNG, JPG, WebP or SVG.", size: "The file is over 2 MB.", small: "The image is too small. Upload one of 500 × 500 px or more.", square: "The image must be square. Crop it and upload it again." },
     badSettings: "Not saved. Check that the link starts with https:// and that the text isn't too long.",
+    drive: {
+      title: "Google Drive", upload: "Upload to Drive", uploadAll: "Upload pending to Drive", sending: "Uploading", open: "Open the folder", checking: "Checking Drive…", retry: "Check again",
+      saved: "In Drive", old: "Needs update", none: "Not uploaded", all: "Everything is in Drive and up to date.", pending: "to upload or update", done: "Done. They're in Drive.", extra: "The folder has videos that no longer match the agenda. Delete them in Drive if you don't need them:", goKeys: "Go to Keys",
+      problems: { unset: "To upload flyers, connect your folder in Settings → Keys.", link: "The link isn't a Drive folder. Check it in Settings → Keys.", closed: "The service account can't see the folder. Add it to the shared drive as a Contributor.", mine: "The folder is in My Drive. It must be inside a shared drive.", read: "The service account can see the folder but can't save. Change it to Contributor.", access: "Google didn't accept the connection. Check the email and key in Settings → Keys.", down: "Google Drive didn't respond. Try again in a few minutes." },
+    },
     music: {
       title: "Music library", label: "Music", auto: "Automatic", none: "No music", intro: "Use music that allows commercial use on social media. The Hub picks one by mood, and you can change it on each flyer.",
       add: "Add a song", file: "Song", choose: "Choose file", rules: "MP3, M4A or WAV, 10 seconds to 10 minutes, up to 12 MB.",

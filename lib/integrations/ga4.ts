@@ -1,43 +1,28 @@
 import "server-only";
-import { createSign } from "node:crypto";
 import { webPaths } from "@/client/content/paths";
 import { houseToday } from "@/lib/web/booking";
 import type { HubLang } from "@/lib/data/types";
 import { WEB_LANGS } from "@/lib/web/langs";
+import { cleanKey, robotToken } from "./google-robot";
 import { ConnectionError, freshness, lane, remember } from "./remember";
 import type { Count, DateRange, WebReport } from "./types";
 
 /** Google Analytics 4, solo lectura, con una cuenta de servicio. */
-const API = "https://analyticsdata.googleapis.com/v1beta", TOKEN = "https://oauth2.googleapis.com/token", queue = lane(4);
+const API = "https://analyticsdata.googleapis.com/v1beta", queue = lane(4);
 const both = (es: string, en = es): Record<HubLang, string> => ({ es, en });
 interface Config { property: string; email: string; key: string }
 
 async function settings(): Promise<Config | null> {
   const { readKey } = await import("@/lib/data/keys");
   const [property, email, key] = await Promise.all([readKey("YAK_GA4_PROPERTY_ID"), readKey("YAK_GA4_CLIENT_EMAIL"), readKey("YAK_GA4_PRIVATE_KEY")]);
-  // Copiada del archivo de Google, la llave trae "\n" escrito y a veces comillas.
-  return property && email && key ? { property: property.replace(/^properties\//, ""), email, key: key.replace(/^"|",?$/g, "").replaceAll("\\n", "\n") } : null;
+  return property && email && key ? { property: property.replace(/^properties\//, ""), email, key: cleanKey(key) } : null;
 }
 export const isConnected = async () => !!(await settings());
-
-let pass: { for: string; token: string; until: number } | undefined;
-async function token({ email, key }: Config): Promise<string> {
-  if (pass?.for === email && pass.until > Date.now()) return pass.token;
-  const part = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url"), now = Math.floor(Date.now() / 1000);
-  const head = `${part({ alg: "RS256", typ: "JWT" })}.${part({ iss: email, scope: "https://www.googleapis.com/auth/analytics.readonly", aud: TOKEN, iat: now, exp: now + 3600 })}`;
-  let signed: string;
-  try { signed = createSign("RSA-SHA256").update(head).sign(key, "base64url"); } catch { throw new ConnectionError("ga4", "access", "llave privada inválida"); }
-  const res = await fetch(TOKEN, { method: "POST", body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${signed}` }), signal: AbortSignal.timeout(12_000), cache: "no-store" }).catch(() => { throw new ConnectionError("ga4", "down"); });
-  if (!res.ok) throw new ConnectionError("ga4", res.status < 500 ? "access" : "down", String(res.status));
-  const made = (await res.json()) as { access_token: string; expires_in: number };
-  pass = { for: email, token: made.access_token, until: Date.now() + (made.expires_in - 120) * 1000 };
-  return made.access_token;
-}
 
 type Row = { name: string; values: number[] };
 interface Ask { by?: string; metrics: string[]; limit?: number }
 async function ask(config: Config, { from, to }: DateRange, asks: Ask[]): Promise<Row[][]> {
-  const bearer = await token(config);
+  const bearer = await robotToken("ga4", config, "https://www.googleapis.com/auth/analytics.readonly");
   const res = await queue(() => fetch(`${API}/properties/${encodeURIComponent(config.property)}:batchRunReports`, {
     method: "POST", headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" }, signal: AbortSignal.timeout(20_000), cache: "no-store",
     body: JSON.stringify({ requests: asks.map((a) => ({ dateRanges: [{ startDate: from, endDate: to }], ...(a.by && { dimensions: [{ name: a.by }] }), metrics: a.metrics.map((name) => ({ name })), limit: String(a.limit ?? 400), ...(a.by !== "date" && { orderBys: [{ metric: { metricName: a.metrics[0] }, desc: true }] }) })) }),
