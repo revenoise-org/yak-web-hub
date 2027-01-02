@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { seed } from "@/data/seed";
-import type { DbRow } from "@/lib/data/db-store";
+import { createDbStore, type DbRow } from "@/lib/data/db-store";
 import { access, fieldAccess } from "@/lib/permissions/check";
 import { ACTIONS, SECTIONS, SENSITIVE_FIELDS } from "@/lib/permissions/types";
 import { connection, fill, openBase, run, type Who } from "./base";
@@ -207,4 +207,11 @@ describe("orden de la base", () => {
     const slow = await pg.query("select conrelid::regclass::text t, a.attname from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1] where contype = 'f' and connamespace = 'public'::regnamespace and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = a.attnum)");
     expect(slow.rows).toEqual([]);
   });
+});
+
+test("el segundo donde empieza una canción vuelve como número, y su fecha como fecha", async () => {
+  const songs = createDbStore(() => connection(pg, server)), base = { mood: "calm" as const, duration: 90.5, file: { id: "f", name: "ejemplo.mp3", type: "audio/mpeg", size: 10 }, createdAt: "2026-12-01T10:00:00.000Z" };
+  const rows = [{ ...base, id: "s-cero", name: "Desde el inicio", startAt: 0 }, { ...base, id: "s-medio", name: "A la mitad", startAt: 12.5 }];
+  await songs.add("songs", rows);
+  expect(await songs.read("songs")).toEqual(rows);
 });
