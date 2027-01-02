@@ -11,14 +11,14 @@ import { fileName } from "./settings";
 /** Lo que Super admin elige para el flyer de una promo. Lo que falta se decide solo. */
 export interface PromoLook { /** Uno o dos dibujos, para cuando no hay foto. */ art?: ArtId[]; back?: PromoBack; /** Texto del sello. */ badge?: string; /** Detalle bajo la hora. */ text?: string }
 /** Lo que un flyer necesita de una promo. Las condiciones internas nunca pasan por aquí. */
-export interface FlyerPromo { id: string; name: string; text: string; price: number; startTime: string; endTime: string; moreTimes?: Hours[]; /** 1 es lunes. */ days: number[]; validFrom?: string; validTo?: string }
+export interface FlyerPromo { id: string; name: string; text: string; price: number; deal?: string; startTime: string; endTime: string; moreTimes?: Hours[]; /** 1 es lunes. */ days: number[]; validFrom?: string; validTo?: string }
 
 const isoDay = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
 /** Las promos encendidas que valen por lo menos un día de esa semana, por hora. */
 export function promosOfWeek(promos: readonly BarPromo[], startsOn: string): FlyerPromo[] {
   const dates = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(startsOn, n));
   return promos.filter((p) => p.active && dates.some((d) => p.days.includes(isoDay(d)) && (!p.validFrom || p.validFrom <= d) && (!p.validTo || p.validTo >= d)))
-    .map(({ id, name, description, price, startTime, endTime, moreTimes, days, validFrom, validTo }) => ({ id, name: oneText(name), text: oneText(description), price, startTime, endTime, ...(moreTimes?.length && { moreTimes }), days, ...(validFrom && { validFrom }), ...(validTo && { validTo }) }))
+    .map(({ id, name, description, price, deal, startTime, endTime, moreTimes, days, validFrom, validTo }) => ({ id, name: oneText(name), text: oneText(description), price, ...(deal && { deal }), startTime, endTime, ...(moreTimes?.length && { moreTimes }), days, ...(validFrom && { validFrom }), ...(validTo && { validTo }) }))
     .sort((a, b) => hoursOf(a)[0].startTime.localeCompare(hoursOf(b)[0].startTime) || a.name.localeCompare(b.name));
 }
 
@@ -35,9 +35,9 @@ export function daysText(days: readonly number[], lang: HubLang): string {
   if (list.length > 2 && list.at(-1)! - list[0] === list.length - 1) return upper(`${name(list[0], "long")} ${w.to} ${name(list.at(-1)!, "long")}`);
   return upper(list.length > 2 ? list.map((d) => name(d, "short")).join(", ") : list.map((d) => name(d, "long")).join(` ${w.and} `));
 }
-/** El sello: lo que dice la promo ("2x1", "20%") o su precio. */
-export const badgeOf = (p: Pick<FlyerPromo, "name" | "price">, prices: boolean): string | undefined =>
-  prices && p.price > 0 ? `$${p.price.toLocaleString("en-US")}` : /\b\d ?x ?\d\b|\b\d{1,2} ?%/i.exec(p.name)?.[0].replace(/\s/g, "").toLowerCase();
+/** El sello: su oferta ("2x1"); si no tiene, su precio o lo que diga su nombre. */
+export const badgeOf = (p: Pick<FlyerPromo, "name" | "price" | "deal">, prices: boolean): string | undefined =>
+  p.deal ? p.deal : prices && p.price > 0 ? `$${p.price.toLocaleString("en-US")}` : /\b\d ?x ?\d\b|\b\d{1,2} ?%/i.exec(p.name)?.[0].replace(/\s/g, "").toLowerCase();
 /** Recorta en una palabra completa. */
 const short = (text: string, max = 90) => { const t = text.replace(/\s+/g, " ").trim(); return t.length <= max ? t : `${t.slice(0, max).replace(/[\s,.;:]+\S*$/, "")}…`; };
 const BACKS = ["main", "warm", "accent"] as const;
@@ -49,7 +49,7 @@ export function planPromos(startsOn: string, promos: FlyerPromo[], { lang, price
   const w = words[lang], long = say(lang, { month: "long", day: "numeric" }), utc = (d: string) => new Date(`${d}T00:00:00Z`), range = long.formatRange(utc(startsOn), utc(addDays(startsOn, 6))).replace(/\s/g, " ");
   const items = promos.map((p, i): PromoItem<string> => {
     const look = looks[p.id] ?? {}, hours = hoursOf(p), night = hours.every((h) => h.startTime >= "20:00" || h.startTime < "05:00"), badge = look.badge || badgeOf(p, prices), text = look.text || short(p.text), photo = photos[p.id];
-    return { name: p.name, when: daysText(p.days, lang), time: hoursText(p, lang === "es" ? "es-MX" : "en-US"), times: hours.map(hoursRange), art: look.art?.length ? look.art : artFor(p.name, p.text), back: look.back ?? (night ? "night" : BACKS[i % 3]), ...(badge && { badge }), ...(text && { text }), ...(p.validTo && { until: `${w.until} ${long.format(utc(p.validTo))}` }), ...(photo && { photo }) };
+    return { name: p.name, when: daysText(p.days, lang), time: hoursText(p, lang === "es" ? "es-MX" : "en-US"), times: hours.map(hoursRange), art: look.art?.length ? look.art : artFor(p.name, p.text, p.deal ?? ""), back: look.back ?? (night ? "night" : BACKS[i % 3]), ...(badge && { badge }), ...(text && { text }), ...(p.validTo && { until: `${w.until} ${long.format(utc(p.validTo))}` }), ...(photo && { photo }) };
   });
   const used = new Map<string, number>(), once = (name: string) => { const k = name.toLowerCase(), n = (used.get(k) ?? 0) + 1; used.set(k, n); return n > 1 ? `${name}-${n}` : name; };
   const named = (key: string, slug: string) => { const usual = `${startsOn}-${slug}`; return { key, usual, file: once(fileName(names[key] ?? "", startsOn) || usual) }; };

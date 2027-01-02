@@ -7,7 +7,7 @@ import { asOneText, oneText } from "@/lib/web/localized";
 
 /** Un solo lugar define cada formulario del Hub: de aquí salen la pantalla y la revisión en el servidor. */
 export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "times" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines" | "tags" | "percent" | "count";
-export interface FieldDef { key: string; type: FieldType; required?: true; /** Lista de opciones. */ from?: OptionKey; /** Solo se pide si la categoría es talento. */ talentOnly?: true }
+export interface FieldDef { key: string; type: FieldType; required?: true; /** Lista de opciones. */ from?: OptionKey; /** Solo se pide si la categoría es talento. */ talentOnly?: true; /** Cuántas letras caben. */ max?: number }
 export type OptionKey = "talents" | "webItems" | "colors" | "types" | "genres" | "themes" | "dresscodes" | "categories" | "kinds" | "people" | "linkCategories" | "contactStatuses" | "tones" | "tags" | "calendar";
 export type Options = Partial<Record<OptionKey, string[]>>;
 
@@ -28,7 +28,7 @@ export const forms = {
     ...times, ...prices, f("themeId", "select", { from: "themes" }), f("dresscodeId", "select", { from: "dresscodes" }), f("mediaUrl", "url"), web, f("description", "localized_long"), notes,
   ],
   genre: catalog, event_type: catalog, theme: catalog, dresscode: catalog,
-  promo: [f("name", "localized", must), f("description", "localized_long"), ...times, f("moreTimes", "times"), f("price", "money"), f("days", "days"), f("validFrom", "date"), f("validTo", "date"), f("internalTerms", "long"), f("active", "check")],
+  promo: [f("name", "localized", must), f("description", "localized_long"), ...times, f("moreTimes", "times"), f("deal", "text", { max: 12 }), f("price", "money"), f("days", "days"), f("validFrom", "date"), f("validTo", "date"), f("internalTerms", "long"), f("active", "check")],
   contact: [
     f("categoryId", "select", { from: "categories", ...must }), f("statusId", "select", { from: "contactStatuses" }), f("firstName", "text", must), f("lastName", "text"), f("phone", "tel"), f("email", "email"),
     f("stageName", "text", talent), f("country", "text", talent), f("instagram", "url", talent), f("mixesUrl", "url", talent),
@@ -74,7 +74,7 @@ const checks: Partial<Record<FieldType, (v: string) => boolean>> = {
 export function readForm(defs: readonly FieldDef[], input: unknown, options: Options): { data: FormValues; errors: string[] } {
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
   const data: FormValues = {}, errors: string[] = [];
-  for (const { key, type, required, from } of defs) {
+  for (const { key, type, required, from, max = 500 } of defs) {
     const value = raw[key];
     let out: FormValue, bad = false;
     if (type === "check") out = value === true;
@@ -105,7 +105,7 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
     } else {
       const typed = typeof value === "string" ? value.trim().slice(0, type === "long" ? 5000 : 500) : "", text = type === "tel" ? cleanPhone(typed) : type === "time" ? cleanTime(typed) : typed;
       out = text || undefined;
-      bad = text ? (type === "select" ? !options[from!]?.includes(text) : checks[type]?.(text) === false) : !!required;
+      bad = text ? text.length > max && type !== "long" || (type === "select" ? !options[from!]?.includes(text) : checks[type]?.(text) === false) : !!required;
     }
     if (bad) errors.push(key); else data[key] = out;
   }

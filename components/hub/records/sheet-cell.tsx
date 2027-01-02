@@ -49,7 +49,7 @@ export function SheetCell({ form, id, title, def, value, choices, label, childre
   if (editing) {
     // Una fecha a medio escribir no borra la que ya estaba.
     const read = (el: HTMLInputElement, back?: boolean) => close(def.type === "money" ? Number(el.value || 0) : el.value.trim() || undefined, !el.validity.badInput, back);
-    return <input autoFocus aria-label={name} type={inputs[def.type] ?? "text"} defaultValue={(value as string | number) ?? ""} maxLength={500} {...(def.type === "money" && { min: 0, step: "any", inputMode: "decimal" as const })} className={box}
+    return <input autoFocus aria-label={name} type={inputs[def.type] ?? "text"} defaultValue={(value as string | number) ?? ""} maxLength={def.max ?? 500} {...(def.type === "money" && { min: 0, step: "any", inputMode: "decimal" as const })} className={box}
       onFocus={(e) => { if (def.type !== "date") e.currentTarget.select(); }} onBlur={(e) => read(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); read(e.currentTarget, true); } if (e.key === "Escape") close(undefined, false, true); }} />;
   }
   return (

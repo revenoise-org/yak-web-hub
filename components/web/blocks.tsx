@@ -422,7 +422,7 @@ function Promos({ block, ctx }: Props) {
                 {/* Con descripción, el horario ya viene ahí, salvo que tenga varios y el texto no los diga. */}
                 {(!pickText(p.description, lang) || (p.moreTimes && !/\d:\d\d/.test(pickText(p.description, lang)))) && <p className="first-letter:uppercase">{p.days.length < 7 && `${p.days.map((d) => dayName(d, lang)).join(", ")}, `}{hoursText(p, LOCALES[lang])}</p>}
                 {p.validTo && <p className="text-sm">{t.agenda.until} {new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${p.validTo}T00:00:00Z`))}</p>}</div>
-              <p className="font-heading text-2xl font-bold">{p.price === 0 ? t.free : money(p.price, lang)}</p>
+              <p className="font-heading text-2xl font-bold">{p.deal ?? (p.price === 0 ? t.free : money(p.price, lang))}</p>
             </li>
           ))}
         </ul>

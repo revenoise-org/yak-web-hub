@@ -131,6 +131,7 @@ describe("versión pública", () => {
     const list = [p, { ...p, id: "x", active: false }, { ...p, id: "y", validTo: "2026-12-28" }, { ...p, id: "z", validFrom: "2027-01-01" }];
     expect(publicPromos(list, settings, today).map((x) => x.id)).toEqual([p.id]);
     expect(JSON.stringify(publicPromos(list, settings, today))).not.toContain("internalTerms");
+    expect(publicPromos([{ ...p, deal: "2x1" }], settings, today)[0].deal).toBe("2x1");
     const more = [{ startTime: "21:00", endTime: "22:00" }];
     expect(publicPromos([{ ...p, moreTimes: more }], settings, today)[0].moreTimes).toEqual(more);
     expect(publicPromos(list, { ...settings, showPromos: false }, today)).toEqual([]);

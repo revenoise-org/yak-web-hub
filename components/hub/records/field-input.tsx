@@ -70,7 +70,7 @@ export function FieldInput({ def, value, onChange, choices, addable, error, rows
   } else {
     const number = def.type === "money" || def.type === "percent" || def.type === "count";
     control = <input {...common} type={inputTypes[def.type] ?? "text"} {...(number && { min: 0, step: def.type === "money" ? "any" : 1, inputMode: "decimal" as const })} {...((def.type === "clabe" || def.type === "account") && { inputMode: "numeric" as const, autoComplete: "off" })}
-      maxLength={500} value={(value as string | number) ?? ""} onChange={(e) => onChange(number && e.target.value !== "" ? Number(e.target.value) : e.target.value)} />;
+      maxLength={def.max ?? 500} value={(value as string | number) ?? ""} onChange={(e) => onChange(number && e.target.value !== "" ? Number(e.target.value) : e.target.value)} />;
   }
   return <div><label htmlFor={id} className="block text-sm font-medium">{label}{def.required && <span aria-hidden> *</span>}</label>{control}{note}</div>;
 }
