@@ -4,7 +4,7 @@ import { as, freshData } from "./setup";
 import { mocks } from "./mocks";
 import { stayReportOf, readStay, type Stay } from "@/lib/integrations/stays";
 import { heardKey } from "@/lib/web/heard-groups";
-import { cleanCosts, earnedIn, investedIn, roiOf } from "@/lib/hub/innovation";
+import { cleanCosts, copyMonths, earnedIn, investedIn, roiOf } from "@/lib/hub/innovation";
 import { heardOptions } from "@/lib/web/heard";
 import { webStrings } from "@/lib/i18n/web";
 
@@ -61,6 +61,11 @@ describe("ROI de innovación", () => {
     expect(investedIn(costs, { from: "2026-12-01", to: "2027-02-28" })).toBe(9300);
     expect(earnedIn(costs, [{ date: "2026-10-31", webRevenue: 500 }, { date: "2026-11-01", webRevenue: 40 }, { date: "2026-12-01", webRevenue: 2 }])).toBe(42);
     expect([roiOf(400, 100), roiOf(50, 100), roiOf(50, 0)]).toEqual([300, -50, undefined]);
+  });
+  test("una copia nace en el mes que sigue", () => {
+    expect(copyMonths({ fromMonth: "2026-12", untilMonth: "", once: true })).toEqual({ fromMonth: "2027-01", untilMonth: "" });
+    expect(copyMonths({ fromMonth: "2026-08", untilMonth: "2026-10", once: false })).toEqual({ fromMonth: "2026-11", untilMonth: "" });
+    expect(copyMonths({ fromMonth: "2026-08", untilMonth: "", once: false })).toEqual({ fromMonth: "2026-08", untilMonth: "" });
   });
   test("la lista se revisa completa", () => {
     const ok = { name: " Web ", amount: "100", fromMonth: "2027-01", untilMonth: "" };

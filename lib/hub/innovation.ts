@@ -1,8 +1,13 @@
 import type { InnovationCost } from "@/lib/data/types";
 
 /** Presupuesto de innovación y su retorno. Los meses van como "2027-01" y los montos en pesos. */
-export const MAX_COSTS = 40, MAX_AMOUNT = 99_999_999;
+export const MAX_COSTS = 200, MAX_AMOUNT = 99_999_999;
 const isMonth = (v: unknown): v is string => typeof v === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(v);
+
+export const monthAfter = (month: string) => { const [y, m] = month.split("-").map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; };
+/** Con qué meses nace una copia: un pago único pasa al mes siguiente, y uno con fin sigue donde terminó. Uno que no termina se copia igual. */
+export const copyMonths = ({ fromMonth, untilMonth, once }: { fromMonth: string; untilMonth: string; once: boolean }) =>
+  once ? { fromMonth: isMonth(fromMonth) ? monthAfter(fromMonth) : fromMonth, untilMonth: "" } : { fromMonth: isMonth(untilMonth) ? monthAfter(untilMonth) : fromMonth, untilMonth: "" };
 
 /** Revisa la lista completa. `null`: hay algo que no es válido y no se guarda nada. */
 export function cleanCosts(input: unknown, newId: () => string): InnovationCost[] | null {
