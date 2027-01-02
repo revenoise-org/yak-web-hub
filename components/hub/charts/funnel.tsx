@@ -5,7 +5,7 @@ import type { HubStrings } from "@/lib/i18n/hub";
 import { cn } from "@/lib/utils";
 
 /** Embudo por etapas: el ancho de la figura es la gente que queda. De lado en computadora, hacia abajo en celular. Cada cifra va escrita. */
-export function FunnelChart({ funnel: { stages, worst }, span, lang, t }: { funnel: Funnel; span: number; lang: HubLang; t: HubStrings }) {
+export function FunnelChart({ funnel: { stages, worst }, lang, t }: { funnel: Funnel; lang: HubLang; t: HubStrings }) {
   const f = t.funnel, num = (n: number) => formatNumber(n, lang), pct = (n: number) => `${formatNumber(n, lang, n < 10 ? 1 : 0)}%`;
   const sign = (n: number, unit: string) => { const r = Math.round(n * 10) / 10; return r === 0 ? t.metrics.same : `${r > 0 ? "+" : ""}${formatNumber(r, lang, 1)}${unit}`; };
   const bad = stages.find((s) => s.key === worst), last = stages[stages.length - 1];
@@ -31,7 +31,7 @@ export function FunnelChart({ funnel: { stages, worst }, span, lang, t }: { funn
             </dl>
           </li>);
       })}</ol>
-      <p className="mt-4 text-xs text-muted-foreground">{f.note.replace("{n}", String(span))}</p>
+      <p className="mt-4 text-xs text-muted-foreground">{f.note}</p>
     </section>
   );
 }

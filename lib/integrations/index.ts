@@ -1,19 +1,24 @@
 import "server-only";
 import type { Provider } from "@/lib/data/types";
-import { houseToday } from "@/lib/web/booking";
+import { addDays, houseToday } from "@/lib/web/booking";
+import * as real from "./cloudbeds";
 import { brandFiles } from "./drive";
+import * as ga4Real from "./ga4";
+import * as metricoolReal from "./metricool";
 import * as sample from "./sample";
 import type { DateRange } from "./types";
 
 /**
- * Conexiones externas. Google Drive ya es real (./drive), y Cloudbeds lo es para la web (./cloudbeds). Lo de aquí, para Operación y Métricas, da datos de ejemplo; en la fase 7 cada función llama al servicio real.
- * Ninguna recibe la marca de Metricool: se toma de YAK_METRICOOL_BRAND_ID, aquí en el servidor.
+ * Conexiones externas. Métricas lee Cloudbeds, Metricool y Google Analytics de verdad en cuanto sus llaves están puestas; mientras, da datos de ejemplo.
+ * Cuartos, Disponibilidad y Promociones siguen con ejemplos. Nadie elige la marca de Metricool: sale de YAK_METRICOOL_BRAND_ID.
  */
-export const isSample = (provider: Provider) => provider !== "google_drive" && provider !== "pagespeed";
-export const ga4 = { report: async (range: DateRange) => sample.webReport(range) };
-export const metricool = { ads: async (range: DateRange) => sample.adsReport(range), organic: async (range: DateRange) => sample.organicReport(range) };
+export async function isSample(provider: Provider): Promise<boolean> {
+  return provider === "cloudbeds" ? !(await real.isConnected()) : provider === "metricool" ? !(await metricoolReal.isConnected()) : provider === "ga4" ? !(await ga4Real.isConnected()) : provider === "google_calendar";
+}
+export const ga4 = { report: async (range: DateRange) => (await ga4Real.report(range)) ?? sample.webReport(range) };
+export const metricool = { ads: async (range: DateRange) => (await metricoolReal.ads(range)) ?? sample.adsReport(range), organic: async (range: DateRange, how?: { light?: boolean }) => (await metricoolReal.organic(range, how)) ?? sample.organicReport(range) };
 export const cloudbeds = {
-  stays: async (range: DateRange) => sample.stayReport(range),
+  stays: async (range: DateRange) => (await real.stays(range)) ?? sample.stayReport(range),
   rooms: async () => sample.rooms,
   promotions: async () => sample.promotions,
   availability: async (days: string[]) => sample.rooms.map((r) => ({ id: r.id, name: r.name, units: r.units, free: days.map((d) => sample.freeOn(r, d)) })),
@@ -30,11 +35,11 @@ export const providers: { id: Provider; vars: { name: string; secret: boolean }[
   { id: "google_drive", vars: [{ name: "YAK_DRIVE_API_KEY", secret: true }, { name: "YAK_DRIVE_FOLDER_ID", secret: false }] },
   { id: "pagespeed", vars: [{ name: "YAK_PAGESPEED_API_KEY", secret: true }] },
 ];
-/** Una prueba ligera de cada conexión, para Monitoreo. */
+/** Una prueba de cada conexión, para Monitoreo. `null`: falta poner sus llaves. */
+const yesterday = () => { const d = addDays(houseToday(), -1); return { from: d, to: d }; };
 export const checks: Partial<Record<Provider, () => Promise<unknown>>> = {
-  cloudbeds: () => cloudbeds.rooms(),
-  metricool: () => metricool.organic({ from: "2026-12-01", to: "2026-12-01" }),
-  ga4: () => ga4.report({ from: "2026-12-01", to: "2026-12-01" }),
-  /** `null`: falta poner sus llaves. */
+  cloudbeds: () => real.stays(yesterday()),
+  metricool: () => metricoolReal.organic(yesterday(), { light: true }),
+  ga4: () => ga4Real.report(yesterday()),
   google_drive: brandFiles,
 };

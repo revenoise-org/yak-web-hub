@@ -1,5 +1,6 @@
 import type { HubLang } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
+import { heardName } from "@/lib/web/heard-groups";
 import type { CalendarEvent, AdsReport, Count, DateRange, OrganicReport, Promotion, Room, StayReport, WebReport } from "./types";
 
 /** Números inventados. La misma fecha siempre da el mismo número, para que los periodos se puedan comparar. */
@@ -20,7 +21,7 @@ export function webReport(range: DateRange): WebReport {
   const days = datesOf(range).map((date) => ({ date, sessions: between(`w${date}`, 140, 260) + (weekend(date) ? 45 : 0) }));
   const sessions = sum(days.map((d) => d.sessions)), bookings = Math.round(sessions * 0.021);
   return {
-    days, sessions, users: Math.round(sessions * 0.81), bookings,
+    days, sessions, users: Math.round(sessions * 0.81), bookings, goal: "purchase",
     funnel: [...share(sessions, [["visit", both("Visitas", "Visits"), 1], ["rooms", both("Vieron habitaciones", "Viewed rooms"), 0.46], ["search", both("Buscaron fechas", "Searched dates"), 0.17], ["begin_checkout", both("Empezaron a reservar", "Started booking"), 0.062]]), { key: "purchase", name: both("Reservaron", "Booked"), count: bookings }],
     sources: share(sessions, [["search", both("Buscadores", "Search engines"), 0.41], ["social", both("Redes sociales", "Social media"), 0.27], ["direct", both("Directo", "Direct"), 0.19], ["ads", both("Anuncios", "Ads"), 0.09], ["other", both("Otros sitios", "Other sites"), 0.04]]),
     languages: share(sessions, [["en", both("Inglés", "English"), 0.44], ["es", both("Español", "Spanish"), 0.31], ["fr", both("Francés", "French"), 0.09], ["de", both("Alemán", "German"), 0.07], ["it", both("Italiano", "Italian"), 0.04], ["nl", both("Neerlandés", "Dutch"), 0.03], ["pt", both("Portugués", "Portuguese"), 0.02]]),
@@ -80,6 +81,7 @@ export function stayReport(range: DateRange): StayReport {
     stayLengths: share(reservations, [["1", both("1 noche", "1 night"), 0.24], ["2", both("2 noches", "2 nights"), 0.33], ["3", both("3 noches", "3 nights"), 0.21], ["4", both("4 a 6 noches", "4 to 6 nights"), 0.16], ["7", both("7 o más", "7 or more"), 0.06]]),
     leadTimes: share(reservations, [["0", both("El mismo día", "Same day"), 0.13], ["1", both("1 a 7 días", "1 to 7 days"), 0.31], ["8", both("8 a 30 días", "8 to 30 days"), 0.34], ["31", both("Más de 30 días", "Over 30 days"), 0.22]]),
     countries: share(reservations, [["mx", both("México", "Mexico"), 0.29], ["de", both("Alemania", "Germany"), 0.14], ["fr", both("Francia", "France"), 0.13], ["us", both("Estados Unidos", "United States"), 0.12], ["nl", both("Países Bajos", "Netherlands"), 0.09], ["gb", both("Reino Unido", "United Kingdom"), 0.08], ["other", both("Otros", "Other"), 0.15]]),
+    heard: share(reservations, [["instagram", 0.24], ["friend", 0.17], ["google", 0.13], ["ota", 0.08], ["tiktok", 0.06], ["ai", 0.03], ["facebook", 0.02]].map(([key, part]) => [key as string, heardName(key as string), part as number])),
     sources: share(reservations, [["direct", both("Web propia", "Own website"), 0.34], ["booking", both("Booking.com", "Booking.com"), 0.31], ["hostelworld", both("Hostelworld", "Hostelworld"), 0.26], ["walkin", both("En recepción", "Walk-in"), 0.09]]),
   };
 }
