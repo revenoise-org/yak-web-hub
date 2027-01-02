@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { changeRequestStatus, changeTableStatus, sendComment } from "@/app/hub/web-actions";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
@@ -8,13 +8,15 @@ import type { RequestStatus, TableReservation } from "@/lib/data/types";
 import type { HubStrings } from "@/lib/i18n/hub";
 
 export function RequestStatusSelect({ id, status, t }: { id: string; status: RequestStatus; t: HubStrings["requests"] }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useTransition(), [full, setFull] = useState(false);
   return (
-    <label className="block max-w-xs font-medium">{t.changeStatus}
-      <select value={status} disabled={pending} className={`mt-1 ${fieldClass}`} onChange={(e) => { const next = e.target.value; start(() => changeRequestStatus(id, next)); }}>
+    <div><label className="block max-w-xs font-medium">{t.changeStatus}
+      <select value={status} disabled={pending} aria-describedby="estado-nota" className={`mt-1 ${fieldClass}`} onChange={(e) => { const next = e.target.value; start(async () => setFull((await changeRequestStatus(id, next)) === "limit")); }}>
         {(Object.keys(t.status) as RequestStatus[]).map((s) => <option key={s} value={s}>{t.status[s]}</option>)}
       </select>
     </label>
+      <p id="estado-nota" role="status" className={`mt-1 max-w-prose text-sm ${full ? "text-destructive" : "text-muted-foreground"}`}>{full ? t.approveFull : t.approveHint}</p>
+    </div>
   );
 }
 

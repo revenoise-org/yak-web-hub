@@ -109,7 +109,7 @@ Valores iniciales, todos editables en Settings:
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |
 | Métricas | Web, Ads, orgánico y operación | El filtro por la marca Yak se fija en el servidor |
 | Operación | Promociones, cuartos y disponibilidad | Lo de Cloudbeds es solo lectura; las promociones manuales y el listón de la web se configuran aquí |
-| Solicitudes | Pedir cambios con adjuntos y seguir su estado | Nuevo → En revisión → En progreso → Listo o Rechazado. Contador mensual y total, sin límite |
+| Solicitudes | Pedir cambios con adjuntos y seguir su estado | Nuevo → En revisión → En progreso → Listo o Rechazado. Contador de aprobadas al mes con límite, que cambia Super admin (4 al empezar; 0 es sin límite) |
 | Editor de la web | Se edita sobre la página real: clic en un texto o foto y el cambio se ve al momento, en computadora o celular | Ver sección 8 |
 | Reservaciones de mesa | Solicitudes del formulario del restaurante | Pendiente, Confirmada, Cancelada |
 | Settings | Usuarios, niveles, permisos, listas, llaves, monitoreo y Mi cuenta (la llave de Claude de cada persona). Listas, llaves, monitoreo y reportes se dan por permiso, aunque la persona no sea Super admin | De una llave guardada solo se ven los últimos 4 caracteres |

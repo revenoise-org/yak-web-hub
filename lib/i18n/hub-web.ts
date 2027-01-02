@@ -5,11 +5,14 @@ const es = {
   notifications: { title: "Avisos", open: "Abrir avisos", unread: "sin leer", empty: "No tienes avisos.", readAll: "Marcar todos como leídos" },
   requests: {
     status: { new: "Nuevo", in_review: "En revisión", in_progress: "En progreso", done: "Listo", rejected: "Rechazado" },
-    all: "Todas", thisMonth: "este mes", total: "en total", noLimit: "sin límite", empty: "No hay solicitudes en este estado.", newOne: "Pedir un cambio",
+    all: "Todas", thisMonth: "enviadas este mes", total: "en total", empty: "No hay solicitudes en este estado.", newOne: "Pedir un cambio",
     intro: "Cuéntanos qué quieres cambiar en la web. Te avisamos cuando avance.",
     title: "Qué hay que cambiar", description: "Detalles", descriptionHint: "En qué página está y cómo debe quedar.", files: "Adjuntos", filesHint: "Hasta 5 imágenes o PDF de 8 MB cada uno.", send: "Enviar solicitud", sending: "Enviando…",
     needTitle: "Escribe qué hay que cambiar.", badFiles: "Algún archivo no es imagen o PDF, o pesa más de 8 MB. Vuelve a elegirlos.",
     back: "Todas las solicitudes", sentBy: "Enviada por", changeStatus: "Estado", comments: "Comentarios", noComments: "Aún no hay comentarios.", comment: "Escribe un comentario", addComment: "Comentar",
+    quotaTitle: "Cambios aprobados este mes", quotaOf: "de", quotaRenews: "El conteo vuelve a cero el", quotaNone: "Sin límite por mes.", quotaFull: "Ya se aprobaron todos los de este mes. Puedes mandar más solicitudes y se podrán aprobar desde el",
+    limitLabel: "Límite al mes", limitHint: "Con 0 no hay límite.", limitSave: "Guardar límite", limitSaved: "Límite guardado.", limitBad: "Escribe un número del 0 al 99.",
+    approveHint: "Al pasar a En progreso o Listo queda aprobada y cuenta para el límite del mes.", approveFull: "No se aprobó: ya se usaron los cambios de este mes. Espera al siguiente o pide a Super admin que suba el límite.",
   },
   tables: {
     status: { pending: "Pendiente", confirmed: "Confirmada", cancelled: "Cancelada" },
@@ -93,11 +96,14 @@ const en: Strings = {
   notifications: { title: "Notifications", open: "Open notifications", unread: "unread", empty: "You have no notifications.", readAll: "Mark all as read" },
   requests: {
     status: { new: "New", in_review: "In review", in_progress: "In progress", done: "Done", rejected: "Rejected" },
-    all: "All", thisMonth: "this month", total: "in total", noLimit: "no limit", empty: "No requests with this status.", newOne: "Request a change",
+    all: "All", thisMonth: "sent this month", total: "in total", empty: "No requests with this status.", newOne: "Request a change",
     intro: "Tell us what you want to change on the website. We'll let you know as it moves forward.",
     title: "What needs to change", description: "Details", descriptionHint: "Which page it's on and how it should look.", files: "Attachments", filesHint: "Up to 5 images or PDFs, 8 MB each.", send: "Send request", sending: "Sending…",
     needTitle: "Write what needs to change.", badFiles: "A file isn't an image or PDF, or is over 8 MB. Choose them again.",
     back: "All requests", sentBy: "Sent by", changeStatus: "Status", comments: "Comments", noComments: "No comments yet.", comment: "Write a comment", addComment: "Comment",
+    quotaTitle: "Changes approved this month", quotaOf: "of", quotaRenews: "The count resets on", quotaNone: "No monthly limit.", quotaFull: "All of this month's changes have been approved. You can keep sending requests, and they can be approved from",
+    limitLabel: "Monthly limit", limitHint: "0 means no limit.", limitSave: "Save limit", limitSaved: "Limit saved.", limitBad: "Enter a number from 0 to 99.",
+    approveHint: "Moving it to In progress or Done approves it and counts toward the monthly limit.", approveFull: "Not approved: this month's changes are used up. Wait for next month or ask a Super admin to raise the limit.",
   },
   tables: {
     status: { pending: "Pending", confirmed: "Confirmed", cancelled: "Cancelled" },

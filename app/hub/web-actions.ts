@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { discardPage, publishPage, restorePage, saveBlockData, saveMedia, savePage, saveSeo, type EditorResult, type SeoResult } from "@/lib/data/editor";
+import { saveRequestLimit } from "@/lib/data/appearance";
 import { addComment, createRequest, markRead, REQUEST_STATUSES, setRequestStatus, setTableStatus, TABLE_STATUSES } from "@/lib/data/hub-web";
 import { pullFromCloudbeds, pullRoomPhotos } from "@/lib/data/house";
 import { translateWeb, type TranslateResult } from "@/lib/data/translate";
@@ -31,11 +32,18 @@ export async function sendComment(requestId: string, form: FormData) {
   refresh();
 }
 
-export async function changeRequestStatus(id: string, value: string) {
+export async function changeRequestStatus(id: string, value: string): Promise<"limit" | void> {
   const status = REQUEST_STATUSES.find((s) => s === value);
   if (!status) return;
-  await setRequestStatus(String(id), status);
+  const result = await setRequestStatus(String(id), status);
   refresh();
+  return result;
+}
+
+export async function saveRequestLimitAction(value: string): Promise<boolean> {
+  const saved = await saveRequestLimit(value);
+  if (saved) refresh();
+  return saved;
 }
 
 export async function changeTableStatus(id: string, value: string) {

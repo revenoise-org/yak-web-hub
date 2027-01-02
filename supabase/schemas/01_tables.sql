@@ -220,6 +220,8 @@ create table public.hub_appearance (
   welcome jsonb,
   brand jsonb,
   modules_off text[],
+  -- Cambios de la web que se aprueban por mes; 0 es sin límite.
+  request_limit smallint check (request_limit between 0 and 99),
   updated_at timestamptz not null
 );
 
@@ -286,6 +288,7 @@ create table public.change_requests (
   status text not null check (status in ('new','in_review','in_progress','done','rejected')),
   author_id text not null references public.people (id),
   attachments jsonb not null default '[]',
+  approved_at timestamptz,
   created_at timestamptz not null,
   updated_at timestamptz not null
 );

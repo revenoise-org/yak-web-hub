@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { detectFile } from "@/lib/files";
 import { BRAND_FILE, BRAND_MAX_UPLOAD, cleanAppearance, type BrandImage } from "@/lib/hub/appearance";
 import { cleanModules } from "@/lib/hub/modules";
+import { cleanLimit } from "@/lib/hub/request-quota";
 import { audit } from "./audit";
 import { getStored, putFile } from "./files";
 import { authorize } from "./index";
@@ -29,7 +30,7 @@ export async function saveAppearance(input: unknown): Promise<boolean> {
   await authorize("settings", "edit");
   const look = cleanAppearance(input, (await listMedia()).filter((m) => m.kind === "image").map((m) => m.url));
   if (!look) return false;
-  await save((old) => ({ ...look, ...(old?.modulesOff && { modulesOff: old.modulesOff }) }));
+  await save((old) => ({ ...look, ...(old?.modulesOff && { modulesOff: old.modulesOff }), ...(old?.requestLimit !== undefined && { requestLimit: old.requestLimit }) }));
   return true;
 }
 
@@ -37,6 +38,15 @@ export async function saveAppearance(input: unknown): Promise<boolean> {
 export async function saveModules(input: unknown): Promise<void> {
   const off = cleanModules(input);
   await save((old) => { const { modulesOff: _, ...rest } = old ?? ORIGINAL_LOOK; return { ...rest, ...(off.length && { modulesOff: off }) }; });
+}
+
+/** Cuántos cambios de la web se aprueban por mes. */
+export async function saveRequestLimit(input: unknown): Promise<boolean> {
+  await authorize("settings", "edit");
+  const requestLimit = cleanLimit(input);
+  if (requestLimit === null) return false;
+  await save((old) => ({ ...old, requestLimit }));
+  return true;
 }
 
 /** Logo o ícono del Hub. Se vuelve a dibujar como imagen, también los SVG: así no lleva nada escondido. */

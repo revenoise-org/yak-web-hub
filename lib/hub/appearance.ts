@@ -53,7 +53,7 @@ export function appearanceStyle(look: Pick<HubAppearance, "colors">, theme: Them
   } as React.CSSProperties;
 }
 
-type Look = Omit<HubAppearance, "id" | "modulesOff" | "updatedAt">;
+type Look = Omit<HubAppearance, "id" | "modulesOff" | "requestLimit" | "updatedAt">;
 const object = (v: unknown) => (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
 /** Deja solo lo válido y distinto del original. `null`: hay un color que no se puede usar o una foto que no es de la biblioteca. */
 export function cleanAppearance(input: unknown, photos: string[]): Look | null {
