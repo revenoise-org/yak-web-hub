@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
 import { saveFlyerQr, saveFlyerSettings } from "@/lib/data/flyers";
+import { addSong, deleteSong, saveSong } from "@/lib/data/songs";
 import { saveInnovationCosts } from "@/lib/data/innovation";
 import { filesFrom } from "@/lib/data/uploads";
 import { MAX_BULK } from "@/lib/hub/forms";
@@ -63,6 +64,13 @@ export async function uploadFlyerQrAction(form: FormData) {
   const [file] = await filesFrom(form, "file");
   return file ? saveFlyerQr(file) : { error: "type" as const };
 }
+
+export async function addSongAction(form: FormData, fields: unknown, seconds: number) {
+  const [[song], [proof]] = await Promise.all([filesFrom(form, "song"), filesFrom(form, "proof")]);
+  return then(addSong(fields, seconds, song, proof));
+}
+export const saveSongAction = async (id: string, fields: unknown) => then(saveSong(String(id), fields));
+export const deleteSongAction = async (id: string) => then(deleteSong(String(id)));
 
 export async function saveInnovationAction(costs: unknown): Promise<boolean> {
   const saved = await saveInnovationCosts(costs);

@@ -9,6 +9,7 @@ import { getWeek } from "./agenda";
 import { audit } from "./audit";
 import { putFile } from "./files";
 import { authorize } from "./index";
+import { listSongChoices, listSongs } from "./songs";
 import { store, systemStore } from "./store";
 import { listMedia } from "./web";
 
@@ -24,14 +25,15 @@ export async function getFlyers(startsOn: string) {
     who: [...new Set([s.talentName, s.warmUpName, ...s.details].filter((x): x is string => !!x && x !== s.name[lang]))], ...(webPhoto.has(s.catalogId) && { photo: webPhoto.get(s.catalogId) }),
   }));
   const used = new Set([settings.cover, ...Object.values(settings.photos)]);
-  return { slots, settings, edit, photos: Object.fromEntries(Object.entries(urls).filter(([id]) => used.has(id))), media: edit ? images.toReversed() : [] };
+  const songs = await listSongChoices(), library = edit ? await listSongs() : [];
+  return { slots, settings, edit, songs, library, photos: Object.fromEntries(Object.entries(urls).filter(([id]) => used.has(id))), media: edit ? images.toReversed() : [] };
 }
 export type FlyersView = Awaited<ReturnType<typeof getFlyers>>;
 
 export async function saveFlyerSettings(input: unknown): Promise<boolean> {
   const { user } = await authorize("settings", "edit");
-  const [media, activities, events] = await Promise.all([listMedia(), systemStore.read("activities"), systemStore.read("events")]);
-  const flyers = cleanFlyers(input, media.filter((m) => m.kind === "image").map((m) => m.id), [...activities, ...events].map((x) => x.id));
+  const [media, activities, events, songs] = await Promise.all([listMedia(), systemStore.read("activities"), systemStore.read("events"), listSongChoices()]);
+  const flyers = cleanFlyers(input, media.filter((m) => m.kind === "image").map((m) => m.id), [...activities, ...events].map((x) => x.id), songs.map((s) => s.id));
   if (!flyers) return false;
   await store.update("agendaSettings", ([s]) => [{ ...s, flyers }]);
   await audit(user.id, "section_changed", "agenda_week");
