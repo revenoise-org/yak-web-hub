@@ -1,5 +1,6 @@
 import type { Localized } from "@/lib/data/types";
 import { cleanPhone, isPhone } from "@/lib/phone";
+import { cleanTime, isTime } from "@/lib/time";
 import { isDate } from "@/lib/web/booking";
 import { cleanText, safeUrl } from "@/lib/web/edit";
 import { asOneText, oneText } from "@/lib/web/localized";
@@ -52,8 +53,6 @@ export const isFormId = (v: unknown): v is FormId => typeof v === "string" && Ob
 export type FormValue = string | number | boolean | number[] | string[] | Localized | undefined;
 export type FormValues = Record<string, FormValue>;
 
-export const isTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-
 /** Un número de tarjeta tiene 13 a 19 dígitos que cumplen la suma de Luhn. */
 export function hasCardNumber(text: string): boolean {
   return (text.match(/\d(?:[ -]?\d){12,18}/g) ?? []).some((run) => {
@@ -96,7 +95,7 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
       out = value === undefined || value === null || value === "" ? 0 : Number(value);
       bad = !Number.isInteger(out) || (out as number) < 0 || (out as number) > (type === "percent" ? 100 : 365) || (!!required && !out);
     } else {
-      const typed = typeof value === "string" ? value.trim().slice(0, type === "long" ? 5000 : 500) : "", text = type === "tel" ? cleanPhone(typed) : typed;
+      const typed = typeof value === "string" ? value.trim().slice(0, type === "long" ? 5000 : 500) : "", text = type === "tel" ? cleanPhone(typed) : type === "time" ? cleanTime(typed) : typed;
       out = text || undefined;
       bad = text ? (type === "select" ? !options[from!]?.includes(text) : checks[type]?.(text) === false) : !!required;
     }

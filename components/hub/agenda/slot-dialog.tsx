@@ -11,6 +11,7 @@ import type { SlotView, WeekView } from "@/lib/data/agenda";
 import type { HubLang, Slot } from "@/lib/data/types";
 import { forms, type FieldDef, type FormValues } from "@/lib/hub/forms";
 import { formatDay } from "@/lib/hub/format";
+import { isTime } from "@/lib/time";
 import type { HubStrings } from "@/lib/i18n/hub";
 
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: client.timeZone, dateStyle: "short", timeStyle: "short" }).format(new Date());
@@ -33,7 +34,7 @@ export function SlotDialog({ slot, date, kind: firstKind, week, lang, t: all, on
   const kinds = (["activity", "night"] as const).filter((k) => (slot ? week.can.edit : week.can.create) === "all" || k === "night");
   const canRemove = !!slot && (week.can.delete === "all" || (week.can.delete === "night" && slot.kind === "night"));
   const about = slot && [slot.description[lang], [slot.warmUpName && `${slot.warmUpName} (warm up)`, ...slot.details].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
-  const started = !!values.date && !!values.startTime && `${values.date} ${values.startTime}` <= today();
+  const started = !!values.date && isTime(values.startTime) && `${values.date} ${values.startTime}` <= today();
   const withResult = week.can.results && started;
   const dirty = JSON.stringify([values, result]) !== JSON.stringify([initial, initialResult]);
   const set = (change: FormValues) => setValues((old) => ({ ...old, ...change }));

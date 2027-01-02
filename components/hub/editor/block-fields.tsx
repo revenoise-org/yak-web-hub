@@ -8,6 +8,7 @@ import { BulkBar, PickBox } from "@/components/ui/bulk";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { PhoneField } from "@/components/ui/phone-field";
+import { TimeField } from "@/components/ui/time-field";
 import type { HubLang, Localized, MediaFile, WebBlock, WebItem, WebLang } from "@/lib/data/types";
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
@@ -65,7 +66,8 @@ export function TextField({ name, label, value, saved = EMPTY, onChange, ctx: { 
 }
 
 export function PlainField({ label, value, field, invalid, onChange, t, ...props }: { label: string; value: string | number; invalid: boolean; onChange: (v: string) => void; t: HubStrings["editor"]; field?: string } & Pick<React.ComponentProps<"input">, "type" | "min" | "max" | "inputMode" | "step">) {
-  return <label data-field={field} className="block text-sm font-medium">{label}<input {...props} value={value} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)} className={`mt-1 ${fieldClass}`} />
+  return <label data-field={field} className="block text-sm font-medium">{label}{props.type === "time" ? <TimeField value={String(value)} aria-invalid={invalid || undefined} onChange={onChange} className={`mt-1 ${fieldClass}`} />
+    : <input {...props} value={value} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)} className={`mt-1 ${fieldClass}`} />}
     {invalid && <span role="alert" className="mt-1 block text-destructive">{t.invalidField}</span>}</label>;
 }
 

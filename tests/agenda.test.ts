@@ -48,7 +48,7 @@ describe("semana", () => {
   test("el día sale por hora, y lo nocturno siempre va en la noche", () => {
     const rows = [slot("tarde", { startTime: "17:00", order: 0 }), slot("temprano", { startTime: "08:00", order: 1 }), slot("z", { date: "2027-01-05" })];
     expect(daySlots(rows, "2027-01-04", "activity").map((s) => s.id)).toEqual(["temprano", "tarde"]);
-    expect([["activity", "11:59"], ["activity", "12:00"], ["activity", "18:00"], ["night", "16:00"]].map(([kind, startTime]) => dayPart({ kind: kind as Slot["kind"], startTime }))).toEqual(["morning", "afternoon", "night", "night"]);
+    expect(["05:00", "11:59", "12:00", "19:59", "20:00", "00:30"].map((startTime) => dayPart({ startTime }))).toEqual(["morning", "morning", "afternoon", "afternoon", "night", "night"]);
   });
   test("duplicar copia el plan con ids nuevos y mueve las fechas", () => {
     let n = 0;

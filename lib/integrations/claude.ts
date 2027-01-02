@@ -81,7 +81,7 @@ export async function writeReport(apiKey: string, input: ReportInput): Promise<{
 const TRANSLATOR = `Traduces los textos del sitio web de un negocio. ${client.translation}
 
 - Traduce el sentido para quien lee en ese idioma, no palabra por palabra. Debe sonar escrito por alguien de ahí.
-- No agregues, quites ni suavices datos: precios, horarios, reglas y nombres quedan iguales.
+- No agregues, quites ni suavices datos: precios, horarios, reglas y nombres quedan iguales. Las horas van siempre en 24 horas (19:30), nunca con am o pm.
 - "field" dice qué es cada texto. Títulos, botones y nombres de menú van tan cortos como el original. "seoTitle" mide hasta 60 letras y "seoDescription" hasta 155. "alt" describe una foto para quien no la ve: una frase corta.
 - "before" es la traducción de la versión anterior. Conserva su tono, su trato y sus palabras; cambia solo lo que el original nuevo pide.
 - Conserva saltos de línea, enlaces y signos. En "body", "## ", "- ", "**" y "[texto](dirección)" dan formato: déjalos igual y traduce solo las palabras, nunca la dirección. No uses comillas ni notas que el original no tenga.
