@@ -3,20 +3,20 @@ import type { Attachment, Id } from "@/lib/data/types";
 /** Ambiente de una canción. Con eso se elige sola la de cada flyer. */
 export const MOODS = ["calm", "happy", "party"] as const;
 export type Mood = (typeof MOODS)[number];
-/** Una canción con permiso de uso comercial. `proof` es el comprobante: sin él no se guarda. */
-export interface FlyerSong { id: Id; name: string; mood: Mood; /** Segundo donde empieza a sonar. */ startAt: number; /** Segundos. */ duration: number; /** De dónde salió la licencia. */ source: string; file: Attachment; proof: Attachment; createdAt: string }
+/** `source` y `proof` ya no se piden: solo los traen las canciones que se subieron con licencia. */
+export interface FlyerSong { id: Id; name: string; mood: Mood; /** Segundo donde empieza a sonar. */ startAt: number; /** Segundos. */ duration: number; source?: string; file: Attachment; proof?: Attachment; createdAt: string }
 /** Lo que necesita quien solo descarga flyers. */
 export type SongChoice = Pick<FlyerSong, "id" | "name" | "mood" | "startAt" | "duration">;
 
-export const SONG_RULES = { maxUpload: 12 * 1024 * 1024, minSeconds: 10, maxSeconds: 600, max: 30, name: 80, source: 120 } as const;
+export const SONG_RULES = { maxUpload: 12 * 1024 * 1024, minSeconds: 10, maxSeconds: 600, max: 30, name: 80 } as const;
 
-export interface SongFields { name: string; mood: Mood; startAt: number; source: string }
+export interface SongFields { name: string; mood: Mood; startAt: number }
 /** `null`: falta algo. El inicio siempre deja por lo menos unos segundos de canción. */
 export function cleanSong(input: unknown, duration: number): SongFields | null {
   const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>, text = (k: string) => String(raw[k] ?? "").replace(/\s+/g, " ").trim();
-  const name = text("name"), source = text("source"), mood = MOODS.find((m) => m === raw.mood), start = Number(raw.startAt);
-  if (!name || name.length > SONG_RULES.name || !source || source.length > SONG_RULES.source || !mood || !Number.isFinite(start)) return null;
-  return { name, source, mood, startAt: Math.round(Math.min(Math.max(0, start), Math.max(0, duration - SONG_RULES.minSeconds)) * 10) / 10 };
+  const name = text("name"), mood = MOODS.find((m) => m === raw.mood), start = Number(raw.startAt);
+  if (!name || name.length > SONG_RULES.name || !mood || !Number.isFinite(start)) return null;
+  return { name, mood, startAt: Math.round(Math.min(Math.max(0, start), Math.max(0, duration - SONG_RULES.minSeconds)) * 10) / 10 };
 }
 export const cleanDuration = (v: unknown) => { const n = Number(v); return n >= SONG_RULES.minSeconds && n <= SONG_RULES.maxSeconds ? Math.round(n * 10) / 10 : null; };
 

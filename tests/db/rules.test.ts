@@ -126,14 +126,14 @@ describe("apariencia del Hub", () => {
 });
 
 describe("música de los flyers", () => {
-  test("solo Super admin la cambia, y siempre con licencia", async () => {
-    const add = (id: string, source: string) => `insert into public.flyer_songs (id, name, mood, start_at, duration, source, file, proof, created_at) values ('${id}', 'Ejemplo', 'party', 5, 90, '${source}', '{}', '{}', now()) returning id`;
+  test("solo Super admin la cambia", async () => {
+    const add = (id: string, duration = 90) => `insert into public.flyer_songs (id, name, mood, start_at, duration, file, created_at) values ('${id}', 'Ejemplo', 'party', 5, ${duration}, '{}', now()) returning id`;
     for (const id of ["admin", "staff", "reader"]) {
-      await expect(ask(person(id), add("x", "Tienda")), id).rejects.toThrow(/row-level security/);
+      await expect(ask(person(id), add("x")), id).rejects.toThrow(/row-level security/);
       expect(await ask(person(id), "select id from public.flyer_songs"), id).toEqual([]);
     }
-    expect(await ask(person("super"), add("x", "Tienda"))).toHaveLength(1);
-    await expect(ask(person("super"), add("y", ""))).rejects.toThrow(/check constraint/);
+    expect(await ask(person("super"), add("x"))).toHaveLength(1);
+    await expect(ask(person("super"), add("y", 5))).rejects.toThrow(/check constraint/);
   });
 });
 

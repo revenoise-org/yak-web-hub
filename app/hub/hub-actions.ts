@@ -66,8 +66,8 @@ export async function uploadFlyerQrAction(form: FormData) {
 }
 
 export async function addSongAction(form: FormData, fields: unknown, seconds: number) {
-  const [[song], [proof]] = await Promise.all([filesFrom(form, "song"), filesFrom(form, "proof")]);
-  return then(addSong(fields, seconds, song, proof));
+  const [song] = await filesFrom(form, "song");
+  return then(addSong(fields, seconds, song));
 }
 export const saveSongAction = async (id: string, fields: unknown) => then(saveSong(String(id), fields));
 export const deleteSongAction = async (id: string) => then(deleteSong(String(id)));
