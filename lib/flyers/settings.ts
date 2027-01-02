@@ -1,0 +1,34 @@
+import { safeUrl } from "@/lib/web/edit";
+import type { HubLang } from "@/lib/data/types";
+import { BRAND_FILE } from "@/lib/hub/appearance";
+
+/** Lo que Super admin elige para todos los flyers. Lo que falta queda como al inicio. */
+export interface FlyerSettings {
+  /** A dónde lleva el QR. */ link?: string; /** Cómo se lee el enlace en el pie. */ linkText?: string; /** Dirección o aviso corto. */ note?: string; /** La invitación. */ call?: string;
+  lang: HubLang; prices: boolean; qr: "auto" | "own" | "off"; qrImage?: string;
+  /** Foto de portada de la semana, y de lo que no tenga una. */ cover?: string;
+  /** Foto por actividad o evento del catálogo. */ photos: Record<string, string>;
+}
+export const FLYER_LIMITS = { link: 200, linkText: 40, note: 90, call: 24 } as const;
+/** El QR que se sube: cuadrado, para que no se deforme, y grande, para que se pueda leer. */
+export const QR_RULES = { maxUpload: 2 * 1024 * 1024, minSide: 500, tolerance: 0.03 } as const;
+export const FLYER_START: FlyerSettings = { lang: "en", prices: true, qr: "auto", photos: {} };
+
+/** El enlace como se lee, sin "https://" ni lo que sobra. Si es largo, solo el sitio. */
+export function shortLink(link: string): string {
+  const text = link.replace(/^https?:\/\/(www\.)?/i, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+  return text.length <= FLYER_LIMITS.linkText ? text : text.split("/")[0].slice(0, FLYER_LIMITS.linkText);
+}
+/** `null`: hay algo que no se puede usar. */
+export function cleanFlyers(input: unknown, mediaIds: readonly string[], catalogIds: readonly string[]): FlyerSettings | null {
+  const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  const text = (k: keyof typeof FLYER_LIMITS) => String(raw[k] ?? "").replace(/\s+/g, " ").trim();
+  const link = text("link"), linkText = text("linkText"), note = text("note"), call = text("call"), qr = (["auto", "own", "off"] as const).find((x) => x === raw.qr) ?? "auto";
+  if ((Object.keys(FLYER_LIMITS) as (keyof typeof FLYER_LIMITS)[]).some((k) => text(k).length > FLYER_LIMITS[k])) return null;
+  if (link && !(/^https?:\/\//i.test(link) && safeUrl(link))) return null;
+  const qrImage = raw.qrImage ? String(raw.qrImage) : undefined;
+  if (qrImage && !BRAND_FILE.test(qrImage)) return null;
+  const photos = Object.fromEntries(Object.entries((raw.photos ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => catalogIds.includes(x[0]) && mediaIds.includes(x[1] as string)));
+  const cover = mediaIds.find((id) => id === raw.cover);
+  return { lang: raw.lang === "es" ? "es" : "en", prices: raw.prices !== false, qr, photos, ...(link && { link }), ...(linkText && { linkText }), ...(note && { note }), ...(call && { call }), ...(qrImage && { qrImage }), ...(cover && { cover }) };
+}

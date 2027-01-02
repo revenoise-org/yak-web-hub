@@ -3,7 +3,7 @@ import type { GroupId, HubPageId } from "./pages";
 /** Secciones que se pueden apagar, con sus pantallas. Settings siempre queda: desde ahí se vuelve a prender lo demás. */
 export const MODULES: Record<Exclude<GroupId, "settings">, readonly HubPageId[]> = {
   docs: ["branding", "links", "contacts", "minutes"],
-  agenda: ["agenda_week", "agenda_activities", "agenda_events", "agenda_talent", "agenda_promos", "agenda_results"],
+  agenda: ["agenda_week", "agenda_activities", "agenda_events", "agenda_talent", "agenda_promos", "agenda_results", "agenda_flyers"],
   operations: ["ops_promotions", "ops_rooms", "ops_availability", "table_reservations"],
   metrics: ["metrics_web", "metrics_ads", "metrics_organic", "metrics_operation", "metrics_reports"],
   web: ["request_new", "request_status", "web_info", "web_editor"],

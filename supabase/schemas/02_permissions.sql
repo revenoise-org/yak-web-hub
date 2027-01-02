@@ -74,7 +74,7 @@ end $$;
 create trigger people_keep_admin after update or delete on public.people
 for each statement execute function private.keep_admin();
 
--- Un solo renglón con tres dueños: cada columna pide su propio permiso.
+-- Un solo renglón con cuatro dueños: cada columna pide su propio permiso.
 create function private.check_agenda_settings() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -87,6 +87,9 @@ begin
   end if;
   if (new.show_prices, new.show_status, new.card_fields, new.web_fields) is distinct from (old.show_prices, old.show_status, old.card_fields, old.web_fields) and private.access('agenda_week', 'edit') <> 'all' then
     raise exception 'Sin permiso para la semana' using errcode = '42501';
+  end if;
+  if new.flyers is distinct from old.flyers and not private.can('settings', 'edit') then
+    raise exception 'Sin permiso para los flyers' using errcode = '42501';
   end if;
   return new;
 end $$;

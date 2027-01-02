@@ -3,7 +3,7 @@
 import { useEffect, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
+import { Clapperboard,
   Activity, BadgePercent, BarChart3, BedDouble, Blocks, CalendarCheck, CalendarDays, Check, ChevronsUpDown, ChartNoAxesCombined, CircleGauge, ClipboardList, ConciergeBell, Contact, FileText, FolderOpen, Globe, Home, KeyRound, LayoutGrid,
   Lightbulb, Link2, ListChecks, type LucideIcon, Megaphone, MoonStar, Music, Palette, PencilRuler, Send, Settings, Share2, ShieldCheck, Sparkles, Star, Sun, SwatchBook, Trophy, UserCog, Users, Utensils, Wine,
 } from "lucide-react";
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 const pageIcons: Record<HubPageId, LucideIcon> = {
   home: Home, branding: Palette, links: Link2, contacts: Contact, minutes: FileText,
-  agenda_week: CalendarDays, agenda_activities: Sun, agenda_events: MoonStar, agenda_talent: Music, agenda_promos: Wine, agenda_results: Trophy,
+  agenda_week: CalendarDays, agenda_activities: Sun, agenda_events: MoonStar, agenda_talent: Music, agenda_promos: Wine, agenda_results: Trophy, agenda_flyers: Clapperboard,
   ops_promotions: BadgePercent, ops_rooms: BedDouble, ops_availability: CalendarCheck, table_reservations: Utensils,
   metrics_web: BarChart3, metrics_ads: Megaphone, metrics_organic: Share2, metrics_operation: CircleGauge, metrics_reports: Sparkles,
   request_new: Send, request_status: ClipboardList, web_info: ConciergeBell, web_editor: PencilRuler,

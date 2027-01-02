@@ -185,7 +185,7 @@ export async function duplicateWeek(from: string, to: string, replace: boolean):
   return { ok: true };
 }
 
-export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "id">>): Promise<void> {
+export async function savePublicSettings(change: Partial<Omit<AgendaSettings, "id" | "flyers">>): Promise<void> {
   if ("showPromos" in change) {
     await authorize("agenda_promos", "edit");
     await store.update("agendaSettings", ([s]) => [{ ...s, showPromos: change.showPromos === true }]);
