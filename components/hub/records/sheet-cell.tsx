@@ -5,7 +5,7 @@ import { saveFieldAction } from "@/app/hub/hub-actions";
 import { toast } from "@/components/ui/toast";
 import type { FieldDef, FormId, FormValue } from "@/lib/hub/forms";
 import type { HubStrings } from "@/lib/i18n/hub";
-import { cleanTime } from "@/lib/time";
+import { timeOptions } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Choice } from "./field-input";
 
@@ -39,16 +39,17 @@ export function SheetCell({ form, id, title, def, value, choices, label, childre
   if (def.type === "check") return <input type="checkbox" role="switch" aria-label={name} checked={value === true} disabled={pending} onChange={(e) => save(e.target.checked)} className="size-5 accent-primary" />;
 
   const box = "min-h-11 w-full rounded-md border border-ring bg-background px-2 text-base outline-none md:min-w-28 md:min-h-9 md:text-sm";
-  if (editing && def.type === "select") return (
+  const options = def.type === "time" ? timeOptions({ keep: value as string | undefined }).map((h) => ({ value: h, label: h })) : choices;
+  if (editing && (def.type === "select" || def.type === "time")) return (
     <select autoFocus aria-label={name} defaultValue={(value as string) ?? ""} className={box} onFocus={(e) => { try { e.currentTarget.showPicker(); } catch { /* Se abre con un toque más. */ } }}
       onChange={(e) => close(e.target.value || undefined, true, true)} onBlur={() => close(undefined, false)} onKeyDown={(e) => { if (e.key === "Escape") close(undefined, false, true); }}>
-      {(!def.required || !value) && <option value="">{t.records.none}</option>}{choices?.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+      {(!def.required || !value) && <option value="">{t.records.none}</option>}{options?.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
     </select>
   );
   if (editing) {
     // Una fecha a medio escribir no borra la que ya estaba.
-    const read = (el: HTMLInputElement, back?: boolean) => close(def.type === "money" ? Number(el.value || 0) : (def.type === "time" ? cleanTime(el.value) : el.value.trim()) || undefined, !el.validity.badInput, back);
-    return <input autoFocus aria-label={name} type={inputs[def.type] ?? "text"} defaultValue={(value as string | number) ?? ""} maxLength={500} {...(def.type === "money" && { min: 0, step: "any", inputMode: "decimal" as const })} {...(def.type === "time" && { inputMode: "numeric" as const, placeholder: "hh:mm" })} className={box}
+    const read = (el: HTMLInputElement, back?: boolean) => close(def.type === "money" ? Number(el.value || 0) : el.value.trim() || undefined, !el.validity.badInput, back);
+    return <input autoFocus aria-label={name} type={inputs[def.type] ?? "text"} defaultValue={(value as string | number) ?? ""} maxLength={500} {...(def.type === "money" && { min: 0, step: "any", inputMode: "decimal" as const })} className={box}
       onFocus={(e) => { if (def.type !== "date") e.currentTarget.select(); }} onBlur={(e) => read(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); read(e.currentTarget, true); } if (e.key === "Escape") close(undefined, false, true); }} />;
   }
   return (
