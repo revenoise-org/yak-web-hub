@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => mocks.navigation);
 vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (f: unknown) => f }));
 
 const ROOT = "carpeta-inventada-01", WEEK = "2027-01-04", PRINT = "a".repeat(32), ORIGIN = "https://hub.example", BACK = "https://hub.example/google/drive";
-type File = { id: string; name: string; parent: string; mimeType: string; appProperties?: { print: string } };
+type File = { id: string; name: string; parent: string; mimeType: string; appProperties?: { print: string; flyer?: string } };
 let grant: "ok" | "gone" | "once", files: File[], about: object | null, calls: { method: string; url: URL; headers: Headers }[], m: typeof import("@/lib/data/flyer-drive");
 beforeEach(async () => {
   freshData(); files = []; calls = []; about = { name: "Mis flyers", mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: true } };
@@ -39,14 +39,17 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(
 
 test("crea la carpeta de la semana una vez, y volver a subir reemplaza el mismo archivo", async () => {
   expect(await m.saveDriveLink("codigo", ROOT, BACK)).toEqual({}); calls = [];
-  expect(await m.flyersInDrive(WEEK)).toEqual({ url: `https://drive.google.com/drive/folders/${ROOT}`, files: {}, name: "Mis flyers" });
-  const made = await m.openFlyerUpload(WEEK, "2027-01-04-yoga", PRINT, 5000, ORIGIN);
+  expect(await m.flyersInDrive(WEEK)).toEqual({ url: `https://drive.google.com/drive/folders/${ROOT}`, files: [], name: "Mis flyers" });
+  const made = await m.openFlyerUpload(WEEK, "yoga", "2027-01-04-yoga", PRINT, 5000, ORIGIN);
   expect(made).toEqual({ to: expect.stringContaining("upload_id=f1"), url: "https://drive.google.com/drive/folders/semana" });
-  await m.openFlyerUpload(WEEK, "2027-01-04-yoga", "b".repeat(32), 5000, ORIGIN);
+  await m.openFlyerUpload(WEEK, "yoga", "2027-01-04-yoga", "b".repeat(32), 5000, ORIGIN);
   expect(files.map((f) => [f.name, f.parent])).toEqual([[`Semana ${WEEK}`, ROOT], ["2027-01-04-yoga.mp4", "semana"]]);
-  expect(await m.flyersInDrive(WEEK)).toMatchObject({ files: { "2027-01-04-yoga": "b".repeat(32) } });
+  expect(await m.flyersInDrive(WEEK)).toMatchObject({ files: [{ key: "yoga", name: "2027-01-04-yoga", print: "b".repeat(32) }] });
+  // Con otro nombre es el mismo archivo.
+  await m.openFlyerUpload(WEEK, "yoga", "Yoga al amanecer", PRINT, 5000, ORIGIN);
+  expect(files.filter((f) => f.parent === "semana").map((f) => f.name)).toEqual(["Yoga al amanecer.mp4"]);
   const up = calls.filter((c) => c.url.pathname.startsWith("/upload/"));
-  expect(up.map((c) => [c.method, c.headers.get("origin")])).toEqual([["POST", ORIGIN], ["PATCH", ORIGIN]]);
+  expect(up.map((c) => [c.method, c.headers.get("origin")])).toEqual([["POST", ORIGIN], ["PATCH", ORIGIN], ["PATCH", ORIGIN]]);
   // Sin esto Google no busca ni guarda en unidades compartidas. El pase nunca va en la dirección.
   for (const c of calls) { expect(c.url.searchParams.get("supportsAllDrives")).toBe("true"); expect(c.headers.get("authorization")).toBe("Bearer pase"); expect(c.url.href).not.toContain("pase"); }
   expect(JSON.stringify(made)).not.toContain("pase");
@@ -76,9 +79,9 @@ test("solo conecta quien maneja las llaves", async () => {
   for (const who of ["activities", "volunteer"]) { as(who); for (const f of [() => m.startDriveLink(BACK, "x"), () => m.saveDriveLink("c", ROOT, BACK), () => m.removeDriveLink()]) await expect(f(), who).rejects.toThrow("Sin permiso"); }
 });
 test("sube quien edita toda la semana, y solo flyers", async () => {
-  for (const who of ["volunteer", "dj"]) { as(who); await expect(m.flyersInDrive(WEEK), who).rejects.toThrow("Sin permiso"); await expect(m.openFlyerUpload(WEEK, "x", PRINT, 1, ORIGIN), who).rejects.toThrow("Sin permiso"); }
+  for (const who of ["volunteer", "dj"]) { as(who); await expect(m.flyersInDrive(WEEK), who).rejects.toThrow("Sin permiso"); await expect(m.openFlyerUpload(WEEK, "x", "x", PRINT, 1, ORIGIN), who).rejects.toThrow("Sin permiso"); }
   as("super");
-  for (const [week, name, print, size] of [["2027-01-05", "x", PRINT, 1], [WEEK, "../x", PRINT, 1], [WEEK, "x", "corta", 1], [WEEK, "x", PRINT, 1e12]] as const) await expect(m.openFlyerUpload(week, name, print, size, ORIGIN)).rejects.toThrow("inválid");
+  for (const [week, name, print, size] of [["2027-01-05", "x", PRINT, 1], [WEEK, "../x", PRINT, 1], [WEEK, "x", "corta", 1], [WEEK, "x", PRINT, 1e12]] as const) await expect(m.openFlyerUpload(week, "x", name, print, size, ORIGIN)).rejects.toThrow("inválid");
   expect(calls).toEqual([]);
 });
 test("la huella cambia con la agenda, el pie y la canción, y no con lo demás", async () => {

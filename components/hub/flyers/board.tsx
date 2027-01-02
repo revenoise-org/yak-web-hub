@@ -4,10 +4,10 @@ import { CloudUpload, Download, ExternalLink, Play } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { connectDriveAction, disconnectDriveAction, flyersInDriveAction, openFlyerUploadAction } from "@/app/hub/hub-actions";
+import { DriveLight, DriveList, type DriveState } from "@/components/hub/flyers/drive-list";
 import { FlyerPreview } from "@/components/hub/flyers/preview";
 import { FlyerSettingsForm } from "@/components/hub/flyers/settings";
 import { SongLibrary } from "@/components/hub/flyers/songs";
-import { Light } from "@/components/hub/charts/light";
 import { MediaPicker } from "@/components/hub/editor/media-picker";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
@@ -50,8 +50,8 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   const plans = useMemo(() => {
     const url = (id?: string) => (id ? (media.find((m) => m.id === id)?.url ?? view.photos[id]) : undefined);
     const slots = view.slots.map((s) => { const photo = url(settings.photos[s.catalogId]) ?? s.photo; return { ...s, photo }; });
-    return planFlyers(startsOn, slots, { lang: settings.lang, prices: settings.prices, cover: url(settings.cover) ?? slots.find((s) => s.photo)?.photo });
-  }, [startsOn, view, media, settings.photos, settings.lang, settings.prices, settings.cover]);
+    return planFlyers(startsOn, slots, { lang: settings.lang, prices: settings.prices, cover: url(settings.cover) ?? slots.find((s) => s.photo)?.photo, names: settings.names });
+  }, [startsOn, view, media, settings.photos, settings.lang, settings.prices, settings.cover, settings.names]);
 
   useEffect(() => {
     let live = true;
@@ -69,12 +69,13 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   const connect = async () => { try { const r = await connectDriveAction(); if ("url" in r) location.assign(r.url); else setDrive(r); } catch { toast(t.drive.problems.down, true); } };
   useEffect(() => {
     let live = true;
-    void Promise.all(plans.map(async (p) => [p.file, await flyerPrint(p, settings, songFor(view.songs, p.music.key, p.music.kind, settings.music?.[p.music.key]))])).then((list) => live && setPrints(Object.fromEntries(list)));
+    void Promise.all(plans.map(async (p) => [p.key, await flyerPrint(p, settings, songFor(view.songs, p.music.key, p.music.kind, settings.music?.[p.music.key]))])).then((list) => live && setPrints(Object.fromEntries(list)));
     return () => { live = false; };
   }, [plans, settings, view.songs]);
   const files = drive && "files" in drive ? drive.files : undefined;
-  const stateOf = (plan: FlyerPlan) => (!files?.[plan.file] && files?.[plan.file] !== "" ? "none" : files[plan.file] === prints[plan.file] ? "saved" : "old");
-  const waiting = files ? plans.filter((p) => stateOf(p) !== "saved") : [], extra = Object.keys(files ?? {}).filter((name) => !plans.some((p) => p.file === name));
+  const savedOf = (plan: FlyerPlan) => files?.find((f) => f.key === plan.key) ?? files?.find((f) => !f.key && f.name === plan.file);
+  const stateOf = (plan: FlyerPlan): DriveState => { const at = savedOf(plan); return !at ? "none" : at.print === prints[plan.key] && at.name === plan.file ? "saved" : "old"; };
+  const chosen = plans.filter((p) => !settings.skip?.includes(p.key)), waiting = files ? chosen.filter((p) => stateOf(p) !== "saved") : [], mine = plans.map(savedOf), extra = (files ?? []).filter((f) => !mine.includes(f)).map((f) => f.name);
 
   /** De uno en uno: así no se satura la computadora. `deliver` dice si se sigue con el siguiente. */
   async function make(list: FlyerPlan[], deliver: (plan: FlyerPlan, file: Blob, print: string) => Promise<boolean> | boolean, done: string) {
@@ -101,12 +102,12 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   }, t.ready);
   const upload = (list: FlyerPlan[]) => make(list, async (plan, file, print) => {
     setJob((j) => j && { ...j, sending: true });
-    const at = await openFlyerUploadAction(startsOn, plan.file, print, file.size);
+    const at = await openFlyerUploadAction(startsOn, plan.key, plan.file, print, file.size);
     if ("problem" in at) { setDrive(at); toast(t.drive.problems[at.problem], true); return false; }
     // Directo a Google: el archivo pesa más de lo que acepta nuestro servidor.
     const sent = await fetch(at.to, { method: "PUT", headers: { "content-type": "video/mp4" }, body: file }).catch(() => null);
     if (!sent?.ok) { toast(t.drive.problems.down, true); return false; }
-    setDrive((d) => (d && "files" in d ? { ...d, url: at.url, files: { ...d.files, [plan.file]: print } } : d));
+    setDrive((d) => (d && "files" in d ? { ...d, url: at.url, files: [...d.files.filter((f) => f.key !== plan.key && (f.key || f.name !== plan.file)), { key: plan.key, name: plan.file, print }] } : d));
     return true;
   }, t.drive.done);
 
@@ -145,11 +146,12 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
             ) : (<>
               <p className="text-sm break-words text-muted-foreground">{t.drive.folder}: {drive.name}</p>
               <div className="flex flex-wrap items-center gap-3">
-                <p role="status" className="text-sm">{waiting.length ? `${waiting.length} ${t.drive.pending}` : t.drive.all}</p>
-                {!!waiting.length && <Button type="button" disabled={!style || !!job} onClick={() => upload(waiting)}><CloudUpload aria-hidden />{t.drive.uploadAll}</Button>}
+                <p role="status" className="text-sm">{waiting.length ? `${waiting.length} ${t.drive.pending}` : chosen.length ? t.drive.upToDate : t.drive.noneChosen}</p>
+                {!!waiting.length && <Button type="button" disabled={!style || !!job} onClick={() => upload(waiting)}><CloudUpload aria-hidden />{t.drive.uploadAll} ({waiting.length})</Button>}
                 <Button asChild variant="outline"><a href={drive.url} target="_blank" rel="noreferrer"><ExternalLink aria-hidden />{t.drive.open}</a></Button>
                 {view.connect && <><Button type="button" variant="ghost" disabled={!!job} onClick={connect}>{t.drive.change}</Button><Button type="button" variant="ghost" disabled={!!job} onClick={() => setLeaving(true)}>{t.drive.disconnect}</Button></>}
               </div>
+              <DriveList plans={plans} settings={settings} stateOf={stateOf} canName={view.edit} open={!view.settings.names && !view.settings.skip} onChange={setSettings} t={t} />
               {!!extra.length && <p className="text-sm break-words text-muted-foreground">{t.drive.extra} {extra.map((x) => `${x}.mp4`).join(", ")}</p>}
             </>)}
             <Confirm open={leaving} onClose={() => setLeaving(false)} busy={false} title={t.drive.sure} text={t.drive.sureText} action={t.drive.disconnect} cancel={all.keys.cancel} onConfirm={async () => { setLeaving(false); try { await disconnectDriveAction(); setDrive({ problem: "connect" }); } catch { toast(t.drive.problems.down, true); } }} />
@@ -161,7 +163,7 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
                   <li key={plan.id}><Card className="flex h-full flex-col gap-2 p-2.5">
                     {style ? <button type="button" onClick={() => { if (songOf(plan)) audioContext(); setOpen(plan); }} aria-label={`${t.preview}: ${plan.title}`} className="group relative rounded-lg"><Still plan={plan} style={style} label={plan.title} /><span className="absolute top-2 right-2 flex size-9 items-center justify-center rounded-full bg-noche/70 text-white group-hover:bg-noche"><Play aria-hidden className="size-4" /></span></button> : <div className="aspect-[9/16] w-full rounded-lg bg-muted" />}
                     <p className="text-sm font-medium text-pretty">{plan.title}</p>
-                    <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{files && (stateOf(plan) === "saved" ? <div className="text-sm"><Light state="good" label={t.drive.saved} /></div> : <><div className="text-sm">{stateOf(plan) === "old" ? <Light state="warn" label={t.drive.old} /> : <p className="text-muted-foreground">{t.drive.none}</p>}</div><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => upload([plan])} aria-label={`${t.drive.upload}: ${plan.title}`}><CloudUpload aria-hidden />{t.drive.upload}</Button></>)}{pickSong(plan)}{pickPhoto(plan)}</div>
+                    <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{files && <><DriveLight state={stateOf(plan)} t={t} />{stateOf(plan) !== "saved" && <Button type="button" variant="outline" disabled={!style || !!job} onClick={() => upload([plan])} aria-label={`${t.drive.upload}: ${plan.title}`}><CloudUpload aria-hidden />{t.drive.upload}</Button>}</>}{pickSong(plan)}{pickPhoto(plan)}</div>
                   </Card></li>
                 ))}
               </ul></section>

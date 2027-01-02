@@ -13,7 +13,7 @@ export const LINK = "google:flyers";
 export type FolderProblem = "unset" | "connect" | "pick" | "closed" | "read";
 export class FolderError extends Error { name = "FolderError"; constructor(readonly problem: FolderProblem) { super(problem); } }
 /** `print`: con qué datos se hizo. Vive en el archivo, así el estado siempre es el de Drive. */
-export interface SavedFlyer { id: string; name: string; print?: string }
+export interface SavedFlyer { id: string; name: string; print?: string; /** Cuál flyer es, aunque cambie de nombre. */ key?: string }
 interface App { id: string; secret: string }
 interface Link { refresh: string; folder: string }
 
@@ -83,10 +83,13 @@ export async function dropLink(): Promise<void> {
 const quote = (s: string) => `'${s.replace(/[\\']/g, "\\$&")}'`;
 async function list(at: Place, q: string) {
   const query = new URLSearchParams({ q: `${q} and trashed = false`, fields: "files(id,name,appProperties)", pageSize: "1000", orderBy: "createdTime", supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
-  return ((await (await ask(at.token, `${API}?${query}`)).json()) as { files?: { id: string; name: string; appProperties?: { print?: string } }[] }).files ?? [];
+  return ((await (await ask(at.token, `${API}?${query}`)).json()) as { files?: { id: string; name: string; appProperties?: { print?: string; flyer?: string } }[] }).files ?? [];
 }
 const findWeek = async (at: Place, week: string) => (await list(at, `${quote(at.root)} in parents and mimeType = '${FOLDER}' and name = ${quote(week)}`))[0]?.id;
-const inside = async (at: Place, folder: string): Promise<SavedFlyer[]> => (await list(at, `${quote(folder)} in parents and mimeType = 'video/mp4'`)).map((f) => ({ id: f.id, name: f.name, ...(f.appProperties?.print && { print: f.appProperties.print }) }));
+const inside = async (at: Place, folder: string): Promise<SavedFlyer[]> => (await list(at, `${quote(folder)} in parents and mimeType = 'video/mp4'`)).map((f) => ({ id: f.id, name: f.name, ...(f.appProperties?.print && { print: f.appProperties.print }), ...(f.appProperties?.flyer && { key: f.appProperties.flyer }) }));
+
+/** El archivo de un flyer: por su marca, o por su nombre si se subió sin ella. */
+export const sameFlyer = <T extends { name: string; key?: string }>(files: readonly T[], key: string, name: string) => files.find((f) => f.key === key) ?? files.find((f) => !f.key && f.name === name);
 
 /** Para Monitoreo. `null`: todavía no se conecta. */
 export const checkFolder = () => open().then(() => true, (e) => { if (e instanceof FolderError && (e.problem === "unset" || e.problem === "connect")) return null; throw e; });
@@ -97,15 +100,15 @@ export async function savedFlyers(week: string): Promise<{ name: string; folder:
 }
 /**
  * Abre la subida de un archivo y da la dirección a la que el navegador lo manda directo a Google.
- * Esa dirección solo sirve para ese archivo; el permiso nunca sale del servidor. Si ya existe uno con ese nombre, se reemplaza.
+ * Esa dirección solo sirve para ese archivo; el permiso nunca sale del servidor. Si ese flyer ya está, se reemplaza, y toma el nombre nuevo.
  */
-export async function startUpload({ week, name, print, size, origin }: { week: string; name: string; print: string; size: number; origin: string }): Promise<{ to: string; folder: string }> {
+export async function startUpload({ week, key, name, print, size, origin }: { week: string; key: string; name: string; print: string; size: number; origin: string }): Promise<{ to: string; folder: string }> {
   const at = await open();
   const folder = (await findWeek(at, week)) ?? ((await (await ask(at.token, `${API}?supportsAllDrives=true&fields=id`, { method: "POST", headers: json, body: JSON.stringify({ name: week, mimeType: FOLDER, parents: [at.root] }) })).json()) as { id: string }).id;
-  const old = (await inside(at, folder)).find((f) => f.name === name);
+  const old = sameFlyer(await inside(at, folder), key, name);
   const res = await ask(at.token, `${UPLOAD}${old ? `/${encodeURIComponent(old.id)}` : ""}?uploadType=resumable&supportsAllDrives=true&fields=id`, {
     method: old ? "PATCH" : "POST", headers: { ...json, "x-upload-content-type": "video/mp4", "x-upload-content-length": String(size), /** Con esto Google acepta que el navegador termine la subida. */ origin },
-    body: JSON.stringify({ name, mimeType: "video/mp4", appProperties: { print }, ...(!old && { parents: [folder] }) }),
+    body: JSON.stringify({ name, mimeType: "video/mp4", appProperties: { print, flyer: key }, ...(!old && { parents: [folder] }) }),
   });
   const to = res.headers.get("location") ?? "";
   if (!to.startsWith(UPLOAD)) throw new ConnectionError("google_flyers", "down", "sin dirección");

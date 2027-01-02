@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, test, vi } from "vitest";
 import { planFlyers, priceText, type FlyerSlot } from "@/lib/flyers/build";
-import { cleanFlyers, FLYER_LIMITS, FLYER_START, shortLink } from "@/lib/flyers/settings";
+import { cleanFlyers, fileName, FLYER_LIMITS, FLYER_START, shortLink } from "@/lib/flyers/settings";
 import { as, freshData } from "./setup";
 import { mocks } from "./mocks";
 
@@ -41,6 +41,13 @@ describe("ajustes de los flyers", () => {
     expect(clean({})).toEqual(FLYER_START);
     expect(clean({ link: " https://ejemplo.com/reserva ", note: "Calle   1", lang: "es", prices: false, photos: { yoga: "foto", otra: "foto" }, cover: "ajena" })).toEqual({ lang: "es", prices: false, qr: "auto", photos: { yoga: "foto" }, link: "https://ejemplo.com/reserva", note: "Calle 1" });
     for (const bad of [{ link: "javascript:alert(1)" }, { link: "/es" }, { note: "x".repeat(FLYER_LIMITS.note + 1) }, { qrImage: "https://otro.com/qr.png" }]) expect(clean(bad), JSON.stringify(bad)).toBeNull();
+  });
+  test("nombres propios y los que no se suben", () => {
+    const clean = (x: object) => cleanFlyers(x, [], ["yoga"]);
+    expect(clean({ names: { week: " Semana  {fecha} ", otra: "x", yoga: "///", "yoga~2": "Tarde" }, skip: ["day-1", "day-1", "ajeno"] })).toMatchObject({ names: { week: "Semana {fecha}", "yoga~2": "Tarde" }, skip: ["day-1"] });
+    expect([fileName("Yak: {fecha}/semana.mp4", "2027-01-04"), fileName("  ../ ", "x"), fileName("Noche de salsa ñ", "x")]).toEqual(["Yak 2027-01-04 semana", "", "Noche de salsa ñ"]);
+    const plans = planFlyers("2027-01-04", [slot("2027-01-04", "08:00", "yoga"), slot("2027-01-04", "17:00", "yoga")], { ...en, names: { week: "Yoga", "day-1": "Lunes {fecha}", yoga: "yoga" } });
+    expect(plans.map((p) => [p.key, p.file])).toEqual([["week", "Yoga"], ["day-1", "Lunes 2027-01-04"], ["yoga", "yoga-2"], ["yoga~2", "2027-01-04-yoga"]]);
   });
   test("el enlace se lee corto", () => {
     expect([shortLink("https://www.ejemplo.com/reserva/?utm=1"), shortLink(`https://ejemplo.com/${"a".repeat(60)}`)]).toEqual(["ejemplo.com/reserva", "ejemplo.com"]);
