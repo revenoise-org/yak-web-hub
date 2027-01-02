@@ -2,7 +2,7 @@ import type { ChangeRequest, Notification, RequestComment, TableReservation } fr
 
 /** Registros inventados para ver las pantallas con contenido. */
 export const requests: ChangeRequest[] = [
-  { id: "r-1", title: "Cambiar el horario de yoga en la web", description: "A partir de enero empieza a las 7:30 am.", status: "new", authorId: "u-activities", attachments: [], createdAt: "2026-12-28T15:10:00.000Z", updatedAt: "2026-12-28T15:10:00.000Z" },
+  { id: "r-1", title: "Cambiar el horario de yoga en la web", description: "A partir de enero empieza a las 7:30.", status: "new", authorId: "u-activities", attachments: [], createdAt: "2026-12-28T15:10:00.000Z", updatedAt: "2026-12-28T15:10:00.000Z" },
   { id: "r-2", title: "Fotos nuevas de las habitaciones privadas", description: "Las tomamos esta semana. Falta elegir cuáles van.", status: "in_progress", authorId: "u-staff", attachments: [], approvedAt: "2026-12-22T16:30:00.000Z", createdAt: "2026-12-20T18:00:00.000Z", updatedAt: "2026-12-22T16:30:00.000Z" },
   { id: "r-3", title: "Agregar el enlace de TikTok", description: "Que salga en el pie de página.", status: "done", authorId: "u-admin", attachments: [], approvedAt: "2026-11-19T17:00:00.000Z", createdAt: "2026-11-18T17:00:00.000Z", updatedAt: "2026-11-20T17:00:00.000Z" },
 ];

@@ -1,5 +1,6 @@
 import type { TableReservation, WebBlock } from "@/lib/data/types";
 import { cleanPhone, isPhone } from "@/lib/phone";
+import { cleanTime, isTime } from "@/lib/time";
 import { isEmail } from "./social";
 
 /** `day`: la fecha es válida, pero ese día no se reciben reservaciones. */
@@ -21,7 +22,7 @@ const inHours = (time: string, { from, until }: TableRules) => !from || (from <=
 export function readTableForm(form: FormData, today: string, rules: TableRules = tableRules()): { data?: TableData; errors?: TableField[] } {
   const get = (key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
   const name = get("name", 100), phone = cleanPhone(get("phone", 30)), email = get("email", 200), notes = get("notes", 1000);
-  const date = get("date", 10), time = get("time", 5), people = Number(get("people", 5));
+  const date = get("date", 10), time = cleanTime(get("time", 10)), people = Number(get("people", 5));
   const validPhone = isPhone(phone), validEmail = isEmail(email);
 
   const errors: TableField[] = [];
@@ -29,7 +30,7 @@ export function readTableForm(form: FormData, today: string, rules: TableRules =
   if ((!phone && !email) || (phone && !validPhone) || (email && !validEmail)) errors.push("contact");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || date < today) errors.push("date");
   else if (!rules.days.includes(new Date(date).getUTCDay() || 7)) errors.push("day");
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !inHours(time, rules)) errors.push("time");
+  if (!isTime(time) || !inHours(time, rules)) errors.push("time");
   if (!Number.isInteger(people) || people < 1 || people > rules.max) errors.push("people");
   if (errors.length) return { errors };
   return { data: { name, ...(phone && { phone }), ...(email && { email }), date, time, people, ...(notes && { notes }) } };

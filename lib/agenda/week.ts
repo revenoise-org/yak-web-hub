@@ -29,8 +29,9 @@ export const daySlots = <T extends Pick<Slot, "date" | "kind" | "order" | "start
 
 export const DAY_PARTS = ["morning", "afternoon", "night"] as const;
 export type DayPart = (typeof DAY_PARTS)[number];
-/** Los eventos nocturnos siempre van en la noche, aunque empiecen temprano. */
-export const dayPart = (s: Pick<Slot, "kind" | "startTime">): DayPart => (s.kind === "night" || s.startTime >= "18:00" ? "night" : s.startTime >= "12:00" ? "afternoon" : "morning");
+/** Manda la hora, sea actividad o evento. Lo que empieza de madrugada es parte de la noche. */
+export const NIGHT_FROM = "20:00", NIGHT_UNTIL = "05:00";
+export const dayPart = (s: Pick<Slot, "startTime">): DayPart => (s.startTime >= NIGHT_FROM || s.startTime < NIGHT_UNTIL ? "night" : s.startTime >= "12:00" ? "afternoon" : "morning");
 
 const withOrder = (slots: Slot[], day: Slot[]) => {
   const order = new Map(day.map((s, i) => [s.id, i]));

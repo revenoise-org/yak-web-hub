@@ -5,6 +5,7 @@ import { Picker } from "@/components/ui/picker";
 import { TagInput } from "@/components/ui/tag-input";
 import { fieldClass } from "@/components/ui/field";
 import { PhoneField } from "@/components/ui/phone-field";
+import { TimeField } from "@/components/ui/time-field";
 import type { HubLang, Localized } from "@/lib/data/types";
 import type { FieldDef, FormValue } from "@/lib/hub/forms";
 import { weekdayShort } from "@/lib/hub/format";
@@ -24,7 +25,7 @@ export function DayPicker({ value, onChange, lang, label }: { value: number[]; o
   );
 }
 
-const inputTypes: Partial<Record<FieldDef["type"], string>> = { time: "time", date: "date", url: "url", email: "email", money: "number", percent: "number", count: "number" };
+const inputTypes: Partial<Record<FieldDef["type"], string>> = { date: "date", url: "url", email: "email", money: "number", percent: "number", count: "number" };
 const wide = ["long", "lines", "people", "localized_long", "localized", "days", "url", "tags"];
 export const isWide = (def: FieldDef) => wide.includes(def.type);
 
@@ -57,6 +58,8 @@ export function FieldInput({ def, value, onChange, choices, addable, error, rows
     </select>;
   } else if (def.type === "tel") {
     control = <PhoneField id={id} value={(value as string) ?? ""} onChange={onChange} lang={hubLang} codeLabel={t.records.countryCode} className={common.className} invalid={error} describedBy={common["aria-describedby"]} />;
+  } else if (def.type === "time") {
+    control = <TimeField {...common} value={(value as string) ?? ""} onChange={onChange} />;
   } else if (def.type === "tags") {
     control = <TagInput id={id} value={(value as string[]) ?? []} onChange={onChange} suggestions={choices?.map((c) => c.value)} removeLabel={t.records.remove} placeholder={t.records.tagHint} />;
   } else if (def.type === "long" || def.type === "lines") {

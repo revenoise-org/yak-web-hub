@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useRef } from "react";
 import { requestTable, type TableState } from "@/app/web/actions";
 import { PhoneField } from "@/components/ui/phone-field";
+import { TimeField } from "@/components/ui/time-field";
 import type { WebLang } from "@/lib/data/types";
 import type { WebStrings } from "@/lib/i18n/web";
 import type { TableField, TableRules } from "@/lib/web/table-form";
@@ -34,7 +35,7 @@ export function TableForm({ t, lang, preview, rules }: { t: WebStrings["form"]; 
       <label className="col-span-2 sm:col-span-3">{t.email}<input {...field("email", "contact")} type="email" autoComplete="email" maxLength={200} /></label>
       <p className="col-span-full -mt-2 text-sm font-normal">{t.contactHint} {error("contact")}</p>
       <label className="col-span-2">{t.date}<input {...field("date", has("day") ? "day" : "date")} type="date" min={today || undefined} required />{error("date") || error("day")}</label>
-      <label className="sm:col-span-2">{t.time}<input {...field("time", "time")} type="time" required />{error("time") || (rules.from && <span className="mt-1 block text-sm font-normal">{t.hours}: {rules.from} - {rules.until}</span>)}</label>
+      <label className="sm:col-span-2">{t.time}<TimeField {...field("time", "time")} required />{error("time") || (rules.from && <span className="mt-1 block text-sm font-normal">{t.hours}: {rules.from} - {rules.until}</span>)}</label>
       <label className="sm:col-span-2">{t.people}<input {...field("people", "people")} type="number" inputMode="numeric" min={1} max={rules.max} required />{error("people")}</label>
       <label className="col-span-full">{t.notes}{optional}<textarea {...field("notes")} rows={3} maxLength={1000} className="mt-1 block w-full rounded-lg border border-input bg-espuma p-3 text-base" /></label>
       <div aria-hidden className="absolute -left-[9999px]"><input name="website" tabIndex={-1} autoComplete="off" /></div>

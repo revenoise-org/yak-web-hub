@@ -141,7 +141,7 @@
 | `phoneCell` · `emailCell` · `instagramCell` | Teléfono, correo e Instagram en una tabla, para abrir o copiar | `components/hub/records/contact-cells.tsx` |
 | `SheetCell` · `saveField` | Cambiar un dato en su celda. En `RecordManager` se activa con `field` en la columna; `duplicate`, `sort` y `old` agregan Duplicar, ordenar y el grupo plegado | `components/hub/records/sheet-cell.tsx` · `lib/data/records.ts` |
 | `cardShows` · `webShows` · `ShownFields` | Qué datos llevan las fichas del Hub y la agenda de la web. Un dato nuevo se agrega a `CARD_FIELDS` o `WEB_FIELDS` | `lib/agenda/show.ts` · `components/hub/agenda/week-tools.tsx` |
-| `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |
+| `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`; la noche empieza a las 20:00), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |
 | `Bars` · `DataTable` · `Stats` · `Light` | Barras simples, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
 | `getWall` · `Wall` | Muro de los dos equipos | `lib/data/wall.ts` · `components/hub/wall.tsx` |
@@ -152,6 +152,7 @@
 | `remember` · `lane` · `ConnectionError` | Guardar un resultado ya resumido, limitar consultas a la vez y avisar que una conexión no dejó leer. Nunca se guarda la respuesta completa: trae datos de huéspedes | `lib/integrations/remember.ts` |
 | `readStay` · `stayReportOf` | Quita a cada reservación todo lo personal y de ahí saca ocupación, ingresos, orígenes y cómo nos conocieron | `lib/integrations/stays.ts` |
 | `heardKey` · `heardName` | Agrupa las respuestas a "¿Cómo nos conociste?". Lo que no reconoce queda como "Otra respuesta" | `lib/web/heard-groups.ts` |
+| `TimeField` · `cleanTime` · `isTime` | Hora en 24 horas, para el Hub y la web. Nunca `type="time"`: el navegador le pone AM/PM si está en inglés | `components/ui/time-field.tsx` · `lib/time.ts` |
 | `PhoneField` · `cleanPhone` · `isPhone` | Teléfono con código de país desplegable, para el Hub y la web. Todo teléfono nuevo usa este campo y se guarda con "+"; sin código se toma el país de la casa | `components/ui/phone-field.tsx` · `lib/phone.ts` |
 | `InnovationBudget` · `getInnovationCosts` · `investedIn` · `roiOf` | Presupuesto de innovación por concepto (solo Super admin, en Settings) y ROI en Métricas → Operación: ventas de la web menos inversión, entre inversión. El monto del mes se reparte por día | `components/hub/settings/innovation-budget.tsx` · `lib/data/innovation.ts` · `lib/hub/innovation.ts` |
 | `spans` · `byMonth` | Periodos de Métricas: mes en curso, mes pasado, días o fechas libres, y los últimos seis meses, cada uno contra el anterior | `lib/data/metrics.ts` |

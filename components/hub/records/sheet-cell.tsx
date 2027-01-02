@@ -5,10 +5,11 @@ import { saveFieldAction } from "@/app/hub/hub-actions";
 import { toast } from "@/components/ui/toast";
 import type { FieldDef, FormId, FormValue } from "@/lib/hub/forms";
 import type { HubStrings } from "@/lib/i18n/hub";
+import { cleanTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Choice } from "./field-input";
 
-const inputs: Partial<Record<FieldDef["type"], string>> = { time: "time", date: "date", money: "number" };
+const inputs: Partial<Record<FieldDef["type"], string>> = { date: "date", money: "number" };
 /** Los tipos de dato que caben en una celda. Lo demás se cambia en la ficha. */
 export const fitsCell = (def?: FieldDef) => !!def && ["text", "time", "date", "money", "select", "check"].includes(def.type);
 
@@ -46,9 +47,9 @@ export function SheetCell({ form, id, title, def, value, choices, label, childre
   );
   if (editing) {
     // Una fecha a medio escribir no borra la que ya estaba.
-    const read = (el: HTMLInputElement, back?: boolean) => close(def.type === "money" ? Number(el.value || 0) : el.value.trim() || undefined, !el.validity.badInput, back);
-    return <input autoFocus aria-label={name} type={inputs[def.type] ?? "text"} defaultValue={(value as string | number) ?? ""} maxLength={500} {...(def.type === "money" && { min: 0, step: "any", inputMode: "decimal" as const })} className={box}
-      onFocus={(e) => { if (def.type === "money" || def.type === "text") e.currentTarget.select(); }} onBlur={(e) => read(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); read(e.currentTarget, true); } if (e.key === "Escape") close(undefined, false, true); }} />;
+    const read = (el: HTMLInputElement, back?: boolean) => close(def.type === "money" ? Number(el.value || 0) : (def.type === "time" ? cleanTime(el.value) : el.value.trim()) || undefined, !el.validity.badInput, back);
+    return <input autoFocus aria-label={name} type={inputs[def.type] ?? "text"} defaultValue={(value as string | number) ?? ""} maxLength={500} {...(def.type === "money" && { min: 0, step: "any", inputMode: "decimal" as const })} {...(def.type === "time" && { inputMode: "numeric" as const, placeholder: "hh:mm" })} className={box}
+      onFocus={(e) => { if (def.type !== "date") e.currentTarget.select(); }} onBlur={(e) => read(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); read(e.currentTarget, true); } if (e.key === "Escape") close(undefined, false, true); }} />;
   }
   return (
     <button ref={button} type="button" title={t.records.tapToEdit} aria-busy={pending} disabled={pending} onClick={() => { done.current = false; setEditing(true); }}

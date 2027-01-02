@@ -8,6 +8,7 @@ import { ROOM_FEATURES, serviceIcon } from "./house";
 import { WEB_LANGS } from "./langs";
 import { MAX_PEOPLE, WEEK } from "./table-form";
 import { cleanPhone, isPhone } from "@/lib/phone";
+import { cleanTime, isTime } from "@/lib/time";
 import { isEmail } from "./social";
 import { slugify } from "./rooms";
 import { isDate } from "./booking";
@@ -48,7 +49,6 @@ export const safeUrl = (url: string) => url === "" || /^(https?:\/\/[^\s/]|mailt
 
 export const isFixed = (block: WebBlock) => block.type === "hero" || block.type === "page_title";
 
-const isTime = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const obj = (v: unknown) => (isObject(v) ? v : {});
 
@@ -120,7 +120,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
     if (def.schedule) {
       const days = Array.isArray(raw.days) ? [1, 2, 3, 4, 5, 6, 7].filter((d) => (raw.days as unknown[]).includes(d)) : [];
       if (days.length) item.days = days;
-      if (raw.time) { if (isTime(raw.time)) item.time = raw.time; else errors.push(`${path}.time`); }
+      if (raw.time) { const time = cleanTime(String(raw.time)); if (isTime(time)) item.time = time; else errors.push(`${path}.time`); }
     }
     return item;
   };
@@ -137,7 +137,7 @@ export function sanitizePage(base: WebPage, input: unknown, media: MediaFile[]):
       if (area === "" || (typeof area === "string" && Object.hasOwn(areaDrawings, area))) out.badge = { area, side: BADGE_SIDES.find((x) => x === side) ?? "left", size: BADGE_SIZES.find((x) => x === size) ?? "m" };
     }
     if (def.facts) out.facts = Object.fromEntries(def.facts.map((key) => {
-      const typed = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200), v = key === "phone" ? cleanPhone(typed) : typed;
+      const typed = String(obj(raw.facts)[key] ?? "").trim().slice(0, 200), v = key === "phone" ? cleanPhone(typed) : isTimeFact(key) ? cleanTime(typed) : typed;
       if (v && ((isTimeFact(key) && !isTime(v)) || (key === "phone" && !isPhone(v)) || (key === "email" && !isEmail(v)) || !businessFactOk(key, v) || (/^home[XY]$/.test(key) && mapCoord(v) === null) || (key === "maxPeople" && !(/^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= MAX_PEOPLE)))) errors.push(`${block.id}.${key}`);
       return [key, v];
     }));

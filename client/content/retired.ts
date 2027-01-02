@@ -1,5 +1,11 @@
 /** Textos iniciales que se cambiaron después, tal cual salieron. */
 export const retiredTexts: string[] = [
+  "La entrada es desde las 2:00 pm y la salida hasta las 11:00 am. La recepción está abierta las 24 horas.",
+  "Todos los días, de 12:00 a 2:00 pm y de 5:00 a 8:00 pm.",
+  "Llegada desde las 2:00 pm.\nSalida hasta las 11:00 am.\nSalida tarde: sujeta a disponibilidad, con cargo adicional por persona.",
+  "Check-in is from 2:00 pm and check-out is until 11:00 am. Reception is open 24 hours.",
+  "Every day, 12:00 to 2:00 pm and 5:00 to 8:00 pm.",
+  "Check-in from 2:00 pm.\nCheck-out until 11:00 am.\nLate check-out: subject to availability, with an extra charge per person.",
   "Ves el precio aquí mismo. Solo al final pasas a nuestro sistema de reservaciones seguro para dejar tu tarjeta como garantía.",
   "See the price right here. Only at the end do you move to our secure booking system to leave your card as a guarantee.",
   "Tu vois le prix ici même. Tu passes sur notre système de réservation sécurisé seulement à la fin, pour laisser ta carte en garantie.",

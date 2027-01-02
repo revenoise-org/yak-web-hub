@@ -19,7 +19,7 @@ export const contacts: Contact[] = [
   { id: "t-norte", categoryId: "talent", statusId: "cs-pending", firstName: "Teo", lastName: "Ficticio", phone: "+52 000 000 0012", email: "norte@example.com", ...at },
   { id: "t-sol", categoryId: "talent", statusId: "cs-active", firstName: "Marisol", lastName: "Supuesta", phone: "+52 000 000 0013", email: "sol@example.com", notes: "Trae sus propios tapetes.", ...at },
   { id: "c-camila", categoryId: "team", statusId: "cs-active", firstName: "Camila", lastName: "Ejemplo", phone: "+52 000 000 0021", email: "staff@example.com", ...at },
-  { id: "c-hielo", categoryId: "suppliers", statusId: "cs-active", firstName: "Hielo", lastName: "de Muestra", phone: "+52 000 000 0031", email: "hielo@example.com", notes: "Entrega antes de las 10 am.", ...at },
+  { id: "c-hielo", categoryId: "suppliers", statusId: "cs-active", firstName: "Hielo", lastName: "de Muestra", phone: "+52 000 000 0031", email: "hielo@example.com", notes: "Entrega antes de las 10:00.", ...at },
 ];
 export const talents: TalentProfile[] = [
   { contactId: "t-marea", stageName: "DJ Marea", country: "México" },
@@ -48,7 +48,7 @@ export const activities: Activity[] = [
   activity("karaoke", "21:00", "23:00", { color: "noche" }),
 ];
 export const events: NightEvent[] = [
-  { id: "party", typeId: "ty-party", name: "Party Night", genreId: "g-house", talentId: "t-marea", warmUpId: "t-norte", themeId: "th-neon", startTime: "20:00", endTime: "01:00", guestPrice: 0, externalPrice: 0, description: webItem("party").texts.text, webItemId: "party", internalNotes: "Prueba de sonido a las 6 pm." },
+  { id: "party", typeId: "ty-party", name: "Party Night", genreId: "g-house", talentId: "t-marea", warmUpId: "t-norte", themeId: "th-neon", startTime: "20:00", endTime: "01:00", guestPrice: 0, externalPrice: 0, description: webItem("party").texts.text, webItemId: "party", internalNotes: "Prueba de sonido a las 18:00." },
   { id: "talent", typeId: "ty-talent", name: "Talent Night", startTime: "20:30", endTime: "23:00", guestPrice: 0, externalPrice: 0, description: webItem("talent").texts.text, webItemId: "talent" },
   { id: "nye", date: "2026-12-31", typeId: "ty-party", name: "New Year's Eve at the Lagoon", genreId: "g-latin", talentId: "t-norte", dresscodeId: "dc-bw", startTime: "21:00", endTime: "03:00", guestPrice: 250, externalPrice: 400, description: both("Recibe el año junto al agua.", "Welcome the new year by the water.") },
 ];
