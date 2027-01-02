@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { connectDriveAction, disconnectDriveAction, flyersInDriveAction, openFlyerUploadAction } from "@/app/hub/hub-actions";
 import { DriveLight, DriveList, type DriveState } from "@/components/hub/flyers/drive-list";
+import { PromoLookEditor } from "@/components/hub/flyers/promo-look";
 import { FlyerPreview } from "@/components/hub/flyers/preview";
 import { FlyerSection } from "@/components/hub/flyers/section";
 import { FlyerSettingsForm } from "@/components/hub/flyers/settings";
 import { SongLibrary } from "@/components/hub/flyers/songs";
+import { Still } from "@/components/hub/flyers/still";
 import { MediaPicker } from "@/components/hub/editor/media-picker";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
@@ -19,49 +21,39 @@ import type { DriveProblem } from "@/lib/data/flyer-drive";
 import type { FlyersView } from "@/lib/data/flyers";
 import { flyerStyle, withPhotos } from "@/lib/flyers/assets";
 import { planFlyers, type FlyerPlan } from "@/lib/flyers/build";
-import { drawFlyer, durationOf, HEIGHT, WIDTH, type Flyer, type FlyerStyle } from "@/lib/flyers/draw";
+import { durationOf, type FlyerStyle } from "@/lib/flyers/draw";
+import { planPromos, promoCall, type PromoLook } from "@/lib/flyers/promos";
 import { flyerPrint } from "@/lib/flyers/print";
 import { songFor } from "@/lib/flyers/songs";
 import { audioContext, soundtrack } from "@/lib/flyers/sound";
 import type { HubStrings } from "@/lib/i18n/hub";
 
-/** El cuadro que mejor cuenta cada flyer, ya con todo a la vista. */
-const stillAt = (f: Flyer) => (f.kind === "week" ? 1.2 : 2.6);
-
-function Still({ plan, style, label }: { plan: FlyerPlan; style: FlyerStyle; label: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let live = true;
-    void withPhotos(plan.flyer).then((f) => {
-      const c = live && ref.current?.getContext("2d");
-      if (c) { c.setTransform(0.5, 0, 0, 0.5, 0, 0); drawFlyer(c, f, style, stillAt(f)); }
-    });
-    return () => { live = false; };
-  }, [plan, style]);
-  return <canvas ref={ref} width={WIDTH / 2} height={HEIGHT / 2} role="img" aria-label={label} className="aspect-[9/16] w-full rounded-lg bg-muted" />;
-}
-
 /** Flyers de la semana. Se dibujan y se vuelven video en este navegador. Lo que cambia en los ajustes se ve aquí antes de guardar. */
-export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { startsOn: string; view: FlyersView; /** Puede abrir Settings → Llaves. */ keys: boolean; /** Con qué regresó de Google. */ failed?: DriveProblem; t: HubStrings }) {
+export function FlyerBoard({ startsOn, show, view, keys, failed: came, t: all }: { startsOn: string; /** Qué pestaña está abierta. */ show: "agenda" | "promos"; view: FlyersView; /** Puede abrir Settings → Llaves. */ keys: boolean; /** Con qué regresó de Google. */ failed?: DriveProblem; t: HubStrings }) {
   const t = all.flyers;
   const [settings, setSettings] = useState(view.settings), [media, setMedia] = useState(view.media);
   const [style, setStyle] = useState<FlyerStyle>(), [failed, setFailed] = useState(false), [open, setOpen] = useState<FlyerPlan>();
   const [job, setJob] = useState<{ n: number; of: number; done: number; sending?: boolean }>(), stop = useRef(false);
 
-  const plans = useMemo(() => {
+  const { lang, prices, names, photos, cover, promos: looks } = settings;
+  const { agenda, promos } = useMemo(() => {
     const url = (id?: string) => (id ? (media.find((m) => m.id === id)?.url ?? view.photos[id]) : undefined);
-    const slots = view.slots.map((s) => { const photo = url(settings.photos[s.catalogId]) ?? s.photo; return { ...s, photo }; });
-    return planFlyers(startsOn, slots, { lang: settings.lang, prices: settings.prices, cover: url(settings.cover) ?? slots.find((s) => s.photo)?.photo, covers: Object.fromEntries(Object.entries(settings.photos).map(([k, id]) => [k, url(id)])), names: settings.names });
-  }, [startsOn, view, media, settings.photos, settings.lang, settings.prices, settings.cover, settings.names]);
+    const slots = view.slots.map((s) => { const photo = url(photos[s.catalogId]) ?? s.photo; return { ...s, photo }; });
+    const covers = Object.fromEntries(Object.entries(photos).map(([k, id]) => [k, url(id)]));
+    return { promos: planPromos(startsOn, view.promos ?? [], { lang, prices, names, looks, photos: covers }), agenda: planFlyers(startsOn, slots, { lang, prices, names, cover: url(cover) ?? slots.find((s) => s.photo)?.photo, covers }) };
+  }, [startsOn, view, media, lang, prices, names, photos, cover, looks]);
+  const onPromos = show === "promos", plans = onPromos ? promos : agenda;
+  /** Las promos llevan su propia invitación en el pie. */
+  const own = useMemo(() => (onPromos ? promoCall(settings) : settings), [onPromos, settings]);
 
   useEffect(() => {
     let live = true;
-    const wait = setTimeout(() => flyerStyle(settings).then((s) => live && setStyle(s), () => live && setFailed(true)), 200);
+    const wait = setTimeout(() => flyerStyle(own).then((s) => live && setStyle(s), () => live && setFailed(true)), 200);
     return () => { live = false; clearTimeout(wait); };
-  }, [settings]);
+  }, [own]);
 
   const songOf = (plan: FlyerPlan) => songFor(view.songs, plan.music.key, plan.music.kind, settings.music?.[plan.music.key]);
-  const printOf = (plan: FlyerPlan) => flyerPrint(plan, settings, songOf(plan));
+  const printOf = (plan: FlyerPlan) => flyerPrint(plan, own, songOf(plan));
   const [drive, setDrive] = useState<Awaited<ReturnType<typeof flyersInDriveAction>> | undefined>(came && { problem: came }), [prints, setPrints] = useState<Record<string, string>>({});
   const flat = !!settings.flat, turn = useRef(0);
   // Si se cambia de opción mientras revisa, cuenta solo la última.
@@ -72,13 +64,13 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   const connect = async () => { try { const r = await connectDriveAction(); if ("url" in r) location.assign(r.url); else setDrive(r); } catch { toast(t.drive.problems.down, true); } };
   useEffect(() => {
     let live = true;
-    void Promise.all(plans.map(async (p) => [p.key, await flyerPrint(p, settings, songFor(view.songs, p.music.key, p.music.kind, settings.music?.[p.music.key]))])).then((list) => live && setPrints(Object.fromEntries(list)));
+    void Promise.all(plans.map(async (p) => [p.key, await flyerPrint(p, own, songFor(view.songs, p.music.key, p.music.kind, settings.music?.[p.music.key]))])).then((list) => live && setPrints(Object.fromEntries(list)));
     return () => { live = false; };
-  }, [plans, settings, view.songs]);
+  }, [plans, settings, own, view.songs]);
   const files = drive && "files" in drive ? drive.files : undefined;
   const savedOf = (plan: FlyerPlan) => files?.find((f) => f.key === plan.key) ?? files?.find((f) => !f.key && f.name === plan.file);
   const stateOf = (plan: FlyerPlan): DriveState => { const at = savedOf(plan); return !at ? "none" : at.print === prints[plan.key] && at.name === plan.file ? "saved" : "old"; };
-  const chosen = plans.filter((p) => !settings.skip?.includes(p.key)), waiting = files ? chosen.filter((p) => stateOf(p) !== "saved") : [], mine = plans.map(savedOf), extra = (files ?? []).filter((f) => !mine.includes(f)).map((f) => f.name);
+  const chosen = plans.filter((p) => !settings.skip?.includes(p.key)), waiting = files ? chosen.filter((p) => stateOf(p) !== "saved") : [], mine = [...agenda, ...promos].map(savedOf), /** Sin ver las promos no se sabe cuáles sobran. */ extra = (view.promos ? (files ?? []) : []).filter((f) => !mine.includes(f)).map((f) => f.name);
 
   /** De uno en uno: así no se satura la computadora. `deliver` dice si se sigue con el siguiente. */
   async function make(list: FlyerPlan[], deliver: (plan: FlyerPlan, file: Blob, print: string) => Promise<boolean> | boolean, done: string) {
@@ -121,12 +113,18 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
     return true;
   }, t.drive.done);
 
-  const groups = [["week", t.week], ["day", t.days], ["activity", t.activities]] as const;
+  const groups = [["week", t.week], ["day", t.days], ["activity", t.activities], ["promos", t.promo.together], ["promo", t.promo.each]] as const;
   const pickPhoto = (plan: FlyerPlan) => {
     if (!view.edit) return null;
-    const day = plan.flyer.kind === "day", id = day ? plan.music.key : plan.catalogId, set = (photo?: string) => setSettings((s) => { if (!id) return { ...s, cover: photo }; const { [id]: _, ...rest } = s.photos; return { ...s, photos: photo ? { ...rest, [id]: photo } : rest }; });
+    const day = plan.flyer.kind === "day", id = day || plan.flyer.kind === "promos" ? plan.music.key : plan.catalogId, set = (photo?: string) => setSettings((s) => { if (!id) return { ...s, cover: photo }; const { [id]: _, ...rest } = s.photos; return { ...s, photos: photo ? { ...rest, [id]: photo } : rest }; });
     const picker = <MediaPicker kind="image" label={t.photo} hint={false} preview={false} value={id ? settings.photos[id] : settings.cover} media={media} onAdd={(m) => setMedia((list) => [m, ...list])} onChange={set} t={all.editor} />;
-    return day ? <div>{picker}<p className="mt-1 text-xs text-pretty text-muted-foreground">{id && settings.photos[id] ? t.photoFixed : t.photoTurns}</p></div> : picker;
+    return day ? <div>{picker}<p className="mt-1 text-xs text-pretty text-muted-foreground">{id && settings.photos[id] ? t.photoFixed : t.photoTurns}</p></div> : plan.flyer.kind === "promo" || plan.flyer.kind === "promos" ? <div>{picker}<p className="mt-1 text-xs text-pretty text-muted-foreground">{plan.flyer.kind === "promo" ? (id && settings.photos[id] ? t.promo.nowPhoto : t.promo.nowArt) : id && settings.photos[id] ? t.photoFixed : t.promo.turns}</p></div> : picker;
+  };
+  const pickLook = (plan: FlyerPlan) => {
+    const id = plan.catalogId;
+    if (!view.edit || !style || !id || plan.flyer.kind !== "promo") return null;
+    const set = (look: PromoLook) => setSettings(({ promos, ...s }) => { const { [id]: _, ...rest } = promos ?? {}, next = Object.keys(look).length ? { ...rest, [id]: look } : rest; return Object.keys(next).length ? { ...s, promos: next } : s; });
+    return <PromoLookEditor plan={plan} item={plan.flyer.item} look={settings.promos?.[id]} style={style} onChange={set} t={t} close={all.close} />;
   };
   const pickSong = (plan: FlyerPlan) => {
     const { key } = plan.music, chosen = settings.music?.[key], auto = songFor(view.songs, key, plan.music.kind);
@@ -140,7 +138,7 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
       {view.edit && <FlyerSettingsForm value={settings} saved={view.settings} onChange={setSettings} t={all} />}
       {view.edit && <SongLibrary songs={view.library} t={all} />}
       {failed && <p role="alert" className="text-destructive">{t.failed}</p>}
-      {!plans.length ? <EmptyState title={t.empty} /> : (
+      {!plans.length ? <EmptyState title={onPromos ? t.promo.empty : t.empty}>{onPromos && <Button asChild variant="outline"><Link href="/agenda/promos">{t.promo.go}</Link></Button>}</EmptyState> : (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" disabled={!style || !!job} onClick={() => download(plans)}><Download aria-hidden />{t.downloadAll} ({plans.length})</Button>
@@ -169,14 +167,14 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
             </>)}
             <Confirm open={leaving} onClose={() => setLeaving(false)} busy={false} title={t.drive.sure} text={t.drive.sureText} action={t.drive.disconnect} cancel={all.keys.cancel} onConfirm={async () => { setLeaving(false); try { await disconnectDriveAction(); setDrive({ problem: "connect" }); } catch { toast(t.drive.problems.down, true); } }} />
           </Card>}
-          {groups.map(([kind, title]) => (
+          {groups.filter(([kind]) => plans.some((p) => p.flyer.kind === kind)).map(([kind, title]) => (
             <FlyerSection key={kind} id={kind} title={title} count={plans.filter((p) => p.flyer.kind === kind).length}>
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
                 {plans.filter((p) => p.flyer.kind === kind).map((plan) => (
                   <li key={plan.id}><Card className="flex h-full flex-col gap-2 p-2.5">
                     {style ? <button type="button" onClick={() => { if (songOf(plan)) audioContext(); setOpen(plan); }} aria-label={`${t.preview}: ${plan.title}`} className="group relative rounded-lg"><Still plan={plan} style={style} label={plan.title} /><span className="absolute top-2 right-2 flex size-9 items-center justify-center rounded-full bg-noche/70 text-white group-hover:bg-noche"><Play aria-hidden className="size-4" /></span></button> : <div className="aspect-[9/16] w-full rounded-lg bg-muted" />}
                     <p className="text-sm font-medium text-pretty">{plan.title}</p>
-                    <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{files && <><DriveLight state={stateOf(plan)} t={t} />{stateOf(plan) !== "saved" && <Button type="button" variant="outline" disabled={!style || !!job} onClick={() => upload([plan])} aria-label={`${t.drive.upload}: ${plan.title}`}><CloudUpload aria-hidden />{t.drive.upload}</Button>}</>}{pickSong(plan)}{pickPhoto(plan)}</div>
+                    <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{files && <><DriveLight state={stateOf(plan)} t={t} />{stateOf(plan) !== "saved" && <Button type="button" variant="outline" disabled={!style || !!job} onClick={() => upload([plan])} aria-label={`${t.drive.upload}: ${plan.title}`}><CloudUpload aria-hidden />{t.drive.upload}</Button>}</>}{pickSong(plan)}{pickLook(plan)}{pickPhoto(plan)}</div>
                   </Card></li>
                 ))}
               </ul></FlyerSection>

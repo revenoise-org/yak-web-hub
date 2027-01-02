@@ -39,6 +39,7 @@ export function FlyerSettingsForm({ value, saved: first, onChange, t: all }: { v
         {text("linkText", t.hints.linkText, value.link ? shortLink(value.link) : "")}
         {text("note", t.hints.note, "", true)}
         {text("call", t.hints.call, flyerWords[value.lang].call)}
+        {text("callPromo", t.hints.callPromo, flyerWords[value.lang].callPromo)}
         <label className="text-sm font-medium">{t.language}<select value={value.lang} onChange={(e) => set({ lang: e.target.value === "es" ? "es" : "en" })} className={`mt-1 ${fieldClass}`}><option value="en">English</option><option value="es">Español</option></select></label>
         <fieldset className="md:col-span-2"><legend className="text-sm font-medium">QR</legend>
           <div className="mt-1 flex flex-wrap gap-x-6">{(["auto", "own", "off"] as const).map((k) => <label key={k} className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qr" checked={value.qr === k} onChange={() => set({ qr: k })} className="size-5 accent-primary" />{t.qr[k]}</label>)}</div>
