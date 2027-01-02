@@ -1,4 +1,4 @@
-import type { Localized } from "@/lib/data/types";
+import type { Hours, Localized } from "@/lib/data/types";
 import { cleanPhone, isPhone } from "@/lib/phone";
 import { cleanTime, isTime } from "@/lib/time";
 import { isDate } from "@/lib/web/booking";
@@ -6,7 +6,7 @@ import { cleanText, safeUrl } from "@/lib/web/edit";
 import { asOneText, oneText } from "@/lib/web/localized";
 
 /** Un solo lugar define cada formulario del Hub: de aquí salen la pantalla y la revisión en el servidor. */
-export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines" | "tags" | "percent" | "count";
+export type FieldType = "text" | "long" | "localized" | "localized_long" | "time" | "times" | "date" | "money" | "url" | "tel" | "email" | "select" | "days" | "check" | "clabe" | "account" | "people" | "lines" | "tags" | "percent" | "count";
 export interface FieldDef { key: string; type: FieldType; required?: true; /** Lista de opciones. */ from?: OptionKey; /** Solo se pide si la categoría es talento. */ talentOnly?: true }
 export type OptionKey = "talents" | "webItems" | "colors" | "types" | "genres" | "themes" | "dresscodes" | "categories" | "kinds" | "people" | "linkCategories" | "contactStatuses" | "tones" | "tags" | "calendar";
 export type Options = Partial<Record<OptionKey, string[]>>;
@@ -28,7 +28,7 @@ export const forms = {
     ...times, ...prices, f("themeId", "select", { from: "themes" }), f("dresscodeId", "select", { from: "dresscodes" }), f("mediaUrl", "url"), web, f("description", "localized_long"), notes,
   ],
   genre: catalog, event_type: catalog, theme: catalog, dresscode: catalog,
-  promo: [f("name", "localized", must), f("description", "localized_long"), f("price", "money"), ...times, f("days", "days"), f("validFrom", "date"), f("validTo", "date"), f("internalTerms", "long"), f("active", "check")],
+  promo: [f("name", "localized", must), f("description", "localized_long"), ...times, f("moreTimes", "times"), f("price", "money"), f("days", "days"), f("validFrom", "date"), f("validTo", "date"), f("internalTerms", "long"), f("active", "check")],
   contact: [
     f("categoryId", "select", { from: "categories", ...must }), f("statusId", "select", { from: "contactStatuses" }), f("firstName", "text", must), f("lastName", "text"), f("phone", "tel"), f("email", "email"),
     f("stageName", "text", talent), f("country", "text", talent), f("instagram", "url", talent), f("mixesUrl", "url", talent),
@@ -49,9 +49,11 @@ export const BULK_FIELDS: Partial<Record<FormId, readonly string[]>> = {
   activity: ["talentId", "color"], event: ["typeId", "genreId", "talentId", "themeId", "dresscodeId"], promo: ["active"], promotion: ["active", "ribbon"], link: ["categoryId"], contact: ["statusId"],
 };
 export const MAX_BULK = 500;
+/** Horarios extra de una promo: con el principal son 4, lo que se lee bien en un flyer. */
+export const MAX_MORE_TIMES = 3;
 export const isFormId = (v: unknown): v is FormId => typeof v === "string" && Object.hasOwn(forms, v);
 
-export type FormValue = string | number | boolean | number[] | string[] | Localized | undefined;
+export type FormValue = string | number | boolean | number[] | string[] | Hours[] | Localized | undefined;
 export type FormValues = Record<string, FormValue>;
 
 /** Un número de tarjeta tiene 13 a 19 dígitos que cumplen la suma de Luhn. */
@@ -80,6 +82,11 @@ export function readForm(defs: readonly FieldDef[], input: unknown, options: Opt
     else if (type === "lines") {
       out = String(value ?? "").slice(0, 5000).split("\n").map((x) => x.trim()).filter(Boolean);
       bad = hasCardNumber(out.join("\n"));
+    } else if (type === "times") {
+      // Un renglón vacío no cuenta; uno a medias o mal escrito se marca.
+      const rows = (Array.isArray(value) ? value : []).map((x) => ({ startTime: cleanTime(String(x?.startTime ?? "")), endTime: cleanTime(String(x?.endTime ?? "")) })).filter((x) => x.startTime || x.endTime);
+      bad = rows.length > MAX_MORE_TIMES || rows.some((x) => !isTime(x.startTime) || !isTime(x.endTime));
+      out = rows.length ? rows : undefined;
     } else if (type === "tags") {
       const seen = new Set<string>();
       out = (Array.isArray(value) ? value : []).map((x) => String(x).trim().replace(/\s+/g, " ").slice(0, 30)).filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 12);

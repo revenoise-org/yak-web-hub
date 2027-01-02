@@ -17,7 +17,7 @@ export type Flyer<P = Picture> =
   | { kind: "promos"; title: string; range: string; items: PromoItem<P>[]; /** Una sola foto todo el video. */ cover?: P }
   | { kind: "week"; title: string; range: string; days: FlyerDay<P>[]; cover?: P };
 export type PromoBack = "main" | "warm" | "accent" | "night";
-export interface PromoItem<P = Picture> { name: string; /** "Every day". */ when: string; time: string; /** El sello: precio o "2x1". */ badge?: string; text?: string; /** "Until January 31". */ until?: string; photo?: P; /** Sin foto: uno o dos dibujos. */ art: ArtId[]; /** Color del fondo del dibujo. "night": todo el flyer va en oscuro. */ back: PromoBack }
+export interface PromoItem<P = Picture> { name: string; /** "Every day". */ when: string; /** Todos sus horarios en una frase. */ time: string; /** Cada horario. */ times: string[]; /** El sello: precio o "2x1". */ badge?: string; text?: string; /** "Until January 31". */ until?: string; photo?: P; /** Sin foto: uno o dos dibujos. */ art: ArtId[]; /** Color del fondo del dibujo. "night": todo el flyer va en oscuro. */ back: PromoBack }
 export interface FlyerStyle {
   heading: string; body: string;
   colors: { paper: string; white: string; ink: string; main: string; warm: string; accent: string };
@@ -171,12 +171,19 @@ const stamp = (c: Ctx, s: FlyerStyle, text: string, x: number, y: number, R: num
   for (let i = 0; i <= 120; i++) { const a = (i / 120) * Math.PI * 2, r = R + Math.cos(a * 14) * R * 0.05; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
   c.fill(); c.font = font(one.size); c.fillStyle = dark ? colors.ink : colors.warm; c.textAlign = "center"; c.textBaseline = "middle"; one.lines.forEach((l, i) => c.fillText(l, 0, one.size * 0.05 + (i - (one.lines.length - 1) / 2) * step)); c.restore();
 };
+/** Uno o dos horarios van cada uno en su renglón; tres o cuatro, de dos en dos. Ninguno se corta. */
+function hoursLines(c: Ctx, times: string[], s: FlyerStyle) {
+  const per = times.length > 2 ? 2 : 1, lines = Array.from({ length: Math.ceil(times.length / per) }, (_, i) => times.slice(i * per, (i + 1) * per).join("  ·  "));
+  let size = lines.length > 1 ? 68 : 76;
+  for (c.font = `700 ${size}px ${s.heading}`; size > 30 && lines.some((l) => c.measureText(l).width > INNER); c.font = `700 ${size}px ${s.heading}`) size -= 2;
+  return { size, lines };
+}
 /** Promoción: la misma composición que una actividad, con el precio en un sello. Con foto o con dibujo. */
 function promo(c: Ctx, f: PromoItem, s: FlyerStyle, t: number) {
   const dark = f.back === "night", { colors } = s, ink = dark ? colors.white : colors.ink, body = (n: number) => `500 ${n}px ${s.body}`;
   const detail = f.text ? fit(c, f.text, body, INNER, 44, 2, 30) : undefined, sub = [...(detail?.lines ?? []), ...(f.until ? [f.until] : [])];
   const title = fit(c, f.name.toUpperCase(), (n) => `800 ${n}px ${s.heading}`, INNER, sub.length > 2 ? 150 : 168, 2, 60), line = title.size * 1.0;
-  const base = BOTTOM - footPlan(s).height - 76, subTop = base - Math.max(0, sub.length - 1) * 56, timeY = subTop - (sub.length ? 78 : 0), lastTitle = timeY - 116, firstTitle = lastTitle - (title.lines.length - 1) * line, edge = Math.min(980, firstTitle - title.size * 0.8 - 96);
+  const base = BOTTOM - footPlan(s).height - 76, subTop = base - Math.max(0, sub.length - 1) * 56, timeY = subTop - (sub.length ? 78 : 0), hours = hoursLines(c, f.times, s), lastTitle = timeY - (hours.lines.length - 1) * hours.size * 1.12 - hours.size - 40, firstTitle = lastTitle - (title.lines.length - 1) * line, edge = Math.min(980, firstTitle - title.size * 0.8 - 96);
   c.fillStyle = dark ? colors.ink : colors.paper; c.fillRect(0, 0, WIDTH, HEIGHT);
   if (f.photo) photo(c, f.photo, 0, 0, WIDTH, edge, 1.12 - 0.1 * ease(t / 8), 0, colors.main); else scene(c, f, s, t, edge);
   c.globalAlpha = enter(t);
@@ -185,7 +192,7 @@ function promo(c: Ctx, f: PromoItem, s: FlyerStyle, t: number) {
   if (f.badge) stamp(c, s, f.badge, WIDTH - M - 122, edge - 98, 142, t, dark);
   c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`;
   title.lines.forEach((l, i) => rise(c, l, M - 4, firstTitle + i * line, title.size, 1));
-  c.font = `700 76px ${s.heading}`; c.fillStyle = dark ? colors.warm : colors.ink; rise(c, f.time, M, timeY, 76, 1);
+  c.font = `700 ${hours.size}px ${s.heading}`; c.fillStyle = dark ? colors.warm : colors.ink; hours.lines.forEach((l, i) => rise(c, l, M, timeY - (hours.lines.length - 1 - i) * hours.size * 1.12, hours.size, 1));
   c.fillStyle = ink; sub.forEach((x, i) => { const size = detail && i < detail.lines.length ? detail.size : 40; c.font = body(size); rise(c, x, M, subTop + i * 56, size, 1); });
   foot(c, s, dark, 1); brand(c, s, dark, 1);
 }
@@ -213,8 +220,13 @@ function promos(c: Ctx, f: Extract<Flyer, { kind: "promos" }>, s: FlyerStyle, t:
     let right = WIDTH - M;
     if (item.badge) { const font = (n: number) => `800 ${n}px ${s.heading}`, one = fit(c, item.badge, font, 220, big, 1, 26); c.font = font(one.size); const w = c.measureText(one.lines[0]).width; c.fillStyle = ink; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(one.lines[0], right, mid + 3); c.textAlign = "left"; right -= w + 28; }
     c.fillStyle = ink; c.textBaseline = "alphabetic";
-    const name = fit(c, item.name, (n) => `700 ${n}px ${s.heading}`, right - x, big, 1, 26); c.fillText(name.lines[0], x, mid - small * 0.28);
-    const sub = fit(c, `${item.when} · ${item.time}`, (n) => `500 ${n}px ${s.body}`, right - x, small, 1, 20); c.globalAlpha *= 0.86; c.fillText(sub.lines[0], x, mid - small * 0.28 + small * 1.4);
+    const font = (n: number) => `500 ${n}px ${s.body}`, sentence = `${item.when} · ${item.time}`;
+    // Con varios horarios, los días van en un renglón y las horas en otro si juntos no caben.
+    c.font = font(small * 0.8);
+    const subs = item.times.length > 1 && c.measureText(sentence).width > right - x ? [item.when, item.time] : [sentence], step = small * 0.95, nameY = mid - small * (subs.length > 1 ? 0.62 : 0.28);
+    const name = fit(c, item.name, (n) => `700 ${n}px ${s.heading}`, right - x, subs.length > 1 ? big * 0.76 : big, 1, 26); c.fillText(name.lines[0], x, nameY);
+    c.globalAlpha *= 0.86;
+    subs.forEach((l, n) => { const one = fit(c, l, font, right - x, subs.length > 1 ? small * 0.84 : small, 1, 16); c.fillText(one.lines[0], x, nameY + small * (subs.length > 1 ? 1.1 : 1.4) + n * step); });
     c.restore();
   });
   foot(c, s, false, 1); brand(c, s, false, 1);

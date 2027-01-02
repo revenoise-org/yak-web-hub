@@ -1,12 +1,13 @@
 "use client";
 
 import { addOptionAction } from "@/app/hub/hub-actions";
+import { TimesField } from "./times-field";
 import { Picker } from "@/components/ui/picker";
 import { TagInput } from "@/components/ui/tag-input";
 import { fieldClass } from "@/components/ui/field";
 import { PhoneField } from "@/components/ui/phone-field";
 import { TimeField } from "@/components/ui/time-field";
-import type { HubLang, Localized } from "@/lib/data/types";
+import type { Hours, HubLang, Localized } from "@/lib/data/types";
 import type { FieldDef, FormValue } from "@/lib/hub/forms";
 import { weekdayShort } from "@/lib/hub/format";
 import type { HubStrings } from "@/lib/i18n/hub";
@@ -26,7 +27,7 @@ export function DayPicker({ value, onChange, lang, label }: { value: number[]; o
 }
 
 const inputTypes: Partial<Record<FieldDef["type"], string>> = { date: "date", url: "url", email: "email", money: "number", percent: "number", count: "number" };
-const wide = ["long", "lines", "people", "localized_long", "localized", "days", "url", "tags"];
+const wide = ["long", "lines", "people", "localized_long", "localized", "days", "times", "url", "tags"];
 export const isWide = (def: FieldDef) => wide.includes(def.type);
 
 /** Un campo de cualquier formulario definido en lib/hub/forms.ts. */
@@ -40,6 +41,8 @@ export function FieldInput({ def, value, onChange, choices, addable, error, rows
 
   if (def.type === "check") return <label className="flex min-h-11 items-center gap-3 self-end font-medium"><input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-primary" />{label}</label>;
   if (def.type === "days") return <DayPicker label={label} lang={hubLang} value={(value as number[]) ?? []} onChange={onChange} />;
+
+  if (def.type === "times") return <TimesField label={label} value={(value as Hours[] | undefined) ?? []} onChange={(v) => onChange(v.length ? v : undefined)} error={error} note={note} noteId={noteId} t={t} />;
 
   if (def.type === "people") {
     const chosen = (value as string[]) ?? [];

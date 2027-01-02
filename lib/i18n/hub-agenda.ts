@@ -4,7 +4,7 @@ const es = {
   /** Nombre de cada campo de los formularios (lib/hub/forms.ts). */
   fields: {
     message: "Mensaje",
-    name: "Nombre", description: "Descripción para el público", startTime: "Empieza", endTime: "Termina", guestPrice: "Precio huéspedes (MXN)", externalPrice: "Precio visitantes (MXN)", talentId: "Talento", color: "Color en Resultados",
+    name: "Nombre", description: "Descripción para el público", startTime: "Empieza", endTime: "Termina", moreTimes: "Otros horarios", guestPrice: "Precio huéspedes (MXN)", externalPrice: "Precio visitantes (MXN)", talentId: "Talento", color: "Color en Resultados",
     webItemId: "Ficha en la web", ribbon: "Mostrar en el listón", webText: "Texto del listón", webLink: "Enlace del listón", showUntil: "Mostrar hasta cuándo dura", internalNotes: "Notas internas", typeId: "Tipo de evento", date: "Fecha", genreId: "Género", warmUpId: "Warm up", themeId: "Temática", dresscodeId: "Dresscode", mediaUrl: "Enlace a fotos o video",
     price: "Precio (MXN)", days: "Días", validFrom: "Vigente desde", validTo: "Vigente hasta", internalTerms: "Términos internos", active: "Activa",
     categoryId: "Categoría", firstName: "Nombre", lastName: "Apellido", phone: "Teléfono", email: "Correo", stageName: "Nombre artístico", country: "País", instagram: "Instagram (enlace)", mixesUrl: "Enlace a mixes", statusId: "Estatus", tone: "Color", tags: "Etiquetas", calendarEventId: "Reunión del calendario", discount: "Descuento (%)", minNights: "Noches mínimas", code: "Código",
@@ -13,13 +13,13 @@ const es = {
   },
   hints: {
     webText: "Si lo dejas vacío, se usa el nombre.", webLink: "Opcional. Si lo dejas vacío, abre la página de reservar.", discount: "Déjalo en 0 si no es un porcentaje, por ejemplo 2x1.",
-    internalNotes: "No salen en la web.", internalTerms: "No salen en la web.", webItemId: "Esa ficha toma sus días y su hora de la agenda.", account: "Nunca escribas números de tarjeta.", guestPrice: "Escribe 0 si es gratis.", notes: "No escribas números de tarjeta.", topics: "Uno por renglón.", agreements: "Uno por renglón. Escribe quién lo hace.", calendarEventId: "Opcional. Una minuta también puede ir sola.",
+    internalNotes: "No salen en la web.", moreTimes: "Si la promo tiene más de un horario el mismo día. Salen juntos en un solo flyer.", internalTerms: "No salen en la web.", webItemId: "Esa ficha toma sus días y su hora de la agenda.", account: "Nunca escribas números de tarjeta.", guestPrice: "Escribe 0 si es gratis.", notes: "No escribas números de tarjeta.", topics: "Uno por renglón.", agreements: "Uno por renglón. Escribe quién lo hace.", calendarEventId: "Opcional. Una minuta también puede ir sola.",
   } as Record<string, string>,
   records: {
     search: "Buscar", duplicate: "Duplicar", tapToEdit: "Toca para cambiarlo", countryCode: "Código de país", edit: "Editar", noMatch: "Nada coincide con tu búsqueda.", empty: "Aún no hay nada aquí.", save: "Guardar", saving: "Guardando…", saved: "Guardado", remove: "Borrar", removed: "Borrado", cancel: "Cancelar", close: "Cerrar", none: "Sin elegir",
     confirmRemove: "¿Borrar para siempre?", confirmText: "No se puede deshacer.", dirty: "Tienes cambios sin guardar. Si sales, se pierden.", leave: "Salir sin guardar", stay: "Seguir editando",
     required: "Falta este dato", invalid: "Revisa este dato", fix: "Hay campos por corregir.", failed: "No se pudo guardar. Inténtalo de nuevo.", gone: "Este registro ya no existe. Recarga la página.",
-    in_use: "No se puede borrar porque se usa en otra parte.", addOption: "Agregar", optionName: "Nombre de la opción", addShort: "Agregar", tagHint: "Escribe una y presiona Enter", loading: "Cargando…", loadFailed: "No pudimos cargar los datos bancarios. Cierra e inténtalo de nuevo.",
+    in_use: "No se puede borrar porque se usa en otra parte.", addOption: "Agregar", optionName: "Nombre de la opción", addShort: "Agregar", addTime: "Agregar otro horario", tagHint: "Escribe una y presiona Enter", loading: "Cargando…", loadFailed: "No pudimos cargar los datos bancarios. Cierra e inténtalo de nuevo.",
     bulk: { chosen: "Seleccionados", all: "Seleccionar todo", clear: "Quitar selección", pick: "Seleccionar", change: "Cambiar", field: "Qué cambiar", value: "Valor nuevo", apply: "Aplicar a todos", confirm: "¿Borrar los seleccionados?", removed: "Borrados:", changed: "Cambiados:", kept: "No se borraron porque se usan en otra parte:", done: "Listo" },
     yes: "Sí", no: "No", hiddenPhone: "Tu nivel no muestra teléfonos.",
   },
@@ -62,7 +62,7 @@ export type AgendaStrings = typeof es;
 const en: AgendaStrings = {
   fields: {
     message: "Message",
-    name: "Name", description: "Description for the public", startTime: "Starts", endTime: "Ends", guestPrice: "Guest price (MXN)", externalPrice: "Visitor price (MXN)", talentId: "Talent", color: "Color in Results",
+    name: "Name", description: "Description for the public", startTime: "Starts", endTime: "Ends", moreTimes: "Other times", guestPrice: "Guest price (MXN)", externalPrice: "Visitor price (MXN)", talentId: "Talent", color: "Color in Results",
     webItemId: "Item on the website", ribbon: "Show in the ribbon", webText: "Ribbon text", webLink: "Ribbon link", showUntil: "Show when it ends", internalNotes: "Internal notes", typeId: "Event type", date: "Date", genreId: "Genre", warmUpId: "Warm up", themeId: "Theme", dresscodeId: "Dresscode", mediaUrl: "Link to photos or video",
     price: "Price (MXN)", days: "Days", validFrom: "Valid from", validTo: "Valid until", internalTerms: "Internal terms", active: "Active",
     categoryId: "Category", firstName: "First name", lastName: "Last name", phone: "Phone", email: "Email", stageName: "Stage name", country: "Country", instagram: "Instagram (link)", mixesUrl: "Link to mixes", statusId: "Status", tone: "Color", tags: "Tags", calendarEventId: "Calendar meeting", discount: "Discount (%)", minNights: "Minimum nights", code: "Code",
@@ -71,13 +71,13 @@ const en: AgendaStrings = {
   },
   hints: {
     webText: "If empty, the name is used.", webLink: "Optional. If empty, it opens the booking page.", discount: "Leave 0 if it isn't a percentage, for example 2 for 1.",
-    internalNotes: "Not shown on the website.", internalTerms: "Not shown on the website.", webItemId: "That item takes its days and time from the agenda.", account: "Never write card numbers.", guestPrice: "Write 0 if it's free.", notes: "Don't write card numbers.", topics: "One per line.", agreements: "One per line. Write who does it.", calendarEventId: "Optional. Minutes can also stand on their own.",
+    internalNotes: "Not shown on the website.", moreTimes: "If the promo runs more than once on the same day. They appear together on one flyer.", internalTerms: "Not shown on the website.", webItemId: "That item takes its days and time from the agenda.", account: "Never write card numbers.", guestPrice: "Write 0 if it's free.", notes: "Don't write card numbers.", topics: "One per line.", agreements: "One per line. Write who does it.", calendarEventId: "Optional. Minutes can also stand on their own.",
   },
   records: {
     search: "Search", duplicate: "Duplicate", tapToEdit: "Tap to change it", countryCode: "Country code", edit: "Edit", noMatch: "Nothing matches your search.", empty: "Nothing here yet.", save: "Save", saving: "Saving…", saved: "Saved", remove: "Delete", removed: "Deleted", cancel: "Cancel", close: "Close", none: "Not chosen",
     confirmRemove: "Delete forever?", confirmText: "This can't be undone.", dirty: "You have unsaved changes. If you leave, you'll lose them.", leave: "Leave without saving", stay: "Keep editing",
     required: "This is missing", invalid: "Check this value", fix: "Some fields need fixing.", failed: "We couldn't save. Try again.", gone: "This record no longer exists. Reload the page.",
-    in_use: "It can't be deleted because it's used elsewhere.", addOption: "Add", optionName: "Option name", addShort: "Add", tagHint: "Type one and press Enter", loading: "Loading…", loadFailed: "We couldn't load the bank details. Close and try again.",
+    in_use: "It can't be deleted because it's used elsewhere.", addOption: "Add", optionName: "Option name", addShort: "Add", addTime: "Add another time", tagHint: "Type one and press Enter", loading: "Loading…", loadFailed: "We couldn't load the bank details. Close and try again.",
     bulk: { chosen: "Selected", all: "Select all", clear: "Clear selection", pick: "Select", change: "Change", field: "What to change", value: "New value", apply: "Apply to all", confirm: "Delete the selected ones?", removed: "Deleted:", changed: "Changed:", kept: "Not deleted because they're used elsewhere:", done: "Done" },
     yes: "Yes", no: "No", hiddenPhone: "Your level doesn't show phones.",
   },
