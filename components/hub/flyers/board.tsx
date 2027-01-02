@@ -50,7 +50,7 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
   const plans = useMemo(() => {
     const url = (id?: string) => (id ? (media.find((m) => m.id === id)?.url ?? view.photos[id]) : undefined);
     const slots = view.slots.map((s) => { const photo = url(settings.photos[s.catalogId]) ?? s.photo; return { ...s, photo }; });
-    return planFlyers(startsOn, slots, { lang: settings.lang, prices: settings.prices, cover: url(settings.cover) ?? slots.find((s) => s.photo)?.photo, names: settings.names });
+    return planFlyers(startsOn, slots, { lang: settings.lang, prices: settings.prices, cover: url(settings.cover) ?? slots.find((s) => s.photo)?.photo, covers: Object.fromEntries(Object.entries(settings.photos).map(([k, id]) => [k, url(id)])), names: settings.names });
   }, [startsOn, view, media, settings.photos, settings.lang, settings.prices, settings.cover, settings.names]);
 
   useEffect(() => {
@@ -113,9 +113,10 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
 
   const groups = [["week", t.week], ["day", t.days], ["activity", t.activities]] as const;
   const pickPhoto = (plan: FlyerPlan) => {
-    if (!view.edit || plan.flyer.kind === "day") return null;
-    const id = plan.catalogId, set = (photo?: string) => setSettings((s) => { if (!id) return { ...s, cover: photo }; const { [id]: _, ...rest } = s.photos; return { ...s, photos: photo ? { ...rest, [id]: photo } : rest }; });
-    return <MediaPicker kind="image" label={t.photo} hint={false} preview={false} value={id ? settings.photos[id] : settings.cover} media={media} onAdd={(m) => setMedia((list) => [m, ...list])} onChange={set} t={all.editor} />;
+    if (!view.edit) return null;
+    const day = plan.flyer.kind === "day", id = day ? plan.music.key : plan.catalogId, set = (photo?: string) => setSettings((s) => { if (!id) return { ...s, cover: photo }; const { [id]: _, ...rest } = s.photos; return { ...s, photos: photo ? { ...rest, [id]: photo } : rest }; });
+    const picker = <MediaPicker kind="image" label={t.photo} hint={false} preview={false} value={id ? settings.photos[id] : settings.cover} media={media} onAdd={(m) => setMedia((list) => [m, ...list])} onChange={set} t={all.editor} />;
+    return day ? <div>{picker}<p className="mt-1 text-xs text-pretty text-muted-foreground">{id && settings.photos[id] ? t.photoFixed : t.photoTurns}</p></div> : picker;
   };
   const pickSong = (plan: FlyerPlan) => {
     const { key } = plan.music, chosen = settings.music?.[key], auto = songFor(view.songs, key, plan.music.kind);

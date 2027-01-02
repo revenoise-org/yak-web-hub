@@ -42,6 +42,14 @@ describe("ajustes de los flyers", () => {
     expect(clean({ link: " https://ejemplo.com/reserva ", note: "Calle   1", lang: "es", prices: false, photos: { yoga: "foto", otra: "foto" }, cover: "ajena" })).toEqual({ lang: "es", prices: false, qr: "auto", photos: { yoga: "foto" }, link: "https://ejemplo.com/reserva", note: "Calle 1" });
     for (const bad of [{ link: "javascript:alert(1)" }, { link: "/es" }, { note: "x".repeat(FLYER_LIMITS.note + 1) }, { qrImage: "https://otro.com/qr.png" }]) expect(clean(bad), JSON.stringify(bad)).toBeNull();
   });
+  test("un día lleva el carrusel de sus actividades o una foto fija", () => {
+    const list = [slot("2027-01-10", "08:00", "Yoga", { photo: "/a" })], of = (covers?: Record<string, string>) => planFlyers("2027-01-04", list, { ...en, covers }).map((p) => p.flyer);
+    expect(of()[1]).not.toHaveProperty("cover");
+    const [week, day, item] = of({ "day-0": "/fija", "day-1": "/otra" });
+    expect(day).toMatchObject({ cover: "/fija", day: { items: [{ photo: "/a" }] } });
+    expect([JSON.stringify(week), JSON.stringify(item)].join()).not.toContain("/fija");
+    expect(cleanFlyers({ photos: { "day-0": "foto", "day-9": "foto", week: "foto", yoga: "foto" } }, ["foto"], ["yoga"])?.photos).toEqual({ "day-0": "foto", yoga: "foto" });
+  });
   test("nombres propios y los que no se suben", () => {
     const clean = (x: object) => cleanFlyers(x, [], ["yoga"]);
     expect(clean({ names: { week: " Semana  {fecha} ", otra: "x", yoga: "///", "yoga~2": "Tarde" }, skip: ["day-1", "day-1", "ajeno"] })).toMatchObject({ names: { week: "Semana {fecha}", "yoga~2": "Tarde" }, skip: ["day-1"] });

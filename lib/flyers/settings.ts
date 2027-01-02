@@ -7,7 +7,7 @@ export interface FlyerSettings {
   /** A dónde lleva el QR. */ link?: string; /** Cómo se lee el enlace en el pie. */ linkText?: string; /** Dirección o aviso corto. */ note?: string; /** La invitación. */ call?: string;
   lang: HubLang; prices: boolean; qr: "auto" | "own" | "off"; qrImage?: string;
   /** Foto de portada de la semana, y de lo que no tenga una. */ cover?: string;
-  /** Foto por actividad o evento del catálogo. */ photos: Record<string, string>;
+  /** Foto por actividad o evento del catálogo, y la fija de cada día ("day-0" es domingo). */ photos: Record<string, string>;
   /** Canción por flyer: su id, o "none". Lo que falta se elige solo. */ music?: Record<string, string>;
   /** Nombre del video por flyer, sin ".mp4". `{fecha}` se cambia por la fecha. */ names?: Record<string, string>; /** Flyers que no se suben a Drive. */ skip?: string[];
 }
@@ -34,8 +34,9 @@ export function cleanFlyers(input: unknown, mediaIds: readonly string[], catalog
   if (link && !(/^https?:\/\//i.test(link) && safeUrl(link))) return null;
   const qrImage = raw.qrImage ? String(raw.qrImage) : undefined;
   if (qrImage && !BRAND_FILE.test(qrImage)) return null;
-  const photos = Object.fromEntries(Object.entries((raw.photos ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => catalogIds.includes(x[0]) && mediaIds.includes(x[1] as string)));
-  const keys = ["week", ...[0, 1, 2, 3, 4, 5, 6].map((n) => `day-${n}`), ...catalogIds], music = Object.fromEntries(Object.entries((raw.music ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => keys.includes(x[0]) && (x[1] === "none" || songIds.includes(x[1] as string))));
+  const keys = ["week", ...[0, 1, 2, 3, 4, 5, 6].map((n) => `day-${n}`), ...catalogIds];
+  const photos = Object.fromEntries(Object.entries((raw.photos ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => x[0] !== "week" && keys.includes(x[0]) && mediaIds.includes(x[1] as string)));
+  const music = Object.fromEntries(Object.entries((raw.music ?? {}) as Record<string, unknown>).filter((x): x is [string, string] => keys.includes(x[0]) && (x[1] === "none" || songIds.includes(x[1] as string))));
   // Una actividad con dos horarios lleva "~2" en el segundo.
   const known = (k: string) => keys.includes(k.replace(/~\d{1,2}$/, ""));
   const names = Object.fromEntries(Object.entries((raw.names ?? {}) as Record<string, unknown>).flatMap(([k, v]) => { const name = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_NAME); return known(k) && fileName(name, "x") ? [[k, name]] : []; }));
