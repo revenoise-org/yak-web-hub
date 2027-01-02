@@ -58,36 +58,62 @@ function Row({ song, t, all }: { song: FlyerSong; t: HubStrings["flyers"]["music
   );
 }
 
-const blank: SongFields = { name: "", mood: "happy", startAt: 0 };
-function NewSong({ t, all }: { t: HubStrings["flyers"]["music"]; all: HubStrings }) {
-  const [file, setFile] = useState<{ file: File; audio: AudioBuffer }>(), [value, setValue] = useState(blank), [error, setError] = useState(""), [busy, run] = useTransition(), song = useRef<HTMLInputElement>(null);
-  const choose = (f: File) => run(async () => {
-    setError(""); setFile(undefined);
-    if (f.size > SONG_RULES.maxUpload) return setError(t.errors.size);
-    try {
-      const audio = await readAudio(await f.arrayBuffer());
-      if (!cleanDuration(audio.duration)) return setError(t.errors.length);
-      setFile({ file: f, audio }); setValue((v) => ({ ...v, startAt: 0, name: v.name || f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, SONG_RULES.name) }));
-    } catch { setError(t.errors.type); }
-  });
-  const send = () => run(async () => {
-    if (!file) return;
-    setError("");
-    try {
-      const form = new FormData();
-      form.set("song", file.file);
-      const r = await addSongAction(await withUploads(form, "song", "flyers"), value, file.audio.duration);
-      if ("error" in r) return setError(t.errors[r.error]);
-      setFile(undefined); setValue(blank); toast(t.added);
-    } catch { setError(t.errors.failed); }
-  });
+interface Draft { id: number; file: File; duration: number; value: SongFields; error?: string }
+/** Una o varias canciones a la vez. Se suben de una en una; la que falla se queda en la lista con su motivo. */
+function NewSongs({ room, t, all }: { room: number; t: HubStrings["flyers"]["music"]; all: HubStrings }) {
+  const [list, setList] = useState<Draft[]>([]), [bad, setBad] = useState<string[]>([]), [step, setStep] = useState<{ n: number; of: number; reading: boolean }>(), input = useRef<HTMLInputElement>(null), last = useRef(0);
+  const change = (id: number, more: Partial<Draft>) => setList((old) => old.map((d) => (d.id === id ? { ...d, ...more } : d)));
+  const choose = async (files: File[]) => {
+    const problems: string[] = [], free = Math.max(0, room - list.length);
+    setBad([]);
+    for (const [i, file] of files.entries()) {
+      const no = (why: string) => problems.push(`${file.name}: ${why}`);
+      if (i >= free) { no(t.errors.full); continue; }
+      if (file.size > SONG_RULES.maxUpload) { no(t.errors.size); continue; }
+      setStep({ n: i + 1, of: files.length, reading: true });
+      try {
+        // Abierta ocupa mucha memoria: aquí solo se guarda cuánto dura.
+        const { duration } = await readAudio(await file.arrayBuffer());
+        if (!cleanDuration(duration)) { no(t.errors.length); continue; }
+        const id = ++last.current, name = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, SONG_RULES.name);
+        setList((old) => [...old, { id, file, duration, value: { name, mood: "happy", startAt: 0 } }]);
+      } catch { no(t.errors.type); }
+    }
+    setStep(undefined); setBad(problems);
+  };
+  const send = async () => {
+    let done = 0;
+    setBad([]);
+    for (const [i, d] of list.entries()) {
+      setStep({ n: i + 1, of: list.length, reading: false });
+      try {
+        const form = new FormData();
+        form.set("song", d.file);
+        const r = await addSongAction(await withUploads(form, "song", "flyers"), d.value, d.duration);
+        if ("error" in r) { change(d.id, { error: t.errors[r.error] }); continue; }
+        done++; setList((old) => old.filter((x) => x.id !== d.id));
+      } catch { change(d.id, { error: t.errors.failed }); }
+    }
+    setStep(undefined);
+    if (done) toast(done === 1 ? t.added : `${t.addedMany}: ${done}`);
+  };
+  if (!room && !list.length) return <p className="mt-4 text-sm text-muted-foreground">{t.errors.full}</p>;
   return (
-    <form className="mt-4 grid items-start gap-3 rounded-lg bg-muted/50 p-4 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <p className="font-medium md:col-span-2">{t.add}</p>
-      <div className="min-w-0 md:col-span-2"><p className="text-sm font-medium">{t.file}</p><input ref={song} type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.mp3,.m4a,.wav" className="sr-only" tabIndex={-1} aria-label={t.file} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) choose(f); }} /><Button type="button" variant="outline" disabled={busy} className="mt-1" onClick={() => song.current?.click()}>{t.choose}</Button><p className="mt-1 text-sm wrap-anywhere text-muted-foreground">{file?.file.name ?? t.rules}</p></div>
-      {file && <><Fields value={value} duration={file.audio.duration} set={(v) => setValue({ ...value, ...v })} t={t} />
-        <div className="flex flex-wrap gap-2 md:col-span-2"><Listen audio={async () => file.audio} startAt={value.startAt} name={value.name} t={t} /><Button disabled={busy}>{busy ? all.look.uploading : t.save}</Button></div></>}
-      {error && <p role="alert" className="text-sm font-medium text-destructive md:col-span-2">{error}</p>}
+    <form className="mt-4 rounded-lg bg-muted/50 p-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      <p className="font-medium">{t.add}</p>
+      <input ref={input} type="file" multiple accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.mp3,.m4a,.wav" className="sr-only" tabIndex={-1} aria-label={t.file} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void choose(files); }} />
+      <div className="mt-2 flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={!!step || room <= list.length} onClick={() => input.current?.click()}>{t.choose}</Button><p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">{t.rules}</p></div>
+      {list.length > 1 && <label className="mt-4 block text-sm font-medium md:w-1/2">{t.moodAll}<select value="" disabled={!!step} onChange={(e) => { const mood = e.target.value as Mood; setList((old) => old.map((d) => ({ ...d, value: { ...d.value, mood } }))); }} className={`mt-1 ${fieldClass}`}><option value="" disabled>{t.pickMood}</option>{MOODS.map((m) => <option key={m} value={m}>{t.moods[m]}</option>)}</select></label>}
+      {list.length > 0 && <ul className="mt-4 divide-y border-y">{list.map((d) => (
+        <li key={d.id} className="py-4"><fieldset disabled={!!step} className="grid items-start gap-3 md:grid-cols-2">
+          <legend className="mb-2 text-sm wrap-anywhere text-muted-foreground">{d.file.name}</legend>
+          <Fields value={d.value} duration={d.duration} set={(v) => change(d.id, { value: { ...d.value, ...v }, error: undefined })} t={t} />
+          <div className="flex flex-wrap items-center gap-2 md:col-span-2"><Listen audio={async () => readAudio(await d.file.arrayBuffer())} startAt={d.value.startAt} name={d.value.name} t={t} /><Button type="button" variant="ghost" size="icon" aria-label={`${t.remove}: ${d.value.name}`} onClick={() => setList((old) => old.filter((x) => x.id !== d.id))}><Trash2 aria-hidden /></Button></div>
+          {d.error && <p role="alert" className="text-sm font-medium text-destructive md:col-span-2">{d.error}</p>}
+        </fieldset></li>
+      ))}</ul>}
+      {bad.length > 0 && <ul role="alert" className="mt-3 text-sm font-medium text-destructive">{bad.map((b, i) => <li key={i} className="wrap-anywhere">{b}</li>)}</ul>}
+      {step ? <p role="status" className="mt-4 text-sm tabular-nums">{step.reading ? t.reading : all.look.uploading} {step.n} {all.flyers.of} {step.of}</p> : list.length > 0 && <Button className="mt-4">{list.length === 1 ? t.save : `${t.saveMany} (${list.length})`}</Button>}
     </form>
   );
 }
@@ -100,7 +126,7 @@ export function SongLibrary({ songs, t: all }: { songs: FlyerSong[]; t: HubStrin
       <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium">{t.title} ({songs.length})</summary>
       <div className="border-t p-4"><p className="mb-4 max-w-prose text-sm text-pretty text-muted-foreground">{t.intro}</p>
         {songs.length > 0 && <ul className="divide-y">{songs.map((s) => <Row key={`${s.id}-${s.name}-${s.mood}-${s.startAt}`} song={s} t={t} all={all} />)}</ul>}
-        {songs.length < SONG_RULES.max ? <NewSong t={t} all={all} /> : <p className="mt-4 text-sm text-muted-foreground">{t.errors.full}</p>}
+        <NewSongs room={Math.max(0, SONG_RULES.max - songs.length)} t={t} all={all} />
       </div>
     </details>
   );

@@ -20,9 +20,9 @@ const es = {
     },
     music: {
       title: "Biblioteca de música", label: "Música", auto: "Automática", none: "Sin música", intro: "Usa música que permita uso comercial en redes. El Hub elige una según el ambiente, y puedes cambiarla en cada flyer.",
-      add: "Agregar una canción", file: "Canción", choose: "Elegir archivo", rules: "MP3, M4A o WAV, de 10 segundos a 10 minutos y hasta 12 MB.",
+      add: "Agregar canciones", file: "Canción", choose: "Elegir archivos", rules: "Puedes elegir varias a la vez. MP3, M4A o WAV, de 10 segundos a 10 minutos y hasta 12 MB cada una.",
       name: "Nombre", mood: "Ambiente", moods: { calm: "Tranquila (mañana)", happy: "Alegre (día)", party: "Fiesta (noche)" }, start: "Empieza en",
-      save: "Guardar canción", added: "Canción guardada.", listen: "Escuchar", stop: "Parar", cantPlay: "No se pudo abrir la canción.", remove: "Quitar", cancel: "Cancelar", sure: "Se borra la canción. Los videos ya descargados no cambian.",
+      save: "Guardar canción", saveMany: "Guardar canciones", added: "Canción guardada.", addedMany: "Canciones guardadas", moodAll: "Ambiente para todas", pickMood: "Elegir", reading: "Leyendo", listen: "Escuchar", stop: "Parar", cantPlay: "No se pudo abrir la canción.", remove: "Quitar", cancel: "Cancelar", sure: "Se borra la canción. Los videos ya descargados no cambian.",
       errors: { type: "Ese archivo no se puede usar. Sube un MP3, M4A o WAV.", size: "La canción pesa más de 12 MB.", length: "La canción debe durar entre 10 segundos y 10 minutos.", fields: "Revisa el nombre.", full: "Ya hay 30 canciones. Quita una para agregar otra.", failed: "No se pudo subir. Intenta otra vez." },
     },
   },
@@ -50,9 +50,9 @@ const en: FlyerStrings = {
     },
     music: {
       title: "Music library", label: "Music", auto: "Automatic", none: "No music", intro: "Use music that allows commercial use on social media. The Hub picks one by mood, and you can change it on each flyer.",
-      add: "Add a song", file: "Song", choose: "Choose file", rules: "MP3, M4A or WAV, 10 seconds to 10 minutes, up to 12 MB.",
+      add: "Add songs", file: "Song", choose: "Choose files", rules: "You can pick several at once. MP3, M4A or WAV, 10 seconds to 10 minutes, up to 12 MB each.",
       name: "Name", mood: "Mood", moods: { calm: "Calm (morning)", happy: "Happy (day)", party: "Party (night)" }, start: "Starts at",
-      save: "Save song", added: "Song saved.", listen: "Listen", stop: "Stop", cantPlay: "The song couldn't be opened.", remove: "Remove", cancel: "Cancel", sure: "The song is deleted. Videos already downloaded don't change.",
+      save: "Save song", saveMany: "Save songs", added: "Song saved.", addedMany: "Songs saved", moodAll: "Mood for all", pickMood: "Choose", reading: "Reading", listen: "Listen", stop: "Stop", cantPlay: "The song couldn't be opened.", remove: "Remove", cancel: "Cancel", sure: "The song is deleted. Videos already downloaded don't change.",
       errors: { type: "That file can't be used. Upload an MP3, M4A or WAV.", size: "The song is over 12 MB.", length: "The song must last between 10 seconds and 10 minutes.", fields: "Check the name.", full: "There are already 30 songs. Remove one to add another.", failed: "It couldn't be uploaded. Try again." },
     },
   },

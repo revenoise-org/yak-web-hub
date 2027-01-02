@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { connectDriveAction, disconnectDriveAction, flyersInDriveAction, openFlyerUploadAction } from "@/app/hub/hub-actions";
 import { DriveLight, DriveList, type DriveState } from "@/components/hub/flyers/drive-list";
 import { FlyerPreview } from "@/components/hub/flyers/preview";
+import { FlyerSection } from "@/components/hub/flyers/section";
 import { FlyerSettingsForm } from "@/components/hub/flyers/settings";
 import { SongLibrary } from "@/components/hub/flyers/songs";
 import { MediaPicker } from "@/components/hub/editor/media-picker";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { fieldClass } from "@/components/ui/field";
-import { Card, EmptyState, SectionHead } from "@/components/ui/surface";
+import { Card, EmptyState } from "@/components/ui/surface";
 import { toast } from "@/components/ui/toast";
 import type { DriveProblem } from "@/lib/data/flyer-drive";
 import type { FlyersView } from "@/lib/data/flyers";
@@ -158,7 +159,7 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
             <Confirm open={leaving} onClose={() => setLeaving(false)} busy={false} title={t.drive.sure} text={t.drive.sureText} action={t.drive.disconnect} cancel={all.keys.cancel} onConfirm={async () => { setLeaving(false); try { await disconnectDriveAction(); setDrive({ problem: "connect" }); } catch { toast(t.drive.problems.down, true); } }} />
           </Card>}
           {groups.map(([kind, title]) => (
-            <section key={kind} aria-label={title}><SectionHead title={title} />
+            <FlyerSection key={kind} id={kind} title={title} count={plans.filter((p) => p.flyer.kind === kind).length}>
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
                 {plans.filter((p) => p.flyer.kind === kind).map((plan) => (
                   <li key={plan.id}><Card className="flex h-full flex-col gap-2 p-2.5">
@@ -167,7 +168,7 @@ export function FlyerBoard({ startsOn, view, keys, failed: came, t: all }: { sta
                     <div className="mt-auto flex flex-col gap-2"><Button type="button" variant="outline" disabled={!style || !!job} onClick={() => download([plan])} aria-label={`${t.download}: ${plan.title}`}><Download aria-hidden />{t.download}</Button>{files && <><DriveLight state={stateOf(plan)} t={t} />{stateOf(plan) !== "saved" && <Button type="button" variant="outline" disabled={!style || !!job} onClick={() => upload([plan])} aria-label={`${t.drive.upload}: ${plan.title}`}><CloudUpload aria-hidden />{t.drive.upload}</Button>}</>}{pickSong(plan)}{pickPhoto(plan)}</div>
                   </Card></li>
                 ))}
-              </ul></section>
+              </ul></FlyerSection>
           ))}
         </>
       )}
