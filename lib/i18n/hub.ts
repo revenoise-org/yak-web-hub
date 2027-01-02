@@ -2,6 +2,7 @@ import { client } from "@/client";
 import type { HubLang } from "@/lib/data/types";
 import { hubAgendaStrings } from "./hub-agenda";
 import { hubDocsStrings } from "./hub-docs";
+import { hubFlyerStrings } from "./hub-flyers";
 import { hubOpsStrings } from "./hub-ops";
 import { hubShellStrings } from "./hub-shell";
 import { hubSystemStrings } from "./hub-system";
@@ -11,6 +12,7 @@ const es = {
   ...hubWebStrings.es,
   ...hubAgendaStrings.es,
   ...hubDocsStrings.es,
+  ...hubFlyerStrings.es,
   ...hubOpsStrings.es,
   ...hubShellStrings.es,
   ...hubSystemStrings.es,
@@ -40,7 +42,7 @@ const es = {
   pages: {
     home: "Home", branding: "Branding", links: "Links", contacts: "Contactos", minutes: "Minutas",
     metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Social Media orgánico", metrics_operation: "Operación", metrics_reports: "Reportes",
-    agenda_week: "Semana", agenda_activities: "Actividades", agenda_events: "Eventos y catálogos", agenda_talent: "Talento", agenda_promos: "Promos del bar", agenda_results: "Resultados",
+    agenda_week: "Semana", agenda_activities: "Actividades", agenda_events: "Eventos y catálogos", agenda_talent: "Talento", agenda_promos: "Promos del bar", agenda_results: "Resultados", agenda_flyers: "Flyers",
     ops_promotions: "Promociones", ops_rooms: "Cuartos", ops_availability: "Disponibilidad", table_reservations: "Reservaciones de mesa",
     request_new: "Pedir un cambio", request_status: "Estado de solicitudes", web_info: "Configuración de la web", web_editor: "Editor de la web",
     settings_users: "Usuarios", settings_levels: "Niveles y permisos", settings_lists: "Listas", settings_account: "Mi cuenta", settings_appearance: "Apariencia", settings_modules: "Módulos", settings_innovation: "Presupuesto de innovación", settings_keys: "Llaves", settings_tracking: "Píxeles y conversiones", settings_monitoring: "Monitoreo",
@@ -53,6 +55,7 @@ const en: HubStrings = {
   ...hubWebStrings.en,
   ...hubAgendaStrings.en,
   ...hubDocsStrings.en,
+  ...hubFlyerStrings.en,
   ...hubOpsStrings.en,
   ...hubShellStrings.en,
   ...hubSystemStrings.en,
@@ -82,7 +85,7 @@ const en: HubStrings = {
   pages: {
     home: "Home", branding: "Branding", links: "Links", contacts: "Contacts", minutes: "Minutes",
     metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Organic Social Media", metrics_operation: "Operations", metrics_reports: "Reports",
-    agenda_week: "Week", agenda_activities: "Activities", agenda_events: "Events and catalogs", agenda_talent: "Talent", agenda_promos: "Bar promos", agenda_results: "Results",
+    agenda_week: "Week", agenda_activities: "Activities", agenda_events: "Events and catalogs", agenda_talent: "Talent", agenda_promos: "Bar promos", agenda_results: "Results", agenda_flyers: "Flyers",
     ops_promotions: "Promotions", ops_rooms: "Rooms", ops_availability: "Availability", table_reservations: "Table reservations",
     request_new: "Request a change", request_status: "Request status", web_info: "Website settings", web_editor: "Web editor",
     settings_users: "Users", settings_levels: "Levels and permissions", settings_lists: "Lists", settings_account: "My account", settings_appearance: "Appearance", settings_modules: "Modules", settings_innovation: "Innovation budget", settings_keys: "Keys", settings_tracking: "Pixels and conversions", settings_monitoring: "Monitoring",

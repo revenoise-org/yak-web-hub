@@ -110,6 +110,8 @@ describe("lo demás que es sensible", () => {
     await expect(ask(person("reader"), "update public.agenda_settings set show_prices = false")).rejects.toThrow("Sin permiso");
     for (const column of ["card_fields", "web_fields"]) await expect(ask(person("reader"), `update public.agenda_settings set ${column} = '{}'`), column).rejects.toThrow("Sin permiso");
     await expect(ask(person("reader"), "update public.agenda_settings set show_promos = false")).rejects.toThrow("Sin permiso");
+    for (const id of ["reader", "admin"]) await expect(ask(person(id), "update public.agenda_settings set flyers = '{}'"), id).rejects.toThrow("Sin permiso");
+    await ask(person("super"), "update public.agenda_settings set flyers = '{\"lang\":\"es\"}'");
   });
 });
 

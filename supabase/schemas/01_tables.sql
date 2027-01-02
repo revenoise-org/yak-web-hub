@@ -213,7 +213,9 @@ create table public.agenda_settings (
   ribbon_tone text,
   -- Qué datos se ven en las fichas del Hub y en la web; vacío es lo de siempre.
   card_fields text[],
-  web_fields text[]
+  web_fields text[],
+  -- Pie, QR y fotos de los flyers.
+  flyers jsonb
 );
 -- Identidad, fotos, colores, frase y módulos apagados del Hub. Un solo renglón; sin él, el Hub se ve como el original.
 create table public.hub_appearance (

@@ -17,6 +17,8 @@ export interface Client {
   filePrefix: string; areaPrefix: string;
   photos: { prefix: string; fallback: string; skip: string[] };
   fonts: Record<FontUse, FontId>;
+  /** Colores y lugar de los flyers en video. */
+  flyers: { colors: { paper: string; white: string; ink: string; main: string; warm: string; accent: string }; place: string };
   share: { background: string; text: string };
 }
 interface Logo { dark: string; light: string; width: number; height: number }
@@ -59,6 +61,7 @@ export const client: Client = {
   photos: { prefix: "yak-bacalar", fallback: "hostal", skip: ["yak", "bacalar"] },
   /** Letras de la marca, de `lib/hub/fonts.ts`. Las de la web se cargan en `app/fonts.ts`. */
   fonts: { heading: "outfit", body: "dm-sans" },
+  flyers: { colors: { paper: "#eef6f7", white: "#ffffff", ink: "#3d2c5e", main: "#74b4b6", warm: "#feddaa", accent: "#f07d5e" }, place: "The Yak Lake House, Bacalar" },
   /** Colores de la imagen para compartir: ahí no llegan los de `client/theme.css`. */
   share: { background: "#74b4b6", text: "#3d2c5e" },
 };

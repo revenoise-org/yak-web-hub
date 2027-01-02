@@ -3,6 +3,7 @@
  * Lo sensible va en su propia tabla (BankDetails, SlotResult) para que el permiso se aplique por tabla.
  * Fechas: "YYYY-MM-DD" y horas "HH:mm", siempre en la hora de la casa (`client.timeZone`). Importes en MXN.
  */
+import type { FlyerSettings } from "@/lib/flyers/settings";
 import type { ChartModule } from "@/lib/hub/charts";
 import type { ListTone, SimpleList } from "@/lib/hub/lists";
 import type { LevelId, Overrides } from "@/lib/permissions/types";
@@ -51,7 +52,7 @@ export interface HubAppearance {
 }
 /** Un concepto del presupuesto de innovación: al mes, en pesos. Sin `untilMonth` sigue corriendo; de una sola vez, termina el mismo mes en que empieza. */
 export interface InnovationCost { id: Id; name: string; amount: number; fromMonth: string; untilMonth?: string }
-export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche"; /** Qué se ve en las fichas del Hub y en la web; sin elegir, lo de `lib/agenda/show.ts`. */ cardFields?: string[]; webFields?: string[] }
+export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche"; /** Qué se ve en las fichas del Hub y en la web; sin elegir, lo de `lib/agenda/show.ts`. */ cardFields?: string[]; webFields?: string[]; /** Pie, QR y fotos de los flyers. */ flyers?: FlyerSettings }
 /** Sin `revenue`: lo capturó quien no ve ingresos. */
 export interface SlotResult { slotId: Id; guestPax: number; externalPax: number; revenue?: number; evidenceUrl?: string }
 export interface Activity { id: Id; name: Localized; description: Localized; startTime: string; endTime: string; guestPrice: number; externalPrice: number; talentId?: Id; color: ActivityColor; /** Ficha de la web que toma de aquí sus días y su hora. */ webItemId?: string; internalNotes?: string }

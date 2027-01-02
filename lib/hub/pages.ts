@@ -35,6 +35,7 @@ export const hubPages: readonly HubPage[] = [
   page("agenda_talent", "/agenda/talent", "contacts", "agenda"),
   page("agenda_promos", "/agenda/promos", "agenda_promos", "agenda"),
   page("agenda_results", "/agenda/results", "agenda_results", "agenda"),
+  page("agenda_flyers", "/agenda/flyers", "agenda_week", "agenda"),
   page("ops_promotions", "/operations/promotions", "operations", "operations"),
   page("ops_rooms", "/operations/rooms", "operations", "operations"),
   page("ops_availability", "/operations/availability", "operations", "operations"),

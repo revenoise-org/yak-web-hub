@@ -4,6 +4,7 @@ import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
+import { saveFlyerQr, saveFlyerSettings } from "@/lib/data/flyers";
 import { saveInnovationCosts } from "@/lib/data/innovation";
 import { filesFrom } from "@/lib/data/uploads";
 import { MAX_BULK } from "@/lib/hub/forms";
@@ -56,6 +57,12 @@ export async function addLogoAction(_: unknown, form: FormData): Promise<{ ok: b
   return { ok, name: ok ? "" : name };
 }
 export const deleteLogoAction = async (id: string) => then(deleteLogo(String(id)));
+
+export const saveFlyersAction = async (settings: unknown) => then(saveFlyerSettings(settings));
+export async function uploadFlyerQrAction(form: FormData) {
+  const [file] = await filesFrom(form, "file");
+  return file ? saveFlyerQr(file) : { error: "type" as const };
+}
 
 export async function saveInnovationAction(costs: unknown): Promise<boolean> {
   const saved = await saveInnovationCosts(costs);
