@@ -26,7 +26,7 @@ import { audioContext, soundtrack } from "@/lib/flyers/sound";
 import type { HubStrings } from "@/lib/i18n/hub";
 
 /** El cuadro que mejor cuenta cada flyer, ya con todo a la vista. */
-const stillAt = (f: Flyer) => (f.kind === "week" ? 2 : 2.6);
+const stillAt = (f: Flyer) => (f.kind === "week" ? 1.2 : 2.6);
 
 function Still({ plan, style, label }: { plan: FlyerPlan; style: FlyerStyle; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);

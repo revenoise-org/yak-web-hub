@@ -19,7 +19,7 @@ export interface FlyerStyle {
   /** La invitación y el lugar. */ call: string; place: string; /** Enlace, como se lee. */ link?: string; /** Dirección o aviso. */ note?: string; /** Cuadrado, con su margen blanco. */ qr?: Picture; /** "+2 more". */ more: (n: number) => string;
 }
 
-const INTRO = 2.4, PER_DAY = 2.1, BOARD = 5;
+const INTRO = 1.8, PER_DAY = 2.1, BOARD = 5;
 export function durationOf(f: Flyer | Flyer<string>): number {
   if (f.kind === "activity") return 8;
   if (f.kind === "day") return Math.min(12, Math.max(8, 2 + f.day.items.length * 2));
@@ -31,6 +31,11 @@ const ease = (n: number) => 1 - (1 - clamp(n)) ** 4;
 const swing = (n: number) => { const x = clamp(n); return x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2; };
 /** Avance de 0 a 1 entre `from` y `from + length`. */
 const at = (t: number, from: number, length = 0.7) => ease((t - from) / length);
+
+/** La entrada: la foto está desde el primer cuadro y todo lo demás aparece junto. En historias la gente pasa rápido. */
+const enter = (t: number) => clamp(t / 0.35);
+/** Cuándo empieza a pasar de una actividad a otra. */
+const FIRST = 0.8;
 
 function photo(c: Ctx, p: Picture | undefined, x: number, y: number, w: number, h: number, zoom = 1, radius: number | number[] = 0, fallback = "#74b4b6") {
   c.save();
@@ -122,13 +127,14 @@ function activity(c: Ctx, f: Extract<Flyer, { kind: "activity" }>, s: FlyerStyle
     c.fillStyle = colors.paper; c.fillRect(0, 0, WIDTH, HEIGHT);
     photo(c, item.photo, 0, 0, WIDTH, pillY + 38, zoom, 0, colors.main);
   }
+  c.globalAlpha = enter(t);
   const when = fit(c, f.when, (n) => `700 ${n}px ${s.body}`, INNER - 76, 38, 1, 24);
-  pill(c, when.lines[0], M, pillY, at(t, 0.3), `700 ${when.size}px ${s.body}`, colors.accent, colors.ink);
+  pill(c, when.lines[0], M, pillY, 1, `700 ${when.size}px ${s.body}`, colors.accent, colors.ink);
   c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`;
-  title.lines.forEach((l, i) => rise(c, l, M - 4, firstTitle + i * line, title.size, at(t, 0.5 + i * 0.12, 0.8)));
-  c.font = `700 76px ${s.heading}`; c.fillStyle = dark ? colors.warm : colors.ink; rise(c, item.time, M, timeY, 76, at(t, 0.95));
-  c.fillStyle = ink; sub.forEach((x, i) => { const one = fit(c, x, (n) => `500 ${n}px ${s.body}`, INNER, 44, 1, 26); rise(c, one.lines[0], M, subTop + i * 58, one.size, at(t, 1.15 + i * 0.12)); });
-  foot(c, s, dark, at(t, 1.6)); brand(c, s, dark, at(t, 1.8));
+  title.lines.forEach((l, i) => rise(c, l, M - 4, firstTitle + i * line, title.size, 1));
+  c.font = `700 76px ${s.heading}`; c.fillStyle = dark ? colors.warm : colors.ink; rise(c, item.time, M, timeY, 76, 1);
+  c.fillStyle = ink; sub.forEach((x, i) => { const one = fit(c, x, (n) => `500 ${n}px ${s.body}`, INNER, 44, 1, 26); rise(c, one.lines[0], M, subTop + i * 58, one.size, 1); });
+  foot(c, s, dark, 1); brand(c, s, dark, 1);
 }
 
 /** Cuál va al frente y cuánto lleva entrando, para repartir el tiempo entre varias. */
@@ -142,20 +148,21 @@ function oneDay(c: Ctx, f: Extract<Flyer, { kind: "day" }>, s: FlyerStyle, t: nu
   c.fillStyle = dark ? colors.ink : colors.paper; c.fillRect(0, 0, WIDTH, HEIGHT);
   const foots = footPlan(s).height, title = fit(c, day.weekday.toUpperCase(), (n) => `800 ${n}px ${s.heading}`, INNER, 168, 1, 60);
   // La foto cede lugar para que los renglones se lean.
-  const photoH = Math.min(900, Math.max(400, BOTTOM - foots - 172 - title.size * 0.72 - count * 142)), now = turn(t, 1.2, durationOf(f), count);
+  const photoH = Math.min(900, Math.max(400, BOTTOM - foots - 172 - title.size * 0.72 - count * 142)), now = turn(t, FIRST, durationOf(f), count);
   // Las que no tienen foto toman la de otra del mismo día.
   const shot = (i: number) => items[i].photo ?? items.find((x) => x.photo)?.photo, zoom = (local: number) => 1.02 + 0.03 * Math.max(0, local);
   if (f.cover) photo(c, f.cover, 0, 0, WIDTH, photoH, 1.02 + 0.008 * t, 0, colors.main);
   else if (now.n > 0 && now.k < 1) photo(c, shot(now.n - 1), 0, 0, WIDTH, photoH, zoom(now.each + now.local), 0, colors.main);
   if (!f.cover) { c.save(); c.globalAlpha = now.n > 0 ? swing(now.k) : 1; photo(c, shot(now.n), 0, 0, WIDTH, photoH, zoom(now.n ? now.local : t), 0, colors.main); c.restore(); }
   const titleY = photoH + 96 + title.size * 0.72;
-  pill(c, day.date, M, photoH - 38, at(t, 0.2), `700 38px ${s.body}`, colors.accent, colors.ink);
-  c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`; rise(c, title.lines[0], M - 4, titleY, title.size, at(t, 0.35, 0.8));
+  c.globalAlpha = enter(t);
+  pill(c, day.date, M, photoH - 38, 1, `700 38px ${s.body}`, colors.accent, colors.ink);
+  c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`; rise(c, title.lines[0], M - 4, titleY, title.size, 1);
   const top = titleY + 46, row = Math.min(152, (BOTTOM - foots - 30 - top) / count), big = Math.min(54, row * 0.42), small = Math.min(36, row * 0.29), names = M + 196;
   items.forEach((item, i) => {
-    const k = at(t, 0.6 + i * 0.1), on = now.n === i && t > 1.2 ? swing(now.k) : now.n === i + 1 ? 1 - swing(now.k) : 0, y = top + i * row, sub = [item.who, item.price].filter(Boolean).join(" · ");
-    c.save(); c.globalAlpha = k; c.translate((1 - k) * 60, 0);
-    if (on > 0) { c.save(); c.globalAlpha = on * k; c.fillStyle = dark ? `${colors.main}45` : `${colors.main}55`; c.beginPath(); c.roundRect(M - 32, y + 5, INNER + 64, row - 10, 26); c.fill(); c.restore(); }
+    const on = now.n === i && t > FIRST ? swing(now.k) : now.n === i + 1 ? 1 - swing(now.k) : 0, y = top + i * row, sub = [item.who, item.price].filter(Boolean).join(" · ");
+    c.save();
+    if (on > 0) { c.save(); c.globalAlpha *= on; c.fillStyle = dark ? `${colors.main}45` : `${colors.main}55`; c.beginPath(); c.roundRect(M - 32, y + 5, INNER + 64, row - 10, 26); c.fill(); c.restore(); }
     const mid = y + row / 2, first = sub ? mid - small * 0.28 : mid + big * 0.34;
     c.textBaseline = "alphabetic"; c.fillStyle = dark ? colors.warm : colors.ink; c.font = `700 ${big}px ${s.heading}`; c.fillText(item.time.slice(0, 5), M, first);
     c.fillStyle = ink; const name = fit(c, item.name, (n) => `700 ${n}px ${s.heading}`, WIDTH - M - names, sub ? big : big * 0.86, sub ? 1 : 2, 24);
@@ -163,7 +170,7 @@ function oneDay(c: Ctx, f: Extract<Flyer, { kind: "day" }>, s: FlyerStyle, t: nu
     if (sub) { const second = fit(c, sub, (n) => `500 ${n}px ${s.body}`, WIDTH - M - names, small, 1, 20); c.globalAlpha *= 0.86; c.fillText(second.lines[0], names, first + small * 1.35); }
     c.restore();
   });
-  foot(c, s, dark, at(t, 1.3)); brand(c, s, dark, at(t, 1.5));
+  foot(c, s, dark, 1); brand(c, s, dark, 1);
 }
 
 function week(c: Ctx, f: Extract<Flyer, { kind: "week" }>, s: FlyerStyle, t: number) {
@@ -177,10 +184,11 @@ function week(c: Ctx, f: Extract<Flyer, { kind: "week" }>, s: FlyerStyle, t: num
     if (n === 0) {
       const title = fit(c, f.title.toUpperCase(), (x) => `800 ${x}px ${s.heading}`, INNER, 176, 2, 70), first = title.size * 0.72, end = Math.min(980, BOTTOM - footPlan(s).height - 170 - first - (title.lines.length - 1) * title.size * 1.02);
       photo(c, f.cover, 0, 0, WIDTH, end, 1.02 + local * 0.03, 0, colors.main);
-      pill(c, f.range, M, end - 38, at(t, 0.25), `700 38px ${s.body}`, colors.accent, colors.ink);
+      c.save(); c.globalAlpha *= enter(t);
+      pill(c, f.range, M, end - 38, 1, `700 38px ${s.body}`, colors.accent, colors.ink);
       c.fillStyle = colors.ink; c.font = `800 ${title.size}px ${s.heading}`;
-      title.lines.forEach((l, i) => rise(c, l, M - 4, end + 110 + first + i * title.size * 1.02, title.size, at(t, 0.35 + i * 0.12, 0.8)));
-      foot(c, s, false, at(t, 0.9));
+      title.lines.forEach((l, i) => rise(c, l, M - 4, end + 110 + first + i * title.size * 1.02, title.size, 1));
+      foot(c, s, false, 1); c.restore();
     } else if (n <= days.length) {
       const day = days[n - 1], shown = day.items.slice(0, 3), rest = day.items.length - shown.length, hero = day.items.find((i) => i.night && i.photo) ?? day.items.find((i) => i.photo);
       photo(c, hero?.photo, M, TOP + 110, INNER, 690, 1.02 + local * 0.03, 48, colors.main);
@@ -215,7 +223,7 @@ function week(c: Ctx, f: Extract<Flyer, { kind: "week" }>, s: FlyerStyle, t: num
   c.save(); c.translate(moving ? (1 - k) * WIDTH : 0, 0); draw(scene); c.restore();
 
   // La marca se queda quieta mientras pasan los días.
-  brand(c, s, false, at(t, 1.1));
+  brand(c, s, false, enter(t));
 
   // Barra con los días: dice en cuál va.
   if (scene >= 1 && (scene <= days.length || moving)) {
