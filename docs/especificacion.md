@@ -108,7 +108,7 @@ Valores iniciales, todos editables en Settings:
 | Contactos | Equipo de trabajo, proveedores y categorías nuevas | El talento no sale aquí. Nunca se guarda número de tarjeta |
 | Talento (en Agenda) | DJs, músicos e instructores, con las fechas en que han venido o vienen | Nombre artístico, país, Instagram, mixes y si ya tocó en Yak. Usa el permiso de Contactos: quien solo ve talento entra aquí y no a Contactos |
 | Minutas | Reuniones con temas, notas y acuerdos | Solo las ven sus asistentes |
-| Métricas | Web, Ads, orgánico y operación | El ROI de innovación lo ve quien ve ingresos; los conceptos y montos del presupuesto, solo Super admin. El filtro por la marca Yak se fija en el servidor |
+| Métricas | Web, Ads, orgánico y operación | El ROI de innovación lo ve quien ve ingresos; los conceptos y montos del presupuesto los pone solo Super admin en Settings. El filtro por la marca Yak se fija en el servidor |
 | Operación | Promociones, cuartos y disponibilidad | Lo de Cloudbeds es solo lectura; las promociones manuales y el listón de la web se configuran aquí |
 | Solicitudes | Pedir cambios con adjuntos y seguir su estado | Nuevo → En revisión → En progreso → Listo o Rechazado. Contador de aprobadas al mes con límite, que cambia Super admin (4 al empezar; 0 es sin límite) |
 | Editor de la web | Se edita sobre la página real: clic en un texto o foto y el cambio se ve al momento, en computadora o celular | Ver sección 8 |

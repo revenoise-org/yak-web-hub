@@ -7,5 +7,4 @@ export const SOCIALS = [
 /** Las que tienen enlace. */
 export const socialLinks = (site: Record<string, string>) => SOCIALS.flatMap(({ id, name }) => (site[id] ? [{ name, url: site[id] }] : []));
 
-export const isPhone = (v: string) => v.replace(/\D/g, "").length >= 7 && /^[\d\s()+.-]+$/.test(v);
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);

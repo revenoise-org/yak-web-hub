@@ -53,6 +53,7 @@ export const hubPages: readonly HubPage[] = [
   page("settings_lists", "/settings/lists", "lists", "settings"),
   page("settings_appearance", "/settings/appearance", "settings", "settings", "edit"),
   page("settings_modules", "/settings/modules", "settings", "settings", "edit"),
+  page("settings_innovation", "/settings/innovation", "settings", "settings", "edit"),
   page("settings_keys", "/settings/keys", "keys", "settings"),
   page("settings_tracking", "/settings/tracking", "keys", "settings"),
   page("settings_monitoring", "/settings/monitoring", "monitoring", "settings"),

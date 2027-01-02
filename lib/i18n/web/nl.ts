@@ -8,7 +8,7 @@ const nl: WebStrings = {
   free: "Gratis", from: "Vanaf", askSchedule: "Vraag bij de receptie naar de tijd van deze week", whatsapp: "Receptie appen",
   source: "Bron",
   agenda: {guests: "Hostelgasten", visitors: "Bezoekers", until: "Tot en met", status: {approved: "Bevestigd", scheduled: "Gepland", pending: "Nog te bevestigen"}},
-  form: { name: "Naam", phone: "Telefoon", email: "E-mail", date: "Datum", time: "Tijd", people: "Personen", notes: "Moeten we iets weten?", optional: "optioneel", contactHint: "Laat een telefoonnummer of e-mail achter zodat we kunnen bevestigen.", send: "Tafel aanvragen", sending: "Versturen…",
+  form: { name: "Naam", phone: "Telefoon", countryCode: "Landcode", email: "E-mail", date: "Datum", time: "Tijd", people: "Personen", notes: "Moeten we iets weten?", optional: "optioneel", contactHint: "Laat een telefoonnummer of e-mail achter zodat we kunnen bevestigen.", send: "Tafel aanvragen", sending: "Versturen…",
     ok: "Ontvangen! Je tafel is nog niet bevestigd: we sturen je een bericht.", invalid: "Controleer de gemarkeerde velden en probeer het opnieuw.", busy: "Te veel aanvragen achter elkaar. Wacht een paar minuten en probeer het opnieuw.", failed: "Versturen is niet gelukt. Probeer het opnieuw of app de receptie.",
     hours: "Reserveringstijden",
     errors: { name: "Vul je naam in", contact: "Laat een telefoonnummer of geldig e-mailadres achter", date: "Kies een datum vanaf vandaag", day: "Op die dag nemen we geen reserveringen aan", time: "Kies een tijd", people: "Tussen 1 en {max} personen" } },

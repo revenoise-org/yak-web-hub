@@ -7,7 +7,7 @@ const en = {
   free: "Free", from: "From", askSchedule: "Ask reception for this week's time", whatsapp: "Message reception",
   source: "Source",
   agenda: {guests: "Guests", visitors: "Visitors", until: "Until", status: {approved: "Confirmed", scheduled: "Scheduled", pending: "To be confirmed"}},
-  form: { name: "Name", phone: "Phone", email: "Email", date: "Date", time: "Time", people: "People", notes: "Anything we should know?", optional: "optional", contactHint: "Leave a phone or an email so we can confirm.", send: "Request a table", sending: "Sending…",
+  form: { name: "Name", phone: "Phone", countryCode: "Country code", email: "Email", date: "Date", time: "Time", people: "People", notes: "Anything we should know?", optional: "optional", contactHint: "Leave a phone or an email so we can confirm.", send: "Request a table", sending: "Sending…",
     ok: "Got it! Your table isn't confirmed yet: we'll write to you to confirm.", invalid: "Check the marked fields and try again.", busy: "Too many requests in a row. Wait a few minutes and try again.", failed: "We couldn't send it. Try again or message reception.",
     hours: "Booking hours",
     errors: { name: "Write your name", contact: "Leave a phone or a valid email", date: "Choose a date from today on", day: "We don't take reservations that day", time: "Choose a time", people: "Between 1 and {max} people" } },

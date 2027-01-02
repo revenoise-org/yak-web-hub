@@ -80,7 +80,7 @@ describe("ROI de innovación", () => {
     const mine = await dash.getDashboard("metrics_operation", { d: "month" }, "es");
     expect(mine.kpis.at(-1)?.label).toBe("ROI de innovación");
     as("admin");
-    expect(await data.getInnovationCosts()).toBeNull();
+    await expect(data.getInnovationCosts()).rejects.toThrow();
     await expect(data.saveInnovationCosts([])).rejects.toThrow();
     const theirs = await dash.getDashboard("metrics_operation", { d: "month" }, "es");
     expect(theirs.kpis.at(-1)).toEqual(mine.kpis.at(-1));

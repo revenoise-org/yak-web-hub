@@ -21,9 +21,7 @@ export function InnovationBudget({ costs, month, t }: { costs: InnovationCost[];
   const save = () => start(async () => setMessage((await saveInnovationAction(rows.map(({ id, name, amount, fromMonth, untilMonth, once }) => ({ id, name, amount, fromMonth, untilMonth: once ? fromMonth : untilMonth })))) ? "saved" : "bad"));
   const label = "text-sm font-medium";
   return (
-    <details className="mt-4 rounded-xl bg-card ring-1 ring-foreground/10" open={costs.length === 0 || undefined}>
-      <summary className="cursor-pointer rounded-xl p-4 font-medium">{t.title}</summary>
-      <form className="px-4 pb-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="rounded-xl bg-card p-4 ring-1 ring-foreground/10" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">{t.intro}</p>
         <ul className="mt-4 divide-y">
           {rows.map((r) => (
@@ -44,7 +42,6 @@ export function InnovationBudget({ costs, month, t }: { costs: InnovationCost[];
           <Button disabled={pending}>{t.save}</Button>
           <p role="status" className={`text-sm ${message === "bad" ? "text-destructive" : "text-muted-foreground"}`}>{message && t[message]}</p>
         </div>
-      </form>
-    </details>
+    </form>
   );
 }

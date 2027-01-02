@@ -1,5 +1,6 @@
 import type { TableReservation, WebBlock } from "@/lib/data/types";
-import { isEmail, isPhone } from "./social";
+import { cleanPhone, isPhone } from "@/lib/phone";
+import { isEmail } from "./social";
 
 /** `day`: la fecha es válida, pero ese día no se reciben reservaciones. */
 export type TableField = "name" | "contact" | "date" | "day" | "time" | "people";
@@ -19,7 +20,7 @@ const inHours = (time: string, { from, until }: TableRules) => !from || (from <=
 /** Revisa el formulario del restaurante. `today` va en la hora de la casa. */
 export function readTableForm(form: FormData, today: string, rules: TableRules = tableRules()): { data?: TableData; errors?: TableField[] } {
   const get = (key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
-  const name = get("name", 100), phone = get("phone", 30), email = get("email", 200), notes = get("notes", 1000);
+  const name = get("name", 100), phone = cleanPhone(get("phone", 30)), email = get("email", 200), notes = get("notes", 1000);
   const date = get("date", 10), time = get("time", 5), people = Number(get("people", 5));
   const validPhone = isPhone(phone), validEmail = isEmail(email);
 
