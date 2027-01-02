@@ -62,7 +62,7 @@
 | Modelo de datos | Tipos de todas las secciones | `lib/data/types.ts` |
 | `hubStrings` | Textos del Hub en español e inglés | `lib/i18n/hub.ts` |
 | `Button` · `Dialog` · `Confirm` · `Menu` · `toast` | Botón, ventana, confirmación, menú y aviso breve | `components/ui/` |
-| `Table` · `Card` · `Badge` · `EmptyState` · `SectionHead` · `ViewToggle` · `CopyValue` | Tabla (fichas en celular), tarjeta, etiqueta, vacío, encabezado, cambio de vista y copiar | `components/ui/` |
+| `Table` · `Card` · `Badge` · `EmptyState` · `SectionHead` · `ViewToggle` · `CopyValue` | Tabla (fichas en celular), tarjeta, etiqueta, vacío, encabezado, cambio de vista y copiar (`button` para textos largos, como las plantillas de mensajes) | `components/ui/` |
 | `Sidebar` · `PageTitle` · `StarButton` · `PageIcon` | Menú por sección, título, favoritos e íconos | `components/hub/nav.tsx` |
 | `SideNav` · `SideNavToggle` | Menú fijo de computadora y su botón para ocultarlo; se recuerda en cada navegador | `components/hub/side-nav.tsx` |
 | `UserMenu` · `WallDrawer` · `MobileMenu` | Barra superior y cajón del Wall | `components/hub/controls.tsx` |
@@ -149,7 +149,7 @@
 | `Bars` · `DataTable` · `Stats` · `Light` | Barras simples, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
 | `getWall` · `Wall` | Muro de los dos equipos | `lib/data/wall.ts` · `components/hub/wall.tsx` |
-| `listMinutes` · `listLinks` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
+| `listMinutes` · `listLinks` · `listMessages` · `getBranding` · `getFile` | Documentación y archivos privados | `lib/data/docs.ts` |
 | `names` · `peopleFor` | Nombres y personas que pueden entrar a una sección | `lib/data/people.ts` |
 | `tests/setup.ts` · `tests/mocks.ts` | Sesión simulada y datos temporales para probar `lib/data` | `tests/` |
 | Conexiones | `ga4`, `metricool` y `cloudbeds` para Métricas: datos reales si están sus llaves, ejemplos si no. Cuartos, Disponibilidad y Promociones siguen con ejemplos | `lib/integrations/` |

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Clapperboard,
   Activity, BadgePercent, BarChart3, BedDouble, Blocks, CalendarCheck, CalendarDays, Check, ChevronsUpDown, ChartNoAxesCombined, CircleGauge, ClipboardList, ConciergeBell, Contact, FileText, FolderOpen, Globe, Home, KeyRound, LayoutGrid,
-  Lightbulb, Link2, ListChecks, type LucideIcon, Megaphone, MoonStar, Music, Palette, PencilRuler, Send, Settings, Share2, ShieldCheck, Sparkles, Star, Sun, SwatchBook, Trophy, UserCog, Users, Utensils, Wine,
+  Lightbulb, Link2, ListChecks, type LucideIcon, Megaphone, MessageSquareText, MoonStar, Music, Palette, PencilRuler, Send, Settings, Share2, ShieldCheck, Sparkles, Star, Sun, SwatchBook, Trophy, UserCog, Users, Utensils, Wine,
 } from "lucide-react";
 import { toggleFavorite } from "@/app/hub/actions";
 import { HubMark } from "@/components/hub/hub-mark";
@@ -18,7 +18,7 @@ import { publicPath } from "@/lib/routing";
 import { cn } from "@/lib/utils";
 
 const pageIcons: Record<HubPageId, LucideIcon> = {
-  home: Home, branding: Palette, links: Link2, contacts: Contact, minutes: FileText,
+  home: Home, branding: Palette, links: Link2, messages: MessageSquareText, contacts: Contact, minutes: FileText,
   agenda_week: CalendarDays, agenda_activities: Sun, agenda_events: MoonStar, agenda_talent: Music, agenda_promos: Wine, agenda_results: Trophy, agenda_flyers: Clapperboard,
   ops_promotions: BadgePercent, ops_rooms: BedDouble, ops_availability: CalendarCheck, table_reservations: Utensils,
   metrics_web: BarChart3, metrics_ads: Megaphone, metrics_organic: Share2, metrics_operation: CircleGauge, metrics_reports: Sparkles,

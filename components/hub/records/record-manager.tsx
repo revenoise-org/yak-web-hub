@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { FieldInput, isWide, type Choice } from "./field-input";
 import { fitsCell, SheetCell } from "./sheet-cell";
 
-export interface RecordColumn { key: string; label: string; className?: string; /** Campo del formulario que se cambia aquí mismo, sin abrir la ficha. */ field?: string }
+export interface RecordColumn { key: string; label: string; className?: string; /** En tarjetas sale sin su nombre y a todo lo ancho. */ bare?: true; /** Campo del formulario que se cambia aquí mismo, sin abrir la ficha. */ field?: string }
 export interface RecordFilter { key: string; label: string; all: string; options: Choice[]; /** Campo del formulario que se llena con lo filtrado al agregar. */ field?: string }
 export interface RecordRow {
   id: string; title: string; /** Segunda línea junto al nombre. */ subtitle?: string;
@@ -150,7 +150,7 @@ export function RecordManager(props: Props) {
                 <div className="min-w-0 flex-1">{name(r, true)}{r.href && <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 text-muted-foreground" />}{r.subtitle && <p className="text-sm break-words text-muted-foreground">{r.subtitle}</p>}</div>
                 <div className="relative z-10 -mt-1.5 -mr-2 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">{actions(r)}</div>
               </div>
-              <dl className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">{columns.map((c) => { const v = r.cells?.[c.key], live = cellDef(c, r)?.type === "check"; return (live || (v !== undefined && v !== null && v !== "")) && <div key={c.key} className="flex gap-2"><dt className="shrink-0 text-muted-foreground">{c.label}:</dt><dd className="relative z-10 min-w-0 break-words">{live ? cell(c, r) : v}</dd></div>; })}</dl>
+              <dl className="mt-2 flex flex-1 flex-col gap-0.5 text-sm">{columns.map((c) => { const v = r.cells?.[c.key], live = cellDef(c, r)?.type === "check"; if (c.bare) return v && <div key={c.key} className="flex flex-1 flex-col"><dt className="sr-only">{c.label}</dt><dd className="relative z-10 flex-1">{v}</dd></div>; return (live || (v !== undefined && v !== null && v !== "")) && <div key={c.key} className="flex gap-2"><dt className="shrink-0 text-muted-foreground">{c.label}:</dt><dd className="relative z-10 min-w-0 break-words">{live ? cell(c, r) : v}</dd></div>; })}</dl>
             </li>
           ))}
         </ul>

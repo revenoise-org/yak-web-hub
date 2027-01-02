@@ -3,6 +3,7 @@ import type { HubLang } from "@/lib/data/types";
 const es = {
   /** Nombre de cada campo de los formularios (lib/hub/forms.ts). */
   fields: {
+    message: "Mensaje",
     name: "Nombre", description: "Descripción para el público", startTime: "Empieza", endTime: "Termina", guestPrice: "Precio huéspedes (MXN)", externalPrice: "Precio visitantes (MXN)", talentId: "Talento", color: "Color en Resultados",
     webItemId: "Ficha en la web", ribbon: "Mostrar en el listón", webText: "Texto del listón", webLink: "Enlace del listón", showUntil: "Mostrar hasta cuándo dura", internalNotes: "Notas internas", typeId: "Tipo de evento", date: "Fecha", genreId: "Género", warmUpId: "Warm up", themeId: "Temática", dresscodeId: "Dresscode", mediaUrl: "Enlace a fotos o video",
     price: "Precio (MXN)", days: "Días", validFrom: "Vigente desde", validTo: "Vigente hasta", internalTerms: "Términos internos", active: "Activa",
@@ -35,7 +36,7 @@ const es = {
     showPrices: "Precios", showStatus: "Estatus", showPromos: "Mostrar promos en la página Restaurante", publicNote: "La web nunca muestra ventas, asistencia, notas ni datos personales. Las canceladas no salen.",
     upcoming: "Próximos y sin fecha", past: "Ya pasaron", everyDay: "Todos los días", inactive: "Apagada", expired: "Vencida", valid: "Vigente", until: "hasta el", noDate: "Sin fecha fija",
     tabs: { event: "Eventos", event_type: "Tipos de evento", genre: "Géneros", theme: "Temáticas", dresscode: "Dresscodes" }, mixes: "Mixes", instagram: "Instagram", media: "Fotos o video", see: "Ver", days: "Días que ha venido", lastDate: "Última vez", nextDate: "Próxima vez", hasPlayed: "¿Ya vino?", newTalent: "Nuevo talento", talentNote: "DJs, músicos e instructores. Las fechas salen solas de los eventos y de la semana.",
-    newRecord: { activity: "Nueva actividad", event: "Nuevo evento", event_type: "Nuevo tipo", genre: "Nuevo género", theme: "Nueva temática", dresscode: "Nuevo dresscode", promo: "Nueva promo", contact: "Nuevo contacto", category: "Nueva categoría", link: "Nuevo enlace", link_category: "Nueva categoría", contact_status: "Nuevo estatus", promotion: "Nueva promoción" },
+    newRecord: { activity: "Nueva actividad", event: "Nuevo evento", event_type: "Nuevo tipo", genre: "Nuevo género", theme: "Nueva temática", dresscode: "Nuevo dresscode", promo: "Nueva promo", contact: "Nuevo contacto", category: "Nueva categoría", link: "Nuevo enlace", message: "Nueva plantilla", link_category: "Nueva categoría", contact_status: "Nuevo estatus", promotion: "Nueva promoción" },
   },
   results: {
     tabs: { overview: "Resumen", history: "Historial", goals: "Objetivos", volunteers: "Voluntarios", talent: "Talento" },
@@ -55,6 +56,7 @@ export type AgendaStrings = typeof es;
 
 const en: AgendaStrings = {
   fields: {
+    message: "Message",
     name: "Name", description: "Description for the public", startTime: "Starts", endTime: "Ends", guestPrice: "Guest price (MXN)", externalPrice: "Visitor price (MXN)", talentId: "Talent", color: "Color in Results",
     webItemId: "Item on the website", ribbon: "Show in the ribbon", webText: "Ribbon text", webLink: "Ribbon link", showUntil: "Show when it ends", internalNotes: "Internal notes", typeId: "Event type", date: "Date", genreId: "Genre", warmUpId: "Warm up", themeId: "Theme", dresscodeId: "Dresscode", mediaUrl: "Link to photos or video",
     price: "Price (MXN)", days: "Days", validFrom: "Valid from", validTo: "Valid until", internalTerms: "Internal terms", active: "Active",
@@ -87,7 +89,7 @@ const en: AgendaStrings = {
     showPrices: "Prices", showStatus: "Status", showPromos: "Show promos on the Restaurant page", publicNote: "The website never shows sales, attendance, notes or personal details. Cancelled items don't appear.",
     upcoming: "Upcoming and undated", past: "Past", everyDay: "Every day", inactive: "Off", expired: "Expired", valid: "Valid", until: "until", noDate: "No fixed date",
     tabs: { event: "Events", event_type: "Event types", genre: "Genres", theme: "Themes", dresscode: "Dresscodes" }, mixes: "Mixes", instagram: "Instagram", media: "Photos or video", see: "View", days: "Days they've come", lastDate: "Last time", nextDate: "Next time", hasPlayed: "Been here?", newTalent: "New talent", talentNote: "DJs, musicians and instructors. Dates come on their own from events and the week.",
-    newRecord: { activity: "New activity", event: "New event", event_type: "New type", genre: "New genre", theme: "New theme", dresscode: "New dresscode", promo: "New promo", contact: "New contact", category: "New category", link: "New link", link_category: "New category", contact_status: "New status", promotion: "New promotion" },
+    newRecord: { activity: "New activity", event: "New event", event_type: "New type", genre: "New genre", theme: "New theme", dresscode: "New dresscode", promo: "New promo", contact: "New contact", category: "New category", link: "New link", message: "New template", link_category: "New category", contact_status: "New status", promotion: "New promotion" },
   },
   results: {
     tabs: { overview: "Overview", history: "History", goals: "Goals", volunteers: "Volunteers", talent: "Talent" },

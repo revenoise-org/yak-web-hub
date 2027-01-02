@@ -337,6 +337,12 @@ create table public.useful_links (
   tags text[]
 );
 create index useful_links_category_idx on public.useful_links (category_id);
+-- Plantillas de mensajes, listas para copiar.
+create table public.message_templates (
+  id text primary key,
+  title text not null,
+  message text not null
+);
 create table public.brand_files (
   id text primary key,
   name text not null,

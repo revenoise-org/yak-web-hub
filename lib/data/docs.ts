@@ -85,6 +85,12 @@ export async function listLinks() {
   return { choices: await getChoices(viewer.preference.lang), addable: await addableLists(), links: links.sort((a, b) => a.title.localeCompare(b.title)), categories: lists.filter((x) => x.list === "link_category"), can: { create: can(viewer, "links", "create"), edit: can(viewer, "links", "edit"), delete: can(viewer, "links", "delete") } };
 }
 
+/** Plantillas de mensajes: las ve y las cambia quien puede con Links. */
+export async function listMessages() {
+  const viewer = await authorize("links", "view");
+  return { messages: (await store.read("messages")).toSorted((a, b) => a.title.localeCompare(b.title)), can: { create: can(viewer, "links", "create"), edit: can(viewer, "links", "edit"), delete: can(viewer, "links", "delete") } };
+}
+
 /** Solo las reuniones donde está la persona, sin importar su nivel. */
 export async function listMinutes() {
   const viewer = await authorize("minutes", "view");

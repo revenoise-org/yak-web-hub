@@ -40,7 +40,7 @@ const es = {
     dj_manager: "DJ Manager", volunteer: "Voluntario", read_only: "Solo lectura",
   },
   pages: {
-    home: "Home", branding: "Branding", links: "Links", contacts: "Contactos", minutes: "Minutas",
+    home: "Home", branding: "Branding", links: "Links", messages: "Plantillas de mensajes", contacts: "Contactos", minutes: "Minutas",
     metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Social Media orgánico", metrics_operation: "Operación", metrics_reports: "Reportes",
     agenda_week: "Semana", agenda_activities: "Actividades", agenda_events: "Eventos y catálogos", agenda_talent: "Talento", agenda_promos: "Promos del bar", agenda_results: "Resultados", agenda_flyers: "Flyers",
     ops_promotions: "Promociones", ops_rooms: "Cuartos", ops_availability: "Disponibilidad", table_reservations: "Reservaciones de mesa",
@@ -83,7 +83,7 @@ const en: HubStrings = {
     dj_manager: "DJ Manager", volunteer: "Volunteer", read_only: "Read only",
   },
   pages: {
-    home: "Home", branding: "Branding", links: "Links", contacts: "Contacts", minutes: "Minutes",
+    home: "Home", branding: "Branding", links: "Links", messages: "Message templates", contacts: "Contacts", minutes: "Minutes",
     metrics_web: "Web", metrics_ads: "Social Media Ads", metrics_organic: "Organic Social Media", metrics_operation: "Operations", metrics_reports: "Reports",
     agenda_week: "Week", agenda_activities: "Activities", agenda_events: "Events and catalogs", agenda_talent: "Talent", agenda_promos: "Bar promos", agenda_results: "Results", agenda_flyers: "Flyers",
     ops_promotions: "Promotions", ops_rooms: "Rooms", ops_availability: "Availability", table_reservations: "Table reservations",

@@ -17,14 +17,14 @@ import { readRecords, refreshWeb } from "./web";
 /** Alta, cambio y baja de catálogos, contactos y links con una sola puerta. */
 export type SaveResult = { ok: true; id?: Id } | { ok: false; errors?: string[]; reason?: "gone" | "in_use" };
 
-const places: Partial<Record<FormId, { collection: "activities" | "events" | "catalog" | "promos" | "contacts" | "categories" | "links" | "meetings" | "lists" | "promotions"; section: Section; web?: true }>> = {
+const places: Partial<Record<FormId, { collection: "activities" | "events" | "catalog" | "promos" | "contacts" | "categories" | "links" | "messages" | "meetings" | "lists" | "promotions"; section: Section; web?: true }>> = {
   activity: { collection: "activities", section: "agenda_activities", web: true },
   event: { collection: "events", section: "agenda_events", web: true },
   genre: { collection: "catalog", section: "agenda_events", web: true }, event_type: { collection: "catalog", section: "agenda_events", web: true },
   theme: { collection: "catalog", section: "agenda_events", web: true }, dresscode: { collection: "catalog", section: "agenda_events", web: true },
   promo: { collection: "promos", section: "agenda_promos", web: true },
   contact: { collection: "contacts", section: "contacts", web: true }, category: { collection: "categories", section: "contacts" },
-  link: { collection: "links", section: "links" }, minute: { collection: "meetings", section: "minutes" },
+  link: { collection: "links", section: "links" }, message: { collection: "messages", section: "links" }, minute: { collection: "meetings", section: "minutes" },
   link_category: { collection: "lists", section: "links" }, contact_status: { collection: "lists", section: "contacts" }, promotion: { collection: "promotions", section: "operations", web: true },
 };
 type Row = { id: Id };
@@ -158,7 +158,7 @@ export async function changeRecords(form: string, ids: Id[], key: string, value:
 
 /** De estos, cuáles usa algo más. No se borran: se perderían la semana o los resultados. */
 async function inUse(form: FormId, ids: Id[]): Promise<Set<Id>> {
-  if (form === "promotion" || form === "link" || form === "promo" || form === "minute") return new Set();
+  if (form === "promotion" || form === "link" || form === "message" || form === "promo" || form === "minute") return new Set();
   const [slots, events, activities, contacts, links] = await Promise.all([systemStore.read("slots"), systemStore.read("events"), systemStore.read("activities"), systemStore.read("contacts"), systemStore.read("links")]);
   const used = new Set<Id | undefined>(
     form === "link_category" ? links.map((l) => l.categoryId)

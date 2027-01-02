@@ -3,7 +3,7 @@ import type {
   Activity, AgendaSettings, BankDetails, BarPromo, CatalogItem, Contact, HubAppearance, InnovationCost, ContactCategory, NightEvent, Slot, SlotResult, TalentProfile, VolunteerCount, Week, WeekGoal,
 } from "@/lib/data/types";
 import { media } from "@/client/content/media";
-import type { AiReport, AlertRule, AuditEntry, Outage, ServiceStatus, SiteCheck, StoredKey, BrandFile, ListItem, ManualPromotion, IntegrationStatus, Invitation, Meeting, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
+import type { AiReport, AlertRule, AuditEntry, Outage, ServiceStatus, SiteCheck, StoredKey, BrandFile, ListItem, ManualPromotion, IntegrationStatus, Invitation, Meeting, MessageTemplate, UsefulLink, WallComment, WallPost } from "@/lib/data/types";
 import type { ChangeRequest, MediaFile, Notification, Preference, RequestComment, TableReservation, User, WebRecord } from "@/lib/data/types";
 import type { Level } from "@/lib/permissions/types";
 import * as agenda from "./agenda";
@@ -42,6 +42,7 @@ export interface Collections extends Record<string, unknown[]> {
   talents: TalentProfile[];
   bank: BankDetails[];
   links: UsefulLink[];
+  messages: MessageTemplate[];
   lists: ListItem[];
   promotions: ManualPromotion[];
   meetings: Meeting[];
