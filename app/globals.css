@@ -133,6 +133,8 @@
 /* Al dejar sus datos y su tarjeta, la persona ya decidió: fotos, descripción, servicios y contacto distraen. Se quedan horarios, cancelaciones y términos. En la lista y en la confirmación sale todo. */
 .cb-bookingengine-root #content-layout:has(.cb-guests-page, .cb-addons-page, .cb-payment-page) .cb-property-info :is(div > h2, .cb-imagelist, .cb-cb-description, .cb-amenities, .cb-address-and-contact, .cb-policies > hr:first-child) { display: none !important; }
 
+/* El idioma ya se eligió en nuestro sitio. */
+.cb-bookingengine-root:has(.cb-guests-page, .cb-addons-page, .cb-payment-page) .cb-language-selector { display: none !important; }
 /* El iPhone acerca la pantalla al tocar un campo con letra de menos de 16. Por dedo y no por ancho: también pasa con el teléfono acostado. */
 @media (pointer: coarse) {
   :is(.cb-bookingengine-root, .cb-portal, .chakra-portal) :is(input, select, textarea) { font-size: 16px !important; }
