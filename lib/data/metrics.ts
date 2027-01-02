@@ -4,10 +4,11 @@ import { homeSample } from "@/data/seed/home";
 import { houseNow } from "@/lib/agenda/week";
 import { cloudbeds, ga4, isSample, metricool } from "@/lib/integrations";
 import type { DateRange, StayReport } from "@/lib/integrations/types";
+import { earnedIn, investedIn } from "@/lib/hub/innovation";
 import { can, fieldAccess } from "@/lib/permissions/check";
 import { addDays, isDate } from "@/lib/web/booking";
 import { authorize } from "./index";
-import { store } from "./store";
+import { store, systemStore } from "./store";
 
 /** Métricas y Operación. Los ingresos del hostal se quitan aquí si la persona no puede verlos. */
 export const SPANS = [7, 28, 90] as const;
@@ -63,11 +64,12 @@ export async function organicMetrics(span?: SpanQuery) {
 export async function operationMetrics(span?: SpanQuery) {
   const viewer = await authorize("metrics", "view");
   const showIncome = fieldAccess(viewer, "income") === "all";
-  const read = async (range: { from: string; to: string }): Promise<StayReport> => {
+  const costs = showIncome ? await systemStore.read("innovation") : [];
+  const read = async (range: { from: string; to: string }): Promise<StayReport & { /** Presupuesto de innovación: lo invertido esos días y lo que dejó la web mientras. */ innovation?: { invested: number; web: number } }> => {
     const report = await cloudbeds.stays(range);
-    if (showIncome) return report;
+    if (showIncome) return { ...report, ...(costs.length && { innovation: { invested: investedIn(costs, range), web: earnedIn(costs, report.days) } }) };
     const { revenue: _, adr: __, revpar: ___, ...rest } = report;
-    return { ...rest, days: rest.days.map(({ revenue: _r, ...d }) => d), byRoom: rest.byRoom.map(({ revenue: _r, ...r }) => r) };
+    return { ...rest, days: rest.days.map(({ revenue: _r, webRevenue: _w, ...d }) => d), byRoom: rest.byRoom.map(({ revenue: _r, ...r }) => r) };
   };
   const today = houseNow().date, [next, months, periods] = await Promise.all([cloudbeds.stays({ from: today, to: addDays(today, 13) }), byMonth(read), compare(span, read)]);
   return { sample: await isSample("cloudbeds"), showIncome, upcoming: next.days.map(({ date, occupancy }) => ({ date, occupancy })), months, ...periods };

@@ -123,6 +123,19 @@ describe("apariencia del Hub", () => {
   });
 });
 
+describe("presupuesto de innovación", () => {
+  test("solo Super admin lo ve y lo cambia", async () => {
+    const add = "insert into public.innovation_costs (id, name, amount, from_month) values ('x', 'Ejemplo', 100, '2027-01') returning id";
+    for (const id of ["admin", "staff", "reader"]) {
+      await expect(ask(person(id), add), id).rejects.toThrow(/row-level security/);
+      expect(await ask(person(id), "select id from public.innovation_costs"), id).toEqual([]);
+      expect(await ask(person(id), "update public.innovation_costs set amount = 1 returning id"), id).toEqual([]);
+    }
+    expect(await ask(person("super"), add)).toHaveLength(1);
+    await expect(ask(person("super"), "insert into public.innovation_costs (id, name, amount, from_month, until_month) values ('y', 'Ejemplo', 100, '2027-02', '2027-01')")).rejects.toThrow(/check constraint/);
+  });
+});
+
 describe("guardar por renglón", () => {
   const change = (row: object, version = 1) => connection(pg, person("super")).save([{ table: "useful_links", op: "update", key: { id: "l-web" }, version, row: row as DbRow }]);
   test("un cambio sobre algo que ya cambió no entra", async () => {

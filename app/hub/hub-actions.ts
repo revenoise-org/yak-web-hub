@@ -4,6 +4,7 @@ import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
 import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
+import { saveInnovationCosts } from "@/lib/data/innovation";
 import { filesFrom } from "@/lib/data/uploads";
 import { MAX_BULK } from "@/lib/hub/forms";
 import { addOption, changeRecords, deleteRecord, deleteRecords, getBank, saveField, saveRecord } from "@/lib/data/records";
@@ -55,3 +56,9 @@ export async function addLogoAction(_: unknown, form: FormData): Promise<{ ok: b
   return { ok, name: ok ? "" : name };
 }
 export const deleteLogoAction = async (id: string) => then(deleteLogo(String(id)));
+
+export async function saveInnovationAction(costs: unknown): Promise<boolean> {
+  const saved = await saveInnovationCosts(costs);
+  if (saved) refresh();
+  return saved;
+}

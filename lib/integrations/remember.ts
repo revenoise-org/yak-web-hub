@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 /** Una conexión no dejó leer. `access`: no aceptó la llave o le falta permiso. `down`: no respondió. El mensaje nunca lleva datos ni llaves. */
 export class ConnectionError extends Error {
   name = "ConnectionError";
-  constructor(readonly provider: "cloudbeds" | "metricool" | "ga4", readonly kind: "access" | "down", detail = "") { super(`${provider}: ${kind}${detail && ` (${detail})`}`); }
+  constructor(readonly provider: "cloudbeds" | "metricool" | "ga4", readonly kind: "access" | "down", readonly detail = "") { super(`${provider}: ${kind}${detail && ` (${detail})`}`); }
 }
 
 const going = new Map<string, Promise<unknown>>();

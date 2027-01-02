@@ -2,6 +2,7 @@ import "server-only";
 import type { HubLang } from "@/lib/data/types";
 import type { ChartModule, ChartRow, TableModule } from "@/lib/hub/charts";
 import { funnelOf, type Funnel } from "@/lib/hub/funnel";
+import { roiOf } from "@/lib/hub/innovation";
 import { formatMoney, formatMonth, formatNumber, formatShortDay, weekdayShort } from "@/lib/hub/format";
 import { hubStrings } from "@/lib/i18n/hub";
 import { ConnectionError } from "@/lib/integrations/remember";
@@ -13,14 +14,14 @@ const monthEnd = (day: string) => { const [y, m] = day.split("-").map(Number); r
 export const DASHBOARDS = ["metrics_web", "metrics_ads", "metrics_organic", "metrics_operation"] as const;
 export type DashboardId = (typeof DASHBOARDS)[number];
 export interface Kpi { label: string; value: string; note: string }
-export interface Dashboard { id: DashboardId; sample: boolean; span: number; current: string; last: string; range: { from: string; to: string }; previous: { from: string; to: string }; /** La conexión no dejó leer: no hay cifras, y no se enseñan ejemplos en su lugar. */ problem?: ConnectionError["kind"]; kpis: Kpi[]; modules: (ChartModule | TableModule)[]; notice?: string; /** En pantalla se dibuja aparte; el módulo "funnel" es para el reporte con IA. */ funnel?: Funnel }
+export interface Dashboard { id: DashboardId; sample: boolean; span: number; current: string; last: string; range: { from: string; to: string }; previous: { from: string; to: string }; /** La conexión no dejó leer: no hay cifras, y no se enseñan ejemplos en su lugar. */ problem?: ConnectionError["kind"]; /** Qué respondió cada red, si ninguna dejó leer. */ detail?: string; kpis: Kpi[]; modules: (ChartModule | TableModule)[]; notice?: string; /** En pantalla se dibuja aparte; el módulo "funnel" es para el reporte con IA. */ funnel?: Funnel }
 
 export async function getDashboard(id: DashboardId, q: SpanQuery, lang: HubLang): Promise<Dashboard> {
   try { return await build(id, q, lang); } catch (e) {
     if (!(e instanceof ConnectionError)) throw e;
     console.error(e.message);
     const s = spans(q);
-    return { id, sample: false, span: s.days, current: s.current, last: s.last, range: s.range, previous: s.previous, problem: e.kind, kpis: [], modules: [] };
+    return { id, sample: false, span: s.days, current: s.current, last: s.last, range: s.range, previous: s.previous, problem: e.kind, ...(e.detail && { detail: e.detail }), kpis: [], modules: [] };
   }
 }
 async function build(id: DashboardId, q: SpanQuery, lang: HubLang): Promise<Dashboard> {
@@ -43,9 +44,9 @@ async function build(id: DashboardId, q: SpanQuery, lang: HubLang): Promise<Dash
   type Column<T> = { label: string; of: (x: T) => number; as: (n: number) => string; points?: true };
   const monthly = <T,>(months: { range: { from: string; to: string }; now: T; before: T }[], unit: ChartModule["unit"], columns: Column<T>[]): (ChartModule | TableModule)[] => {
     const name = (range: { from: string; to: string }) => `${formatMonth(range.from, lang)}${months[0].range === range && range.to < monthEnd(range.from) ? ` (1–${Number(range.to.slice(8))})` : ""}`;
-    const cell = ({ of, as, points }: Column<T>, now: T, before: T) => { const a = of(now), b = of(before), gap = Math.round(10 * (a - b)) / 10 || 0; return `${as(a)}${!b ? "" : ` (${points ? `${gap > 0 ? "+" : ""}${formatNumber(gap, lang, 1)}\u00a0${t.points}` : change(a, b)})`}`; };
+    const cell = ({ of, as, points }: Column<T>, now: T, before: T) => { const a = of(now), b = of(before), gap = Math.round(10 * (a - b)) / 10 || 0; if (Number.isNaN(a)) return "—"; return `${as(a)}${!b ? "" : ` (${points ? `${gap > 0 ? "+" : ""}${formatNumber(gap, lang, Math.abs(gap) < 100 ? 1 : 0)}\u00a0${t.points}` : change(a, b)})`}`; };
     return [
-      { id: "mom", title: t.monthly, w: 12, h: 6, head: [t.month, ...columns.map((c) => c.label)], table: months.map((m) => [name(m.range), ...columns.map((c) => cell(c, m.now, m.before))]) },
+      { id: "mom", title: t.monthly, w: 12, h: 7, head: [t.month, ...columns.map((c) => c.label)], table: months.map((m) => [name(m.range), ...columns.map((c) => cell(c, m.now, m.before))]) },
       module("months", `${columns[0].label} ${t.perMonth}`, "compare", [...months].reverse().map((m) => ({ key: m.range.from, label: name(m.range), values: [Math.round(columns[0].of(m.now) * 10) / 10] })), { unit, type: "column", w: 4 }),
     ];
   };
@@ -69,7 +70,7 @@ async function build(id: DashboardId, q: SpanQuery, lang: HubLang): Promise<Dash
     const r = await adsMetrics(q), { now, before } = r, vs = versus(r);
     const each = (pick: (c: (typeof now.campaigns)[number]) => number) => now.campaigns.map((c) => ({ key: c.id, label: `${c.name} (${c.network})`, values: [pick(c)] }));
     const cost = now.bookings ? now.spend / now.bookings : 0, costBefore = before.bookings ? before.spend / before.bookings : 0;
-    return { ...base(r),
+    return { ...base(r), ...(now.missing && { notice: t.adsMissing.replace("{networks}", now.missing.map((m) => `${m.network} (${m.code})`).join(", ")) }),
       kpis: [
         { label: now.currency && now.currency !== "MXN" ? `${t.spend} (${now.currency})` : t.spend, value: money(now.spend), note: vs(now.spend, before.spend) }, { label: t.impressions, value: num(now.impressions), note: vs(now.impressions, before.impressions) }, { label: t.clicks, value: num(now.clicks), note: vs(now.clicks, before.clicks) },
         { label: k.ctr, value: pct(rate(now.clicks, now.impressions), 2), note: vs(rate(now.clicks, now.impressions), rate(before.clicks, before.impressions)) }, { label: k.cpc, value: now.clicks ? `$${formatNumber(now.spend / now.clicks, lang, 2)}` : "$0", note: before.clicks ? vs(now.spend / Math.max(1, now.clicks), before.spend / before.clicks) : "" },
@@ -103,15 +104,19 @@ async function build(id: DashboardId, q: SpanQuery, lang: HubLang): Promise<Dash
   const next = Math.round(r.upcoming.reduce((n, d) => n + d.occupancy, 0) / r.upcoming.length);
   const answered = (x: typeof now) => { const n = x.heard.reduce((a, c) => a + c.count, 0); return t.answered.replace("{n}", num(n)).replace("{total}", num(x.reservations)); };
   const week = [1, 2, 3, 4, 5, 6, 7].map((day) => { const list = now.days.filter((d) => (new Date(`${d.date}T00:00:00Z`).getUTCDay() || 7) === day); return { key: String(day), label: weekdayShort(day, lang), values: [list.length ? Math.round(list.reduce((n, d) => n + d.occupancy, 0) / list.length) : 0] }; });
+  /** Lo que dejó la web contra lo invertido en innovación. Sin presupuesto no hay cifra. */
+  const roi = (x: typeof now) => x.innovation && roiOf(x.innovation.web, x.innovation.invested), signed = (n: number) => `${n > 0 ? "+" : ""}${pct(Math.round(n) || 0, 0)}`, back = roi(now), budget = now.innovation;
+  const cents = (n: number) => `$${new Intl.NumberFormat(lang === "es" ? "es-MX" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
+  const innovation: Kpi[] = !budget ? [] : [{ label: t.innovation.roi, ...(back === undefined ? { value: "—", note: t.innovation.none } : { value: signed(back), note: t.innovation.note.replace("{each}", () => cents(budget.web / budget.invested)).replace("{web}", () => money(budget.web)).replace("{invested}", () => money(budget.invested)) }) }];
   return { ...base(r), ...(!showIncome && { notice: t.noIncome }),
     kpis: [
       { label: t.occupancy, value: pct(now.occupancy, 0), note: vs(now.occupancy, before.occupancy) }, ...money2(t.revenue, now.revenue, before.revenue), ...money2(t.adr, now.adr, before.adr), ...money2(k.revpar, now.revpar, before.revpar),
       { label: t.reservations, value: num(now.reservations), note: vs(now.reservations, before.reservations) }, { label: t.nights, value: num(now.nights), note: vs(now.nights, before.nights) },
       { label: k.stay, value: `${formatNumber(now.stay, lang, 1)} ${k.nights}`, note: vs(now.stay, before.stay) }, { label: k.lead, value: `${num(now.lead)} ${k.daysBefore}`, note: vs(now.lead, before.lead) },
-      ...(now.direct === undefined ? [] : [{ label: k.direct, value: pct(now.direct, 0), note: `${k.directNote}. ${vs(now.direct, before.direct ?? 0)}` }]), { label: k.cancelled, value: pct(now.cancelled, 0), note: vs(now.cancelled, before.cancelled) }, { label: k.noShow, value: pct(now.noShow, 0), note: vs(now.noShow, before.noShow) }, { label: k.next, value: pct(next, 0), note: "" },
+      ...(now.direct === undefined ? [] : [{ label: k.direct, value: pct(now.direct, 0), note: `${k.directNote}. ${vs(now.direct, before.direct ?? 0)}` }]), { label: k.cancelled, value: pct(now.cancelled, 0), note: vs(now.cancelled, before.cancelled) }, { label: k.noShow, value: pct(now.noShow, 0), note: vs(now.noShow, before.noShow) }, { label: k.next, value: pct(next, 0), note: "" }, ...innovation,
     ],
     modules: [
-      ...monthly(r.months, "percent", [{ label: t.occupancy, of: (x) => x.occupancy, as: (n) => pct(n, 0), points: true }, ...(showIncome ? [{ label: t.revenue, of: (x: typeof now) => x.revenue ?? 0, as: money }, { label: t.adr, of: (x: typeof now) => x.adr ?? 0, as: money }] : []), { label: t.reservations, of: (x) => x.reservations, as: num }, { label: k.cancelled, of: (x) => x.cancelled, as: (n) => pct(n, 0), points: true }]),
+      ...monthly(r.months, "percent", [{ label: t.occupancy, of: (x) => x.occupancy, as: (n) => pct(n, 0), points: true }, ...(showIncome ? [{ label: t.revenue, of: (x: typeof now) => x.revenue ?? 0, as: money }, { label: t.adr, of: (x: typeof now) => x.adr ?? 0, as: money }] : []), ...(r.months.some((m) => m.now.innovation?.invested) ? [{ label: t.innovation.roi, of: (x: typeof now) => roi(x) ?? NaN, as: signed, points: true as const }] : []), { label: t.reservations, of: (x) => x.reservations, as: num }, { label: k.cancelled, of: (x) => x.cancelled, as: (n) => pct(n, 0), points: true }]),
       module("occupancy", t.occupancyPerDay, "rate", days(now.days, (d) => d.occupancy), { unit: "percent", w: 8 }),
       module("sources", t.sources, "parts", compared(now.sources, before.sources, vs), { h: 7 }), module("heard", t.heard, "parts", compared(now.heard, before.heard, vs), { h: 7, note: answered(now) }), module("upcoming", k.upcoming, "rate", days(r.upcoming, (d) => d.occupancy), { unit: "percent", type: "column", w: 4 }),
       ...(showIncome ? [module("revenue", k.revenuePerDay, "time", days(now.days, (d) => d.revenue ?? 0), { unit: "money", w: 8 }), module("roomRevenue", k.revenueByRoom, "parts", now.byRoom.map((x) => ({ key: x.key, label: x.name[lang], values: [x.revenue ?? 0] })), { unit: "money", type: "pie", w: 4, h: 6 })] : []),

@@ -18,15 +18,26 @@ async function settings(): Promise<Config | null> {
 }
 export const isConnected = async () => !!(await settings());
 
-/** `null`: esa red no está conectada en Metricool, o no tiene ese dato. Una llave mala sí es un error. */
-async function ask(c: Config, path: string, { from, to }: DateRange, more: [string, string][] = []): Promise<Raw[] | null> {
+/** Lo que respondió si no dejó leer. Un 4xx suelto quiere decir que esa red no está conectada o no tiene ese dato. */
+async function get(c: Config, path: string, { from, to }: DateRange, more: [string, string][] = []): Promise<Raw[] | number> {
   const query = new URLSearchParams([["userId", c.user], ["blogId", c.brand], ["from", `${from}T00:00:00`], ["to", `${to}T23:59:59`], ["timezone", client.timeZone], ...more]);
-  const res = await queue(() => fetch(`${API}/${path}?${query}`, { headers: { "X-Mc-Auth": c.token, accept: "application/json" }, signal: AbortSignal.timeout(25_000), cache: "no-store" })).catch(() => { throw new ConnectionError("metricool", "down"); });
-  if (res.status === 401 || res.status === 403) throw new ConnectionError("metricool", "access", String(res.status));
-  if (res.status === 429) throw new ConnectionError("metricool", "down", "429");
-  if (!res.ok) return null;
-  const { data } = (await res.json().catch(() => ({}))) as { data?: unknown };
-  return Array.isArray(data) ? (data as Raw[]) : null;
+  // Si está ocupado o no contesta, se intenta una vez más.
+  for (let again = true; ; again = false) {
+    const res = await queue(() => fetch(`${API}/${path}?${query}`, { headers: { "X-Mc-Auth": c.token, accept: "application/json" }, signal: AbortSignal.timeout(25_000), cache: "no-store" })).catch(() => null);
+    if (!res || res.status === 429 || res.status >= 500) {
+      if (again) { await new Promise((go) => setTimeout(go, 1500)); continue; }
+      throw new ConnectionError("metricool", "down", res ? String(res.status) : "");
+    }
+    if (!res.ok) return res.status;
+    const { data } = (await res.json().catch(() => ({}))) as { data?: unknown };
+    return Array.isArray(data) ? (data as Raw[]) : 204;
+  }
+}
+/** `null`: esa red no está conectada en Metricool, o no tiene ese dato. Una llave mala sí es un error. */
+async function ask(...args: Parameters<typeof get>): Promise<Raw[] | null> {
+  const found = await get(...args);
+  if (found === 401 || found === 403) throw new ConnectionError("metricool", "access", String(found));
+  return typeof found === "number" ? null : found;
 }
 /** Si ninguna consulta trajo nada, no se enseñan ceros como si fueran reales. */
 const some = <T>(all: (T | null)[]) => { if (all.every((x) => x === null)) throw new ConnectionError("metricool", "down", "sin respuesta"); };
@@ -85,19 +96,31 @@ export async function organic(range: DateRange, { light = false } = {}): Promise
   return { days, followers: total("followers"), newFollowers: total("gained"), reach: total("reach"), interactions: total("interactions"), networks: networks.map(({ name, followers, reach, interactions }) => ({ name, followers, reach, interactions })), posts: top };
 }
 
-/** `null`: faltan sus llaves. Metricool no entrega clics por día de todas las redes: `days` va vacío. */
+type Campaign = AdsReport["campaigns"][number] & { currency: string };
+const ADS: { network: string; path: string; more?: [string, string][] }[] = [
+  { network: "Meta", path: "campaigns/facebookads" }, { network: "Google", path: "campaigns/googleads" },
+  { network: "TikTok", path: "campaigns/tiktokads", more: ["impressions", "cost", "clicks", "conversions"].map((m) => ["metrics[]", m]) },
+];
+class Refused extends Error { constructor(readonly code: number) { super(String(code)); } }
+/** Las campañas de una red, o lo que respondió Metricool si no la dejó leer. Eso no se guarda: al conectarla aparece enseguida. */
+const campaigns = (c: Config, { network, path, more }: (typeof ADS)[number], range: DateRange): Promise<Campaign[] | number> =>
+  remember(["metricool", "ads", network, c.user, c.brand, range.from, range.to], freshness(range.to, houseToday()), async () => {
+    const rows = await get(c, path, range, more);
+    if (typeof rows === "number") throw new Refused(rows);
+    return rows.map((r, i) => {
+      const m = (r.metrics ?? r) as Raw;
+      return { id: `${network}-${text(r.providerCampaignId) || text(r.providerId) || i}`, name: text(r.name).slice(0, 80) || "—", network, spend: num(m.cost ?? m.spent), impressions: num(m.impressions), clicks: num(m.clicks), bookings: num(m.conversions), currency: text(r.currency) };
+    }).filter((x) => x.spend || x.impressions || x.clicks);
+  }).catch((e: unknown) => { if (e instanceof Refused) return e.code; throw e; });
+
+/** `null`: faltan sus llaves. Una red que no se deja leer va en `missing` y no apaga a las demás. Metricool no entrega clics por día de todas: `days` va vacío. */
 export async function ads(range: DateRange): Promise<AdsReport | null> {
   const c = await settings();
   if (!c) return null;
-  return remember(["metricool", "ads", c.user, c.brand, range.from, range.to], freshness(range.to, houseToday()), async () => {
-    const [meta, google, tiktok] = await Promise.all([ask(c, "campaigns/facebookads", range), ask(c, "campaigns/googleads", range), ask(c, "campaigns/tiktokads", range, ["impressions", "cost", "clicks", "conversions"].map((m) => ["metrics[]", m]))]);
-    some([meta, google, tiktok]);
-    const read = (network: string, rows: Raw[] | null) => (rows ?? []).map((r, i) => {
-      const m = (r.metrics ?? r) as Raw;
-      return { id: `${network}-${text(r.providerCampaignId) || text(r.providerId) || i}`, name: text(r.name).slice(0, 80) || "—", network, spend: num(m.cost ?? m.spent), impressions: num(m.impressions), clicks: num(m.clicks), bookings: num(m.conversions), currency: text(r.currency) };
-    });
-    const found = [...read("Meta", meta), ...read("Google", google), ...read("TikTok", tiktok)].filter((x) => x.spend || x.impressions || x.clicks).sort((a, b) => b.spend - a.spend);
-    const total = (k: "spend" | "impressions" | "clicks" | "bookings") => found.reduce((n, x) => n + x[k], 0), currencies = [...new Set(found.map((x) => x.currency).filter(Boolean))];
-    return { days: [], spend: total("spend"), impressions: total("impressions"), clicks: total("clicks"), bookings: total("bookings"), campaigns: found.map(({ currency: _, ...x }) => x), ...(currencies.length && { currency: currencies.join(" + ") }) };
-  });
+  const all = await Promise.all(ADS.map(async (n) => ({ network: n.network, got: await campaigns(c, n, range) })));
+  const missing = all.flatMap(({ network, got }) => (typeof got === "number" ? [{ network, code: got }] : []));
+  if (missing.length === ADS.length) throw new ConnectionError("metricool", "access", missing.map((m) => `${m.network} ${m.code}`).join(", "));
+  const found = all.flatMap(({ got }) => (typeof got === "number" ? [] : got)).sort((a, b) => b.spend - a.spend);
+  const total = (k: "spend" | "impressions" | "clicks" | "bookings") => found.reduce((n, x) => n + x[k], 0), currencies = [...new Set(found.map((x) => x.currency).filter(Boolean))];
+  return { days: [], spend: total("spend"), impressions: total("impressions"), clicks: total("clicks"), bookings: total("bookings"), campaigns: found.map(({ currency: _, ...x }) => x), ...(missing.length && { missing }), ...(currencies.length && { currency: currencies.join(" + ") }) };
 }

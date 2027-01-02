@@ -4,6 +4,7 @@ import { as, freshData } from "./setup";
 import { mocks } from "./mocks";
 import { stayReportOf, readStay, type Stay } from "@/lib/integrations/stays";
 import { heardKey } from "@/lib/web/heard-groups";
+import { cleanCosts, earnedIn, investedIn, roiOf } from "@/lib/hub/innovation";
 import { heardOptions } from "@/lib/web/heard";
 import { webStrings } from "@/lib/i18n/web";
 
@@ -49,6 +50,37 @@ describe("reservaciones", () => {
     expect(r.countries[0].name).toEqual({ es: "México", en: "Mexico" });
   });
   test("sin reservaciones no se divide entre cero", () => { expect(stayReportOf([], units, range)).toMatchObject({ adr: 0, occupancy: 0, stay: 0, lead: 0, cancelled: 0 }); });
+});
+
+describe("ROI de innovación", () => {
+  const costs = [{ id: "a", name: "Web", amount: 3100, fromMonth: "2026-12" }, { id: "b", name: "Fotos", amount: 900, fromMonth: "2026-11", untilMonth: "2026-11" }];
+  test("la inversión va por día, y solo cuentan las ventas de meses con inversión", () => {
+    expect(investedIn(costs, { from: "2026-12-01", to: "2026-12-31" })).toBe(3100);
+    expect(investedIn(costs, { from: "2026-11-21", to: "2026-12-10" })).toBe(1300);
+    expect(investedIn(costs, { from: "2026-10-01", to: "2026-10-31" })).toBe(0);
+    expect(investedIn(costs, { from: "2026-12-01", to: "2027-02-28" })).toBe(9300);
+    expect(earnedIn(costs, [{ date: "2026-10-31", webRevenue: 500 }, { date: "2026-11-01", webRevenue: 40 }, { date: "2026-12-01", webRevenue: 2 }])).toBe(42);
+    expect([roiOf(400, 100), roiOf(50, 100), roiOf(50, 0)]).toEqual([300, -50, undefined]);
+  });
+  test("la lista se revisa completa", () => {
+    const ok = { name: " Web ", amount: "100", fromMonth: "2027-01", untilMonth: "" };
+    expect(cleanCosts([ok], () => "n")).toEqual([{ id: "n", name: "Web", amount: 100, fromMonth: "2027-01" }]);
+    for (const bad of [{ name: "" }, { amount: 0 }, { amount: 1.5 }, { amount: "x" }, { fromMonth: "2027-13" }, { untilMonth: "2026-12" }]) expect(cleanCosts([{ ...ok, ...bad }], () => "n"), JSON.stringify(bad)).toBeNull();
+    expect(cleanCosts("x", () => "n")).toBeNull();
+  });
+  test("solo Super admin ve los conceptos y los cambia; quien ve ingresos recibe el total", async () => {
+    const data = await import("@/lib/data/innovation");
+    expect(await data.saveInnovationCosts([{ name: "Equipo", amount: 1000, fromMonth: "2026-12" }])).toBe(true);
+    expect(await data.getInnovationCosts()).toMatchObject([{ name: "Equipo", amount: 1000 }]);
+    const mine = await dash.getDashboard("metrics_operation", { d: "month" }, "es");
+    expect(mine.kpis.at(-1)?.label).toBe("ROI de innovación");
+    as("admin");
+    expect(await data.getInnovationCosts()).toBeNull();
+    await expect(data.saveInnovationCosts([])).rejects.toThrow();
+    const theirs = await dash.getDashboard("metrics_operation", { d: "month" }, "es");
+    expect(theirs.kpis.at(-1)).toEqual(mine.kpis.at(-1));
+    expect(JSON.stringify(theirs)).not.toContain("Equipo");
+  });
 });
 
 describe("periodos", () => {
@@ -102,6 +134,15 @@ describe("conexiones reales", () => {
     serve(() => new Response("", { status: 401 }));
     expect((await dash.getDashboard("metrics_ads", {}, "es")).problem).toBe("access");
   });
+  test("Metricool: una red de anuncios sin permiso no apaga a las demás, y una que falla no se hace pasar por cero", async () => {
+    await keys.saveKey("YAK_METRICOOL_TOKEN", "token-inventado-1"); await keys.saveKey("YAK_METRICOOL_USER_ID", "11"); await keys.saveKey("YAK_METRICOOL_BRAND_ID", "22");
+    serve((url) => url.pathname.endsWith("/facebookads") ? { data: [{ name: "Reserva directa", spent: 500, impressions: 9000, clicks: 100, conversions: 5, currency: "MXN" }] } : new Response("", { status: url.pathname.endsWith("/googleads") ? 403 : 400 }));
+    const d = await dash.getDashboard("metrics_ads", { d: "month" }, "es");
+    expect([d.problem, d.kpis[0].value]).toEqual([undefined, "$500"]);
+    expect(d.notice).toContain("Google (403), TikTok (400)");
+    serve(() => new Response("", { status: 403 }));
+    expect(await dash.getDashboard("metrics_ads", { d: "month" }, "es")).toMatchObject({ problem: "access", detail: "Meta 403, Google 403, TikTok 403", kpis: [] });
+  });
   test("Google Analytics: sin aviso de compra cuenta quién llegó a la tarjeta", async () => {
     const key = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
     await keys.saveKey("YAK_GA4_PROPERTY_ID", "333"); await keys.saveKey("YAK_GA4_CLIENT_EMAIL", "lector@example.com"); await keys.saveKey("YAK_GA4_PRIVATE_KEY", key.replaceAll("\n", "\\n"));
@@ -121,6 +162,6 @@ describe("conexiones reales", () => {
   });
   test("quien no ve ingresos tampoco los recibe en los meses", async () => {
     as("exception");
-    expect(JSON.stringify(await m.operationMetrics({ d: "month" }))).not.toMatch(/"(revenue|adr|revpar)"/);
+    expect(JSON.stringify(await m.operationMetrics({ d: "month" }))).not.toMatch(/"(revenue|adr|revpar|webRevenue|innovation)"/);
   });
 });

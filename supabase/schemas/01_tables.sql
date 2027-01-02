@@ -227,6 +227,14 @@ create table public.hub_appearance (
   request_limit smallint check (request_limit between 0 and 99),
   updated_at timestamptz not null
 );
+-- Presupuesto de innovación, en pesos al mes. Sin until_month sigue corriendo; de una sola vez, termina el mes en que empieza.
+create table public.innovation_costs (
+  id text primary key,
+  name text not null check (char_length(name) between 1 and 80),
+  amount integer not null check (amount between 1 and 99999999),
+  from_month text not null check (from_month ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$'),
+  until_month text check (until_month ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$' and until_month >= from_month)
+);
 
 -- Web. Las páginas van en json (no jsonb) para respetar el orden en que se escribieron.
 create table public.web_pages (

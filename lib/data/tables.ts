@@ -36,7 +36,7 @@ export const TABLES: Record<Extract<keyof { [K in keyof Collections as string ex
   weeks: { table: "weeks", key: "id" }, slots: { table: "slots", key: "id" },
   results: { table: "slot_results", key: "slotId", parts: [fields("slot_revenue", "revenue")] },
   goals: { table: "week_goals", key: "weekId", parts: [goalMoney] },
-  volunteers: { table: "volunteer_counts", key: "weekId" }, agendaSettings: { table: "agenda_settings", key: "id" }, appearance: { table: "hub_appearance", key: "id" },
+  volunteers: { table: "volunteer_counts", key: "weekId" }, agendaSettings: { table: "agenda_settings", key: "id" }, appearance: { table: "hub_appearance", key: "id" }, innovation: { table: "innovation_costs", key: "id" },
   web: { table: "web_pages", key: "slug" }, media: { table: "media", key: "id" },
   promotions: { table: "manual_promotions", key: "id" },
   tables: { table: "table_reservations", key: "id", parts: [{ ...fields("table_reservation_contacts", "phone", "email"), key: "reservationId" }] },
