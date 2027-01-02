@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { cleanTime } from "@/lib/time";
+import { isTime, timeOptions } from "@/lib/time";
 
-/** Hora en 24 horas. El campo de hora del navegador no sirve: pone AM/PM si el equipo está en inglés. Los dos puntos se ponen solos. */
-export function TimeField({ value, defaultValue = "", onChange, onBlur, ...props }: Omit<React.ComponentProps<"input">, "type" | "value" | "defaultValue" | "onChange"> & { value?: string; defaultValue?: string; onChange?: (value: string) => void }) {
+/** Hora en 24 horas, de una lista cada 15 minutos: no se puede escribir otra cosa. El campo de hora del navegador no sirve: pone AM/PM si el equipo está en inglés. */
+export function TimeField({ value, defaultValue = "", onChange, from, until, ...props }: Omit<React.ComponentProps<"select">, "value" | "defaultValue" | "onChange" | "children"> & { value?: string; defaultValue?: string; onChange?: (value: string) => void; /** Solo entre estas horas. */ from?: string; until?: string }) {
   const [own, setOwn] = useState(defaultValue), now = value ?? own;
-  const put = (v: string) => { setOwn(v); onChange?.(v); };
-  return <input placeholder="hh:mm" inputMode="numeric" autoComplete="off" maxLength={10} {...props} type="text" value={now}
-    onChange={(e) => put(e.target.value.replace(/^(\d{2})(\d{2})$/, "$1:$2"))} onBlur={(e) => { const clean = cleanTime(now); if (clean !== now) put(clean); onBlur?.(e); }} />;
+  return (
+    <select {...props} value={isTime(now) ? now : ""} onChange={(e) => { setOwn(e.target.value); onChange?.(e.target.value); }}>
+      <option value="">--:--</option>
+      {timeOptions({ from, until, keep: now }).map((h) => <option key={h}>{h}</option>)}
+    </select>
+  );
 }

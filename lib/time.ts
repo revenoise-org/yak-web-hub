@@ -13,6 +13,16 @@ export function cleanTime(value: string): string {
   return out === "24:00" ? "00:00" : isTime(out) ? out : text;
 }
 
+/** Si cae entre dos horas. El horario puede pasar de medianoche; sin horario, cualquiera vale. */
+export const inHours = (time: string, from?: string, until?: string) => !from || !until || (from <= until ? time >= from && time <= until : time >= from || time <= until);
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+/** Las horas para elegir, cada 15 minutos. Empieza en `from` o a las 06:00 y termina en la madrugada. `keep`: la que ya estaba guardada, aunque no caiga en la lista. */
+export function timeOptions({ from, until, keep }: { from?: string; until?: string; keep?: string } = {}): string[] {
+  const start = minutes(from && until ? from : "06:00"), all = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`).filter((t) => inHours(t, from, until));
+  const since = (t: string) => (minutes(t) - start + 1440) % 1440;
+  return [...new Set([...all, ...(isTime(keep) ? [keep] : [])])].sort((a, b) => since(a) - since(b));
+}
+
 type WithHours = Hours & { moreTimes?: Hours[] };
 /** Un día empieza a las 5: lo de la madrugada va al final de la noche anterior. */
 const late = (time: string) => (time < "05:00" ? `1${time}` : `0${time}`);

@@ -7,13 +7,13 @@ import { TimeField } from "@/components/ui/time-field";
 import type { Hours } from "@/lib/data/types";
 import { MAX_MORE_TIMES } from "@/lib/hub/forms";
 import type { HubStrings } from "@/lib/i18n/hub";
-import { cleanTime, isTime } from "@/lib/time";
+import { isTime } from "@/lib/time";
 
 /** Horarios extra, además del principal: cada uno con su hora de inicio y de fin. */
 export function TimesField({ label, value, onChange, error, note, noteId, t }: { label: string; value: Hours[]; onChange: (v: Hours[]) => void; error?: boolean; note?: React.ReactNode; noteId: string; t: HubStrings }) {
   const time = (i: number, key: keyof Hours) => (
     <label className="min-w-0 flex-1 text-sm font-medium">{t.fields[key]}
-      <TimeField value={value[i][key]} onChange={(v) => onChange(value.map((h, n) => (n === i ? { ...h, [key]: v } : h)))} aria-invalid={(error && !isTime(cleanTime(value[i][key]))) || undefined} aria-describedby={noteId} className={`mt-1 ${fieldClass}`} /></label>
+      <TimeField value={value[i][key]} onChange={(v) => onChange(value.map((h, n) => (n === i ? { ...h, [key]: v } : h)))} aria-invalid={(error && !isTime(value[i][key])) || undefined} aria-describedby={noteId} className={`mt-1 ${fieldClass}`} /></label>
   );
   return (
     <fieldset><legend className="text-sm font-medium">{label}</legend>
