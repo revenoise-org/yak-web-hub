@@ -241,11 +241,12 @@ async function visibleContacts(viewer: Viewer, ids: Id[], action: "edit" | "dele
   return contacts.filter((c) => ids.includes(c.id) && (scope === "all" || (scope === "talent" && talents.has(c.categoryId)))).map((c) => c.id);
 }
 
-export async function listContacts() {
+/** `team`: los contactos de Documentación, sin el talento. `talent`: solo el talento, que vive en la Agenda. */
+export async function listContacts(group: "team" | "talent") {
   const viewer = await authorize("contacts", "view");
   const scope = access(viewer, "contacts", "view");
   const [lists, contacts, all, talents, bank] = await Promise.all([store.read("lists"), store.read("contacts"), store.read("categories"), store.read("talents"), store.read("bank")]);
-  const categories = scope === "talent" ? all.filter((c) => c.kind === "talent") : all;
+  const categories = all.filter((c) => (group === "talent" ? c.kind === "talent" : c.kind !== "talent" && scope === "all"));
   const showBank = canSeeBank(viewer);
   return {
     addable: await addableLists(), categories, statuses: lists.filter((x) => x.list === "contact_status"),
@@ -260,7 +261,7 @@ export async function listContacts() {
         hasBank: showBank && bank.some((b) => b.contactId === c.id && (b.account || b.clabe)),
       }];
     }).sort((a, b) => (a.talent?.stageName || a.contact.firstName).localeCompare(b.talent?.stageName || b.contact.firstName)),
-    hideForNew: hiddenFields(viewer, true).filter((f) => f !== "phone" || fieldAccess(viewer, "phone") === "none"),
+    hideForNew: hiddenFields(viewer, group === "talent").filter((f) => f !== "phone" || fieldAccess(viewer, "phone") === "none"),
     can: { create: access(viewer, "contacts", "create") === "all", edit: access(viewer, "contacts", "edit") !== "none", delete: access(viewer, "contacts", "delete") !== "none", lists: can(viewer, "lists", "view") },
   };
 }

@@ -132,14 +132,14 @@ describe("contactos", () => {
   const talent = { categoryId: "talent", firstName: "Lucía", lastName: "Nueva", stageName: "DJ Marea" };
   test("quien coordina DJs solo ve talento", async () => {
     as("dj");
-    const { contacts, categories } = await records.listContacts();
+    const { contacts, categories } = await records.listContacts("talent");
     expect(new Set(contacts.map((c) => c.category.id))).toEqual(new Set(["talent"]));
     expect(categories.map((c) => c.id)).toEqual(["talent"]);
     await expect(records.getBank("c-hielo")).rejects.toThrow("Sin permiso");
   });
   test("lo que no se puede ver no viaja y no se pierde al guardar", async () => {
     as("activities");
-    const row = (await records.listContacts()).contacts.find((c) => c.contact.id === "t-marea");
+    const row = (await records.listContacts("talent")).contacts.find((c) => c.contact.id === "t-marea");
     expect(row?.contact.phone).toBeUndefined();
     expect(row?.hasBank).toBe(false);
     await expect(records.getBank("t-marea")).rejects.toThrow("Sin permiso");
@@ -148,8 +148,16 @@ describe("contactos", () => {
     as("super");
     expect(await records.getBank("t-marea")).toMatchObject({ clabe: "000000000000000011" });
   });
+  test("Contactos no trae talento, y quien solo ve talento no recibe a nadie más", async () => {
+    const team = await records.listContacts("team"), talents = await records.listContacts("talent");
+    expect(team.contacts.length).toBeGreaterThan(0);
+    expect(team.categories.some((c) => c.kind === "talent")).toBe(false);
+    expect(team.contacts.some((c) => talents.contacts.some((x) => x.contact.id === c.contact.id))).toBe(false);
+    as("dj");
+    expect((await records.listContacts("team")).contacts).toEqual([]);
+  });
   test("la lista nunca trae cuentas, ni para Super admin", async () => {
-    expect(JSON.stringify(await records.listContacts())).not.toContain("000000000000000011");
+    expect(JSON.stringify([await records.listContacts("team"), await records.listContacts("talent")])).not.toContain("000000000000000011");
   });
   test("no se aceptan números de tarjeta", async () => {
     expect(await records.saveRecord("contact", null, { ...talent, notes: "4242 4242 4242 4242" })).toMatchObject({ ok: false, errors: ["notes"] });

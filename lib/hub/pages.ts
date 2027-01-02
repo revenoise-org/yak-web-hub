@@ -1,6 +1,6 @@
 import { isOff } from "./modules";
 import type { HubStrings } from "@/lib/i18n/hub";
-import { can } from "@/lib/permissions/check";
+import { access, can } from "@/lib/permissions/check";
 import type { Action, PermissionHolder, Section } from "@/lib/permissions/types";
 
 export type GroupId = "docs" | "metrics" | "agenda" | "operations" | "web" | "settings";
@@ -15,6 +15,8 @@ export interface HubPage {
   /** Acción mínima para entrar. */
   action: Action;
   group?: GroupId;
+  /** Pide la sección completa: con un alcance, como "solo talento", no se abre. */
+  whole?: true;
 }
 
 const page = (id: HubPageId, path: string, section: Section, group?: GroupId, action: Action = "view"): HubPage =>
@@ -25,11 +27,12 @@ export const hubPages: readonly HubPage[] = [
   page("home", "/", "home"),
   page("branding", "/docs/branding", "branding", "docs"),
   page("links", "/docs/links", "links", "docs"),
-  page("contacts", "/docs/contacts", "contacts", "docs"),
+  { ...page("contacts", "/docs/contacts", "contacts", "docs"), whole: true },
   page("minutes", "/docs/minutes", "minutes", "docs"),
   page("agenda_week", "/agenda/week", "agenda_week", "agenda"),
   page("agenda_activities", "/agenda/activities", "agenda_activities", "agenda"),
   page("agenda_events", "/agenda/events", "agenda_events", "agenda"),
+  page("agenda_talent", "/agenda/talent", "contacts", "agenda"),
   page("agenda_promos", "/agenda/promos", "agenda_promos", "agenda"),
   page("agenda_results", "/agenda/results", "agenda_results", "agenda"),
   page("ops_promotions", "/operations/promotions", "operations", "operations"),
@@ -60,7 +63,7 @@ export const hubPages: readonly HubPage[] = [
 export const sectionPath = (id: GroupId) => `/${id}`;
 
 export function canOpen(who: PermissionHolder, p: HubPage): boolean {
-  return !isOff(who.off, p.id, p.group) && can(who, p.section, p.action);
+  return !isOff(who.off, p.id, p.group) && can(who, p.section, p.action) && (!p.whole || access(who, p.section, p.action) === "all");
 }
 
 /** Para enlaces de una pantalla a otra. */
