@@ -7,11 +7,11 @@ import type { Flyer, FlyerDay, FlyerItem } from "./draw";
 /** Lo que un flyer necesita de una ficha de la agenda. Nada interno pasa por aquí. */
 export interface FlyerSlot { date: string; kind: Slot["kind"]; catalogId: string; name: string; startTime: string; endTime: string; guestPrice: number; externalPrice: number; /** Talento, género, temática. */ who: string[]; photo?: string }
 /** Un flyer listo para dibujarse: las fotos todavía son direcciones. */
-export interface FlyerPlan { id: string; /** El mismo flyer, semana a semana: "week", "day-1" o su actividad. */ key: string; /** Nombre del archivo, sin terminación. */ file: string; /** El nombre si no se elige otro. */ usual: string; title: string; /** De una sola actividad. */ catalogId?: string; /** Con qué se guarda su canción, y de qué ambiente va. */ music: { key: string; kind: "day" | "night" | "calm" }; flyer: Flyer<string> }
+export interface FlyerPlan { id: string; /** El mismo flyer, semana a semana: "week", "day-1", "promos", o su actividad o promo. */ key: string; /** Nombre del archivo, sin terminación. */ file: string; /** El nombre si no se elige otro. */ usual: string; title: string; /** De una sola actividad. */ catalogId?: string; /** Con qué se guarda su canción, y de qué ambiente va. */ music: { key: string; kind: "day" | "night" | "calm" }; flyer: Flyer<string> }
 
 export const flyerWords = {
-  en: { call: "Save your spot", week: "This week", free: "Free entry", freeGuests: "Free for guests", guests: "guests", visitors: "visitors", with: "with", more: (n: number) => `+${n} more` },
-  es: { call: "Aparta tu lugar", week: "Esta semana", free: "Entrada libre", freeGuests: "Gratis para huéspedes", guests: "huéspedes", visitors: "visitantes", with: "con", more: (n: number) => `+${n} más` },
+  en: { call: "Save your spot", callPromo: "See you there", week: "This week", free: "Free entry", freeGuests: "Free for guests", guests: "guests", visitors: "visitors", with: "with", more: (n: number) => `+${n} more` },
+  es: { call: "Aparta tu lugar", callPromo: "Te esperamos", week: "Esta semana", free: "Entrada libre", freeGuests: "Gratis para huéspedes", guests: "huéspedes", visitors: "visitantes", with: "con", more: (n: number) => `+${n} más` },
 };
 const say = (lang: HubLang, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { ...options, timeZone: "UTC" });
 const utc = (date: string) => new Date(`${date}T00:00:00Z`), upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

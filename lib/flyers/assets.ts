@@ -47,6 +47,8 @@ export async function flyerStyle(s: FlyerSettings): Promise<FlyerStyle> {
 export async function withPhotos(f: Flyer<string>): Promise<Flyer> {
   const items = (list: { photo?: string }[]) => Promise.all(list.map(async (i) => ({ ...i, photo: await photo(i.photo) })));
   if (f.kind === "activity") return { ...f, item: (await items([f.item]))[0] } as Flyer;
+  if (f.kind === "promo") return { ...f, item: (await items([f.item]))[0] } as Flyer;
+  if (f.kind === "promos") return { ...f, cover: await photo(f.cover), items: await items(f.items) } as Flyer;
   if (f.kind === "day") return { ...f, cover: await photo(f.cover), day: { ...f.day, items: await items(f.day.items) } } as Flyer;
   return { ...f, cover: await photo(f.cover), days: await Promise.all(f.days.map(async (d) => ({ ...d, items: await items(d.items) }))) } as Flyer;
 }

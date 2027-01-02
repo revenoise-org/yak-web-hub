@@ -2,6 +2,9 @@ import sharp from "sharp";
 import { describe, expect, test, vi } from "vitest";
 import { planFlyers, priceText, type FlyerSlot } from "@/lib/flyers/build";
 import { cleanFlyers, fileName, FLYER_LIMITS, FLYER_START, shortLink } from "@/lib/flyers/settings";
+import { artFor } from "@/lib/flyers/art";
+import { badgeOf, daysText, planPromos, promosOfWeek, type FlyerPromo } from "@/lib/flyers/promos";
+import type { BarPromo } from "@/lib/data/types";
 import { as, freshData } from "./setup";
 import { mocks } from "./mocks";
 
@@ -74,5 +77,50 @@ describe("ajustes de los flyers", () => {
     as("reader");
     const view = await m.getFlyers("2027-01-04");
     expect(view).toMatchObject({ edit: false, media: [], settings: { qr: "own", qrImage: qr.url, note: "Calle 1" } });
+  });
+});
+
+describe("flyers de promociones", () => {
+  const WEEK = "2027-01-04", bar = (id: string, more: Partial<BarPromo> = {}): BarPromo => ({ id, name: { values: { es: id } }, description: { values: {} }, price: 100, startTime: "17:00", endTime: "20:00", days: [1, 2, 3, 4, 5, 6, 7], active: true, ...more });
+  const promo = (id: string, more: Partial<FlyerPromo> = {}): FlyerPromo => ({ id, name: id, text: "", price: 100, startTime: "17:00", endTime: "20:00", days: [1], ...more });
+  test("solo las encendidas que valen algún día de esa semana, sin las condiciones internas", () => {
+    const list = promosOfWeek([bar("vale", { internalTerms: "secreto" }), bar("apagada", { active: false }), bar("vencida", { validTo: "2027-01-03" }), bar("futura", { validFrom: "2027-01-11" }), bar("último lunes", { days: [1], validTo: "2027-01-04", startTime: "09:00" }), bar("empieza tarde", { days: [1], validFrom: "2027-01-05" })], WEEK);
+    expect(list.map((p) => p.id)).toEqual(["último lunes", "vale"]);
+    expect(JSON.stringify(list)).not.toContain("secreto");
+  });
+  test("días y sello", () => {
+    expect([[1, 2, 3, 4, 5, 6, 7], [5, 1, 2, 3, 4], [4, 5], [1, 3, 5], [7]].map((d) => daysText(d, "es"))).toEqual(["Todos los días", "Lunes a viernes", "Jueves y viernes", "Lun, mié, vie", "Domingo"]);
+    expect(daysText([6, 7], "en")).toBe("Saturday and Sunday");
+    expect([badgeOf({ name: "Mojitos", price: 1200 }, true), badgeOf({ name: "2 x 1 en mojitos", price: 90 }, false), badgeOf({ name: "20% en pizzas", price: 0 }, true), badgeOf({ name: "Mojitos", price: 90 }, false)]).toEqual(["$1,200", "2x1", "20%", undefined]);
+  });
+  test("el dibujo sale del nombre; si no dice nada, del detalle", () => {
+    expect([artFor("2x1 en Margaritas"), artFor("Burger y cerveza"), artFor("Happy Hour", "cerveza"), artFor("Tarde especial", "pizza"), artFor("2x1 en todo"), artFor("Viernes"), artFor("Original ginger")]).toEqual([["margarita"], ["beer", "burger"], ["beer"], ["pizza"], ["deal"], ["cheers"], ["cheers"]]);
+  });
+  test("uno por promo, y con todas solo si hay más de una; muchas se reparten parejo", () => {
+    expect(planPromos(WEEK, [], en)).toEqual([]);
+    expect(planPromos(WEEK, [promo("a")], en).map((p) => [p.key, p.file])).toEqual([["a", "2027-01-04-promo-a"]]);
+    const plans = planPromos(WEEK, ["a", "b", "c", "d", "e", "f", "g"].map((x) => promo(x)), { ...en, names: { a: "Promo {fecha}" } });
+    expect(plans.slice(0, 3).map((p) => [p.key, p.file, p.flyer.kind === "promos" && p.flyer.items.length])).toEqual([["promos", "2027-01-04-promos", 4], ["promos~2", "2027-01-04-promos-2", 3], ["a", "Promo 2027-01-04", false]]);
+  });
+  test("lo elegido manda; la noche va en oscuro; la foto gana al dibujo", () => {
+    const [, one, late] = planPromos(WEEK, [promo("a", { text: "x ".repeat(80) }), promo("b", { startTime: "21:00", validTo: "2027-01-31" })], { lang: "es", prices: true, looks: { a: { art: ["star"], back: "accent", badge: "3x2" } }, photos: { b: "/foto" } });
+    expect(one.flyer).toMatchObject({ item: { art: ["star"], back: "accent", badge: "3x2" } });
+    expect(one.flyer.kind === "promo" && one.flyer.item.text!.length).toBeLessThanOrEqual(91);
+    expect(late).toMatchObject({ music: { key: "b", kind: "night" }, flyer: { item: { back: "night", photo: "/foto", until: "Hasta el 31 de enero", badge: "$100" } } });
+  });
+  test("los ajustes solo guardan promos, dibujos y colores que existen", () => {
+    const clean = (x: object) => cleanFlyers(x, ["foto"], [], [], ["a"]);
+    expect(clean({ callPromo: " Ven ", photos: { a: "foto", promos: "foto" }, names: { "promos~2": "Dos" }, promos: { a: { art: ["beer", "beer", "constructor", "pizza", "star"], back: "rosa", badge: "x".repeat(30), text: " " }, ajena: { back: "night" } } })).toMatchObject({ callPromo: "Ven", photos: { a: "foto", promos: "foto" }, names: { "promos~2": "Dos" }, promos: { a: { art: ["beer", "pizza"], badge: "x".repeat(10) } } });
+    for (const promos of [null, { a: null }, { a: "x" }, [1]]) expect(clean({ promos })).toEqual(FLYER_START);
+  });
+  test("quien no ve las promociones no las recibe", async () => {
+    freshData();
+    const m = await import("@/lib/data/flyers");
+    as("super");
+    expect((await m.getFlyers(WEEK)).promos?.map((p) => p.id)).toEqual(["happy"]);
+    expect(await m.saveFlyerSettings({ promos: { happy: { art: ["beer"] } } })).toBe(true);
+    expect((await m.getFlyers(WEEK)).settings.promos).toEqual({ happy: { art: ["beer"] } });
+    as("dj");
+    expect((await m.getFlyers(WEEK)).promos).toBeUndefined();
   });
 });

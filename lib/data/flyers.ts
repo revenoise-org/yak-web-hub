@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { detectFile } from "@/lib/files";
 import type { FlyerSlot } from "@/lib/flyers/build";
+import { promosOfWeek } from "@/lib/flyers/promos";
 import { cleanFlyers, FLYER_START, QR_RULES } from "@/lib/flyers/settings";
 import { can } from "@/lib/permissions/check";
 import { getWeek } from "./agenda";
@@ -25,16 +26,17 @@ export async function getFlyers(startsOn: string) {
     date: s.date, kind: s.kind, catalogId: s.catalogId, name: s.name[lang], startTime: s.startTime, endTime: s.endTime, guestPrice: s.guestPrice, externalPrice: s.externalPrice,
     who: [...new Set([s.talentName, s.warmUpName, ...s.details].filter((x): x is string => !!x && x !== s.name[lang]))], ...(webPhoto.has(s.catalogId) && { photo: webPhoto.get(s.catalogId) }),
   }));
+  const promos = can(viewer, "agenda_promos", "view") ? promosOfWeek(await systemStore.read("promos"), startsOn) : undefined;
   const used = new Set([settings.cover, ...Object.values(settings.photos)]);
   const songs = await listSongChoices(), library = edit ? await listSongs() : [];
-  return { slots, settings, edit, upload: canUpload(viewer), connect: canConnect(viewer), songs, library, photos: Object.fromEntries(Object.entries(urls).filter(([id]) => used.has(id))), media: edit ? images.toReversed() : [] };
+  return { slots, /** Falta si quien entra no ve las promociones. */ promos, settings, edit, upload: canUpload(viewer), connect: canConnect(viewer), songs, library, photos: Object.fromEntries(Object.entries(urls).filter(([id]) => used.has(id))), media: edit ? images.toReversed() : [] };
 }
 export type FlyersView = Awaited<ReturnType<typeof getFlyers>>;
 
 export async function saveFlyerSettings(input: unknown): Promise<boolean> {
   const { user } = await authorize("settings", "edit");
-  const [media, activities, events, songs] = await Promise.all([listMedia(), systemStore.read("activities"), systemStore.read("events"), listSongChoices()]);
-  const flyers = cleanFlyers(input, media.filter((m) => m.kind === "image").map((m) => m.id), [...activities, ...events].map((x) => x.id), songs.map((s) => s.id));
+  const [media, activities, events, songs, promos] = await Promise.all([listMedia(), systemStore.read("activities"), systemStore.read("events"), listSongChoices(), systemStore.read("promos")]);
+  const flyers = cleanFlyers(input, media.filter((m) => m.kind === "image").map((m) => m.id), [...activities, ...events].map((x) => x.id), songs.map((s) => s.id), promos.map((p) => p.id));
   if (!flyers) return false;
   await store.update("agendaSettings", ([s]) => [{ ...s, flyers }]);
   await audit(user.id, "section_changed", "agenda_week");

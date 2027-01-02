@@ -1,3 +1,5 @@
+import { ART, type ArtId } from "./art";
+
 /** Dibujo de los flyers en video. Cada cuadro depende solo del segundo `t`: la vista previa y el archivo salen idénticos. */
 export const WIDTH = 1080, HEIGHT = 1920, FPS = 30;
 /** Margen a los lados, y hasta dónde bajan los textos: más abajo los tapan los botones de las historias. */
@@ -11,7 +13,11 @@ export interface FlyerDay<P = Picture> { /** "Wednesday". */ weekday: string; /*
 export type Flyer<P = Picture> =
   | { kind: "activity"; item: FlyerItem<P>; /** "Wednesday, January 6". */ when: string }
   | { kind: "day"; day: FlyerDay<P>; /** Una sola foto todo el video. Sin ella van pasando las de sus actividades. */ cover?: P }
+  | { kind: "promo"; item: PromoItem<P> }
+  | { kind: "promos"; title: string; range: string; items: PromoItem<P>[]; /** Una sola foto todo el video. */ cover?: P }
   | { kind: "week"; title: string; range: string; days: FlyerDay<P>[]; cover?: P };
+export type PromoBack = "main" | "warm" | "accent" | "night";
+export interface PromoItem<P = Picture> { name: string; /** "Every day". */ when: string; time: string; /** El sello: precio o "2x1". */ badge?: string; text?: string; /** "Until January 31". */ until?: string; photo?: P; /** Sin foto: uno o dos dibujos. */ art: ArtId[]; /** Color del fondo del dibujo. "night": todo el flyer va en oscuro. */ back: PromoBack }
 export interface FlyerStyle {
   heading: string; body: string;
   colors: { paper: string; white: string; ink: string; main: string; warm: string; accent: string };
@@ -21,7 +27,8 @@ export interface FlyerStyle {
 
 const INTRO = 1.8, PER_DAY = 2.1, BOARD = 5;
 export function durationOf(f: Flyer | Flyer<string>): number {
-  if (f.kind === "activity") return 8;
+  if (f.kind === "activity" || f.kind === "promo") return 8;
+  if (f.kind === "promos") return Math.min(13, Math.max(8, 2 + f.items.length * 1.8));
   if (f.kind === "day") return Math.min(12, Math.max(8, 2 + f.day.items.length * 2));
   return INTRO + f.days.length * PER_DAY + BOARD;
 }
@@ -137,6 +144,82 @@ function activity(c: Ctx, f: Extract<Flyer, { kind: "activity" }>, s: FlyerStyle
   foot(c, s, dark, 1); brand(c, s, dark, 1);
 }
 
+/** El fondo de los dibujos: sol o luna, laguna y destellos. */
+function scene(c: Ctx, f: PromoItem, s: FlyerStyle, t: number, h: number) {
+  const { colors } = s, back = f.back === "night" ? "#54417a" : colors[f.back], sun = f.back === "warm" ? colors.white : colors.warm, water = f.back === "main" ? "#4f979b" : colors.main, tall = h / 980;
+  c.save(); c.beginPath(); c.rect(0, 0, WIDTH, h); c.clip();
+  c.fillStyle = back; c.fillRect(0, 0, WIDTH, h);
+  const cx = 500, cy = h * 0.55, big = h * 0.4;
+  for (const [grow, alpha] of [[1.32, "30"], [1.15, "50"], [1, "ff"]] as const) { c.fillStyle = `${sun}${alpha}`; c.beginPath(); c.arc(cx, cy, big * grow + Math.sin(t * 0.9 + grow * 5) * 6, 0, Math.PI * 2); c.fill(); }
+  for (const [x, up, r, p] of [[120, 300, 20, 0], [880, 250, 26, 1.6], [960, 470, 15, 3], [90, 560, 14, 4], [770, 150, 13, 2.3], [250, 190, 13, 5]]) {
+    const y = up * tall, k = r * (0.7 + 0.3 * Math.sin(t * 2.2 + p)); c.fillStyle = colors.white; c.beginPath(); c.moveTo(x, y - k); c.quadraticCurveTo(x, y, x + k, y); c.quadraticCurveTo(x, y, x, y + k); c.quadraticCurveTo(x, y, x - k, y); c.quadraticCurveTo(x, y, x, y - k); c.fill();
+  }
+  const low = Math.max(0.6, Math.min(1, tall));
+  [[150, `${water}99`, 0.6], [104, water, -0.9]].forEach(([up, color, speed], i) => {
+    c.fillStyle = color as string; c.beginPath(); c.moveTo(0, h);
+    for (let x = 0; x <= WIDTH; x += 20) c.lineTo(x, h - (up as number) * low + Math.sin(x / 110 + t * (speed as number) + i * 2) * 15);
+    c.lineTo(WIDTH, h); c.fill();
+  });
+  const two = f.art.length > 1, size = ((h - 190 * low) / 690) * (two ? 0.78 : 0.9), apart = Math.min(175, size * 260);
+  f.art.slice(0, 2).forEach((id, i) => { c.save(); c.translate(two ? 465 + (i ? apart : -apart) : cx - 40, h - 84 * low - (two && i ? 18 : 0) + Math.sin(t * 1.4 + i) * 5); c.scale(size, size); ART[id](c, t + i, s.heading); c.restore(); });
+  c.restore();
+}
+const stamp = (c: Ctx, s: FlyerStyle, text: string, x: number, y: number, R: number, t: number, dark: boolean) => {
+  const { colors } = s, font = (n: number) => `800 ${n}px ${s.heading}`, one = fit(c, text, font, R * 1.62, R * 0.73, 2, R * 0.2), step = one.size * 0.95;
+  c.save(); c.translate(x, y); c.rotate(-0.13 + Math.sin(t * 1.7) * 0.035);
+  c.fillStyle = dark ? colors.warm : colors.ink; c.beginPath();
+  for (let i = 0; i <= 120; i++) { const a = (i / 120) * Math.PI * 2, r = R + Math.cos(a * 14) * R * 0.05; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  c.fill(); c.font = font(one.size); c.fillStyle = dark ? colors.ink : colors.warm; c.textAlign = "center"; c.textBaseline = "middle"; one.lines.forEach((l, i) => c.fillText(l, 0, one.size * 0.05 + (i - (one.lines.length - 1) / 2) * step)); c.restore();
+};
+/** Promoción: la misma composición que una actividad, con el precio en un sello. Con foto o con dibujo. */
+function promo(c: Ctx, f: PromoItem, s: FlyerStyle, t: number) {
+  const dark = f.back === "night", { colors } = s, ink = dark ? colors.white : colors.ink, body = (n: number) => `500 ${n}px ${s.body}`;
+  const detail = f.text ? fit(c, f.text, body, INNER, 44, 2, 30) : undefined, sub = [...(detail?.lines ?? []), ...(f.until ? [f.until] : [])];
+  const title = fit(c, f.name.toUpperCase(), (n) => `800 ${n}px ${s.heading}`, INNER, sub.length > 2 ? 150 : 168, 2, 60), line = title.size * 1.0;
+  const base = BOTTOM - footPlan(s).height - 76, subTop = base - Math.max(0, sub.length - 1) * 56, timeY = subTop - (sub.length ? 78 : 0), lastTitle = timeY - 116, firstTitle = lastTitle - (title.lines.length - 1) * line, edge = Math.min(980, firstTitle - title.size * 0.8 - 96);
+  c.fillStyle = dark ? colors.ink : colors.paper; c.fillRect(0, 0, WIDTH, HEIGHT);
+  if (f.photo) photo(c, f.photo, 0, 0, WIDTH, edge, 1.12 - 0.1 * ease(t / 8), 0, colors.main); else scene(c, f, s, t, edge);
+  c.globalAlpha = enter(t);
+  const when = fit(c, f.when, (n) => `700 ${n}px ${s.body}`, INNER - 76, 38, 1, 24);
+  pill(c, when.lines[0], M, edge - 38, 1, `700 ${when.size}px ${s.body}`, colors.accent, colors.ink);
+  if (f.badge) stamp(c, s, f.badge, WIDTH - M - 122, edge - 98, 142, t, dark);
+  c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`;
+  title.lines.forEach((l, i) => rise(c, l, M - 4, firstTitle + i * line, title.size, 1));
+  c.font = `700 76px ${s.heading}`; c.fillStyle = dark ? colors.warm : colors.ink; rise(c, f.time, M, timeY, 76, 1);
+  c.fillStyle = ink; sub.forEach((x, i) => { const size = detail && i < detail.lines.length ? detail.size : 40; c.font = body(size); rise(c, x, M, subTop + i * 56, size, 1); });
+  foot(c, s, dark, 1); brand(c, s, dark, 1);
+}
+/** Todas las promos juntas: arriba van pasando sus fotos o dibujos, y se marca la que toca. */
+function promos(c: Ctx, f: Extract<Flyer, { kind: "promos" }>, s: FlyerStyle, t: number) {
+  const { items } = f, count = items.length, { colors } = s, ink = colors.ink, foots = footPlan(s).height;
+  c.fillStyle = colors.paper; c.fillRect(0, 0, WIDTH, HEIGHT);
+  const title = fit(c, f.title.toUpperCase(), (n) => `800 ${n}px ${s.heading}`, INNER, 150, 1, 60), h = Math.min(820, Math.max(440, BOTTOM - foots - 172 - title.size * 0.72 - count * 150)), now = turn(t, FIRST, durationOf(f), count), k = now.n > 0 ? swing(now.k) : 1;
+  const top = (n: number, dx: number) => { c.save(); c.beginPath(); c.rect(0, 0, WIDTH, h); c.clip(); c.translate(dx, 0); if (items[n].photo) photo(c, items[n].photo, 0, 0, WIDTH, h, 1.04, 0, colors.main); else scene(c, items[n], s, t, h); c.restore(); };
+  if (f.cover) photo(c, f.cover, 0, 0, WIDTH, h, 1.02 + 0.008 * t, 0, colors.main);
+  else { if (k < 1) top(now.n - 1, -k * WIDTH); top(now.n, (1 - k) * WIDTH); }
+  const titleY = h + 96 + title.size * 0.72;
+  c.globalAlpha = enter(t);
+  pill(c, f.range, M, h - 38, 1, `700 38px ${s.body}`, colors.accent, colors.ink);
+  c.fillStyle = ink; c.font = `800 ${title.size}px ${s.heading}`; rise(c, title.lines[0], M - 4, titleY, title.size, 1);
+  const from = titleY + 46, row = Math.min(164, (BOTTOM - foots - 30 - from) / count), big = Math.min(52, row * 0.4), small = Math.min(35, row * 0.28), R = row * 0.4, x = M + R * 2 + 28;
+  items.forEach((item, i) => {
+    const on = now.n === i && t > FIRST ? swing(now.k) : now.n === i + 1 ? 1 - swing(now.k) : 0, y = from + i * row, mid = y + row / 2;
+    c.save();
+    if (on > 0) { c.save(); c.globalAlpha *= on; c.fillStyle = `${colors.main}55`; c.beginPath(); c.roundRect(M - 32, y + 5, INNER + 64, row - 10, 26); c.fill(); c.restore(); }
+    c.save(); c.beginPath(); c.arc(M + R, mid, R, 0, Math.PI * 2); c.clip();
+    if (item.photo) photo(c, item.photo, M, mid - R, R * 2, R * 2, 1, 0, colors.main);
+    else { c.fillStyle = item.back === "night" ? "#54417a" : colors[item.back]; c.fillRect(M, mid - R, R * 2, R * 2); const size = R * 0.00212; c.translate(M + R, mid + R * 0.68); c.scale(size, size); ART[item.art[0]](c, t, s.heading); }
+    c.restore();
+    let right = WIDTH - M;
+    if (item.badge) { const font = (n: number) => `800 ${n}px ${s.heading}`, one = fit(c, item.badge, font, 220, big, 1, 26); c.font = font(one.size); const w = c.measureText(one.lines[0]).width; c.fillStyle = ink; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(one.lines[0], right, mid + 3); c.textAlign = "left"; right -= w + 28; }
+    c.fillStyle = ink; c.textBaseline = "alphabetic";
+    const name = fit(c, item.name, (n) => `700 ${n}px ${s.heading}`, right - x, big, 1, 26); c.fillText(name.lines[0], x, mid - small * 0.28);
+    const sub = fit(c, `${item.when} · ${item.time}`, (n) => `500 ${n}px ${s.body}`, right - x, small, 1, 20); c.globalAlpha *= 0.86; c.fillText(sub.lines[0], x, mid - small * 0.28 + small * 1.4);
+    c.restore();
+  });
+  foot(c, s, false, 1); brand(c, s, false, 1);
+}
+
 /** Cuál va al frente y cuánto lleva entrando, para repartir el tiempo entre varias. */
 function turn(t: number, from: number, until: number, count: number) {
   const each = (until - from) / count, n = Math.min(count - 1, Math.max(0, Math.floor((t - from) / each)));
@@ -238,6 +321,6 @@ function week(c: Ctx, f: Extract<Flyer, { kind: "week" }>, s: FlyerStyle, t: num
 /** Un cuadro del flyer, en el segundo `t`. */
 export function drawFlyer(c: Ctx, f: Flyer, s: FlyerStyle, t: number) {
   c.save(); c.clearRect(0, 0, WIDTH, HEIGHT); c.textAlign = "left";
-  if (f.kind === "activity") activity(c, f, s, t); else if (f.kind === "day") oneDay(c, f, s, t); else week(c, f, s, t);
+  if (f.kind === "activity") activity(c, f, s, t); else if (f.kind === "promo") promo(c, f.item, s, t); else if (f.kind === "promos") promos(c, f, s, t); else if (f.kind === "day") oneDay(c, f, s, t); else week(c, f, s, t);
   c.restore();
 }
