@@ -16,7 +16,7 @@ export const UPLOADS = {
   web_editor: { action: "edit", max: MEDIA_RULES.image.maxUpload, count: 1 },
   requests: { action: "create", max: MAX_ATTACHMENT_BYTES, count: MAX_ATTACHMENTS },
   settings: { action: "edit", max: BRAND_MAX_UPLOAD, count: 1 },
-  /** Canciones y comprobantes: son ajustes, no una sección aparte. */
+  /** Canciones: son ajustes, no una sección aparte. */
   flyers: { section: "settings", action: "edit", max: SONG_RULES.maxUpload, count: 1 },
   branding: { action: "create", max: MAX_ATTACHMENT_BYTES, count: 1 },
 } as const;

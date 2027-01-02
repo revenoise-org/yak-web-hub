@@ -237,16 +237,16 @@ create table public.innovation_costs (
   from_month text not null check (from_month ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$'),
   until_month text check (until_month ~ '^20[0-9]{2}-(0[1-9]|1[0-2])$' and until_month >= from_month)
 );
--- Música de los flyers, con su comprobante de licencia.
+-- Música de los flyers. source y proof ya no se piden.
 create table public.flyer_songs (
   id text primary key,
   name text not null check (char_length(name) between 1 and 80),
   mood text not null check (mood in ('calm', 'happy', 'party')),
   start_at double precision not null check (start_at >= 0),
   duration double precision not null check (duration between 10 and 600),
-  source text not null check (char_length(source) between 1 and 120),
+  source text check (char_length(source) between 1 and 120),
   file jsonb not null,
-  proof jsonb not null,
+  proof jsonb,
   created_at timestamptz not null
 );
 
