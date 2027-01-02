@@ -6,6 +6,7 @@ import type { SiteContent } from "@/lib/data/web";
 import { socialLinks } from "@/lib/web/social";
 import { webStrings } from "@/lib/i18n/web";
 import { addressLine } from "@/lib/web/config";
+import { hoursText } from "@/lib/time";
 import { LOCALES } from "@/lib/web/langs";
 import { tableRules } from "@/lib/web/table-form";
 import { webTexts } from "@/lib/web/words";
@@ -418,8 +419,8 @@ function Promos({ block, ctx }: Props) {
           {content.promos.map((p) => (
             <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-8 py-3">
               <div><h3 className="text-xl">{pickText(p.name, lang)}</h3><p>{pickText(p.description, lang)}</p>
-                {/* Con descripción, el horario ya viene ahí. */}
-                {!pickText(p.description, lang) && <p className="first-letter:uppercase">{p.days.length < 7 && `${p.days.map((d) => dayName(d, lang)).join(", ")}, `}{p.startTime} – {p.endTime}</p>}
+                {/* Con descripción, el horario ya viene ahí, salvo que tenga varios y el texto no los diga. */}
+                {(!pickText(p.description, lang) || (p.moreTimes && !/\d:\d\d/.test(pickText(p.description, lang)))) && <p className="first-letter:uppercase">{p.days.length < 7 && `${p.days.map((d) => dayName(d, lang)).join(", ")}, `}{hoursText(p, LOCALES[lang])}</p>}
                 {p.validTo && <p className="text-sm">{t.agenda.until} {new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${p.validTo}T00:00:00Z`))}</p>}</div>
               <p className="font-heading text-2xl font-bold">{p.price === 0 ? t.free : money(p.price, lang)}</p>
             </li>

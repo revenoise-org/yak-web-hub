@@ -209,6 +209,15 @@ describe("orden de la base", () => {
   });
 });
 
+test("los horarios extra de una promo se guardan, se cambian y se quitan", async () => {
+  const db = createDbStore(() => connection(pg, server)), more = [{ startTime: "18:00", endTime: "20:00" }], mine = async () => (await db.read("promos")).find((p) => p.id === "p-dos")?.moreTimes;
+  await db.add("promos", [{ ...seed.promos[0], id: "p-dos", moreTimes: more }]);
+  expect(await mine()).toEqual(more);
+  await db.update("promos", (rows) => rows.map((p) => (p.id === "p-dos" ? { ...p, moreTimes: undefined } : p)));
+  expect(await mine()).toBeUndefined();
+  await db.update("promos", (rows) => rows.filter((p) => p.id !== "p-dos"));
+});
+
 test("el segundo donde empieza una canción vuelve como número, y su fecha como fecha", async () => {
   const songs = createDbStore(() => connection(pg, server)), base = { mood: "calm" as const, duration: 90.5, file: { id: "f", name: "ejemplo.mp3", type: "audio/mpeg", size: 10 }, createdAt: "2026-12-01T10:00:00.000Z" };
   const rows = [{ ...base, id: "s-cero", name: "Desde el inicio", startAt: 0 }, { ...base, id: "s-medio", name: "A la mitad", startAt: 12.5 }];

@@ -149,7 +149,9 @@ create table public.bar_promos (
   valid_from date,
   valid_to date,
   internal_terms text,
-  active boolean not null default true
+  active boolean not null default true,
+  -- Otros horarios del mismo día, además de start_time y end_time.
+  more_times jsonb
 );
 create table public.weeks (
   id text primary key,

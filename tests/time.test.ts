@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "vitest";
 import { formatDateTime } from "@/lib/hub/format";
-import { cleanTime, isTime } from "@/lib/time";
+import { cleanTime, isTime, hoursOf, hoursText } from "@/lib/time";
 
 test("lo que se escribe queda en 24 horas", () => {
   const cases = { "9": "09:00", "930": "09:30", "1930": "19:30", "9:05": "09:05", "21.30": "21:30", "20h": "20:00", "7:30 pm": "19:30", "12 a.m.": "00:00", "12:15 PM": "12:15", "24:00": "00:00", "": "" };
@@ -15,4 +15,9 @@ test("ninguna pantalla ni texto usa AM/PM", () => {
   const found = execFileSync("git", ["grep", "-nIiE", "type=\"time\"|[0-9] ?[ap][.]? ?m([^a-z]|$)", "--", "app", "components", "client", "lib", "data"], { encoding: "utf8" }).split("\n")
     .filter((l) => l && !/^(client\/content\/retired\.ts|lib\/(time|phone)\.ts|components\/hub\/editor\/block-fields\.tsx):/.test(l));
   expect(found).toEqual([]);
+});
+test("todos los horarios de una promo, en orden, sin repetir y con la madrugada al final", () => {
+  const h = (startTime: string, endTime: string) => ({ startTime, endTime }), p = { ...h("18:00", "20:00"), moreTimes: [h("00:30", "02:00"), h("12:00", "14:00"), h("18:00", "20:00")] };
+  expect(hoursOf(p).map((x) => x.startTime)).toEqual(["12:00", "18:00", "00:30"]);
+  expect([hoursText(h("12:00", "14:00"), "es-MX"), hoursText({ ...h("12:00", "14:00"), moreTimes: [h("18:00", "20:00")] }, "es-MX")]).toEqual(["12:00 – 14:00", "12:00 – 14:00 y 18:00 – 20:00"]);
 });

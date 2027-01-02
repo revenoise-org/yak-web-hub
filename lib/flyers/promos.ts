@@ -1,4 +1,5 @@
-import type { BarPromo, HubLang } from "@/lib/data/types";
+import type { BarPromo, Hours, HubLang } from "@/lib/data/types";
+import { hoursOf, hoursRange, hoursText } from "@/lib/time";
 import { addDays } from "@/lib/web/booking";
 import { oneText } from "@/lib/web/localized";
 import { slugify } from "@/lib/web/rooms";
@@ -10,15 +11,15 @@ import { fileName } from "./settings";
 /** Lo que Super admin elige para el flyer de una promo. Lo que falta se decide solo. */
 export interface PromoLook { /** Uno o dos dibujos, para cuando no hay foto. */ art?: ArtId[]; back?: PromoBack; /** Texto del sello. */ badge?: string; /** Detalle bajo la hora. */ text?: string }
 /** Lo que un flyer necesita de una promo. Las condiciones internas nunca pasan por aquí. */
-export interface FlyerPromo { id: string; name: string; text: string; price: number; startTime: string; endTime: string; /** 1 es lunes. */ days: number[]; validFrom?: string; validTo?: string }
+export interface FlyerPromo { id: string; name: string; text: string; price: number; startTime: string; endTime: string; moreTimes?: Hours[]; /** 1 es lunes. */ days: number[]; validFrom?: string; validTo?: string }
 
 const isoDay = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
 /** Las promos encendidas que valen por lo menos un día de esa semana, por hora. */
 export function promosOfWeek(promos: readonly BarPromo[], startsOn: string): FlyerPromo[] {
   const dates = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(startsOn, n));
   return promos.filter((p) => p.active && dates.some((d) => p.days.includes(isoDay(d)) && (!p.validFrom || p.validFrom <= d) && (!p.validTo || p.validTo >= d)))
-    .map(({ id, name, description, price, startTime, endTime, days, validFrom, validTo }) => ({ id, name: oneText(name), text: oneText(description), price, startTime, endTime, days, ...(validFrom && { validFrom }), ...(validTo && { validTo }) }))
-    .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.name.localeCompare(b.name));
+    .map(({ id, name, description, price, startTime, endTime, moreTimes, days, validFrom, validTo }) => ({ id, name: oneText(name), text: oneText(description), price, startTime, endTime, ...(moreTimes?.length && { moreTimes }), days, ...(validFrom && { validFrom }), ...(validTo && { validTo }) }))
+    .sort((a, b) => hoursOf(a)[0].startTime.localeCompare(hoursOf(b)[0].startTime) || a.name.localeCompare(b.name));
 }
 
 const words = {
@@ -47,8 +48,8 @@ export const PER_PROMOS = 6;
 export function planPromos(startsOn: string, promos: FlyerPromo[], { lang, prices, looks = {}, photos = {}, names = {} }: { lang: HubLang; prices: boolean; looks?: Record<string, PromoLook>; /** Direcciones, por promo. "promos" es la portada de la de todas. */ photos?: Record<string, string | undefined>; names?: Record<string, string> }): FlyerPlan[] {
   const w = words[lang], long = say(lang, { month: "long", day: "numeric" }), utc = (d: string) => new Date(`${d}T00:00:00Z`), range = long.formatRange(utc(startsOn), utc(addDays(startsOn, 6))).replace(/\s/g, " ");
   const items = promos.map((p, i): PromoItem<string> => {
-    const look = looks[p.id] ?? {}, night = p.startTime >= "20:00" || p.startTime < "05:00", badge = look.badge || badgeOf(p, prices), text = look.text || short(p.text), photo = photos[p.id];
-    return { name: p.name, when: daysText(p.days, lang), time: `${p.startTime} – ${p.endTime}`, art: look.art?.length ? look.art : artFor(p.name, p.text), back: look.back ?? (night ? "night" : BACKS[i % 3]), ...(badge && { badge }), ...(text && { text }), ...(p.validTo && { until: `${w.until} ${long.format(utc(p.validTo))}` }), ...(photo && { photo }) };
+    const look = looks[p.id] ?? {}, hours = hoursOf(p), night = hours.every((h) => h.startTime >= "20:00" || h.startTime < "05:00"), badge = look.badge || badgeOf(p, prices), text = look.text || short(p.text), photo = photos[p.id];
+    return { name: p.name, when: daysText(p.days, lang), time: hoursText(p, lang === "es" ? "es-MX" : "en-US"), times: hours.map(hoursRange), art: look.art?.length ? look.art : artFor(p.name, p.text), back: look.back ?? (night ? "night" : BACKS[i % 3]), ...(badge && { badge }), ...(text && { text }), ...(p.validTo && { until: `${w.until} ${long.format(utc(p.validTo))}` }), ...(photo && { photo }) };
   });
   const used = new Map<string, number>(), once = (name: string) => { const k = name.toLowerCase(), n = (used.get(k) ?? 0) + 1; used.set(k, n); return n > 1 ? `${name}-${n}` : name; };
   const named = (key: string, slug: string) => { const usual = `${startsOn}-${slug}`; return { key, usual, file: once(fileName(names[key] ?? "", startsOn) || usual) }; };
@@ -56,7 +57,7 @@ export function planPromos(startsOn: string, promos: FlyerPromo[], { lang, price
   const sheets = items.length > 1 ? Math.ceil(items.length / PER_PROMOS) : 0, size = Math.ceil(items.length / (sheets || 1));
   return [
     ...Array.from({ length: sheets }, (_, i): FlyerPlan => ({ id: `promos-${i}`, ...named(i ? `promos~${i + 1}` : "promos", `promos${i ? `-${i + 1}` : ""}`), title: sheets > 1 ? `${w.all} ${i + 1}` : w.all, music: { key: "promos", kind: "day" }, flyer: { kind: "promos", title: w.all, range, items: items.slice(i * size, (i + 1) * size), ...(photos.promos && { cover: photos.promos }) } })),
-    ...items.map((item, i): FlyerPlan => ({ id: `promo-${promos[i].id}`, ...named(promos[i].id, `${w.file}-${slugify(item.name)}`), title: item.name, catalogId: promos[i].id, music: { key: promos[i].id, kind: item.back === "night" ? "night" : promos[i].startTime < "12:00" ? "calm" : "day" }, flyer: { kind: "promo", item } })),
+    ...items.map((item, i): FlyerPlan => ({ id: `promo-${promos[i].id}`, ...named(promos[i].id, `${w.file}-${slugify(item.name)}`), title: item.name, catalogId: promos[i].id, music: { key: promos[i].id, kind: item.back === "night" ? "night" : hoursOf(promos[i])[0].startTime < "12:00" ? "calm" : "day" }, flyer: { kind: "promo", item } })),
   ];
 }
 /** En las promos no se aparta lugar: llevan su propia invitación. */

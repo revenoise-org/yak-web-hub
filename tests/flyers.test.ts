@@ -108,6 +108,13 @@ describe("flyers de promociones", () => {
     expect(one.flyer.kind === "promo" && one.flyer.item.text!.length).toBeLessThanOrEqual(91);
     expect(late).toMatchObject({ music: { key: "b", kind: "night" }, flyer: { item: { back: "night", photo: "/foto", until: "Hasta el 31 de enero", badge: "$100" } } });
   });
+  test("con varios horarios sale un solo flyer con todos", () => {
+    const two = { startTime: "21:00", endTime: "23:00", moreTimes: [{ startTime: "12:00", endTime: "14:00" }] }, list = promosOfWeek([bar("a", two)], WEEK);
+    const plans = planPromos(WEEK, list, { lang: "es", prices: true });
+    expect(plans).toHaveLength(1);
+    // Solo va en oscuro si todos sus horarios son de noche.
+    expect(plans[0].flyer).toMatchObject({ item: { back: "main", time: "12:00 – 14:00 y 21:00 – 23:00", times: ["12:00 – 14:00", "21:00 – 23:00"] } });
+  });
   test("los ajustes solo guardan promos, dibujos y colores que existen", () => {
     const clean = (x: object) => cleanFlyers(x, ["foto"], [], [], ["a"]);
     expect(clean({ callPromo: " Ven ", photos: { a: "foto", promos: "foto" }, names: { "promos~2": "Dos" }, promos: { a: { art: ["beer", "beer", "constructor", "pizza", "star"], back: "rosa", badge: "x".repeat(30), text: " " }, ajena: { back: "night" } } })).toMatchObject({ callPromo: "Ven", photos: { a: "foto", promos: "foto" }, names: { "promos~2": "Dos" }, promos: { a: { art: ["beer", "pizza"], badge: "x".repeat(10) } } });

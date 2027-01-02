@@ -20,6 +20,13 @@ test("marca datos no válidos", () => {
   const { errors } = read("event", { typeId: "otro", name: "X", date: "2026-02-30", startTime: "25:00", endTime: "02:00", guestPrice: -1, mediaUrl: "javascript:alert(1)", talentId: "nadie" });
   expect(errors.sort()).toEqual(["date", "guestPrice", "mediaUrl", "startTime", "talentId", "typeId"]);
 });
+test("horarios extra: los vacíos no cuentan, los incompletos se marcan y hay un máximo", () => {
+  const promo = (moreTimes: unknown) => read("promo", { name: { values: { es: "Happy" } }, startTime: "12:00", endTime: "14:00", moreTimes });
+  expect(promo([{ startTime: "6 pm", endTime: "2000", malo: 1 }, { startTime: "", endTime: "" }])).toMatchObject({ errors: [], data: { moreTimes: [{ startTime: "18:00", endTime: "20:00" }] } });
+  expect(promo([{ startTime: "18:00", endTime: "20:00", malo: 1 }]).data.moreTimes).toEqual([{ startTime: "18:00", endTime: "20:00" }]);
+  for (const none of [undefined, [], "x", [null]]) expect(promo(none)).toMatchObject({ errors: [], data: { moreTimes: undefined } });
+  for (const bad of [[{ startTime: "18:00" }], [{ startTime: "25:00", endTime: "20:00" }], Array(4).fill({ startTime: "18:00", endTime: "20:00" })]) expect(promo(bad).errors).toEqual(["moreTimes"]);
+});
 describe("datos bancarios", () => {
   const contact = (over: object) => read("contact", { categoryId: "c1", firstName: "Ana", ...over }).errors;
   test("la CLABE lleva 18 números", () => {

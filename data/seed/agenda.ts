@@ -53,7 +53,7 @@ export const events: NightEvent[] = [
   { id: "nye", date: "2026-12-31", typeId: "ty-party", name: "New Year's Eve at the Lagoon", genreId: "g-latin", talentId: "t-norte", dresscodeId: "dc-bw", startTime: "21:00", endTime: "03:00", guestPrice: 250, externalPrice: 400, description: both("Recibe el año junto al agua.", "Welcome the new year by the water.") },
 ];
 export const promos: BarPromo[] = [
-  { id: "happy", name: seedText("promo.happy.n"), description: seedText("promo.happy.t"), price: 180, startTime: "12:00", endTime: "20:00", days: [1, 2, 3, 4, 5, 6, 7], internalTerms: "Por confirmar con el bar: aplica en cerveza nacional.", active: true },
+  { id: "happy", name: seedText("promo.happy.n"), description: seedText("promo.happy.t"), price: 180, startTime: "12:00", endTime: "14:00", moreTimes: [{ startTime: "17:00", endTime: "20:00" }], days: [1, 2, 3, 4, 5, 6, 7], internalTerms: "Por confirmar con el bar: aplica en cerveza nacional.", active: true },
 ];
 
 /** [día de la semana, tipo, catálogo, estado] */

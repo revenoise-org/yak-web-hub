@@ -1,4 +1,4 @@
-import type { Activity, AgendaSettings, BarPromo, CatalogItem, Localized, NightEvent, Slot, SlotStatus, TalentProfile, Week } from "@/lib/data/types";
+import type { Activity, AgendaSettings, BarPromo, CatalogItem, Hours, Localized, NightEvent, Slot, SlotStatus, TalentProfile, Week } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
 import { asOneText, oneText } from "@/lib/web/localized";
 import { webShows } from "./show";
@@ -18,7 +18,7 @@ export interface PublicAgenda {
   /** Días y hora de cada ficha de la web ligada a la agenda. */
   schedule: Record<string, { days: number[]; time?: string }>;
 }
-export interface PublicPromo { id: string; name: Localized; description: Localized; price: number; startTime: string; endTime: string; days: number[]; validTo?: string }
+export interface PublicPromo { id: string; name: Localized; description: Localized; price: number; startTime: string; endTime: string; moreTimes?: Hours[]; days: number[]; validTo?: string }
 
 export interface AgendaData {
   weeks: Week[]; slots: Slot[]; activities: Activity[]; events: NightEvent[]; catalog: CatalogItem[]; talents: TalentProfile[]; settings: AgendaSettings;
@@ -81,5 +81,5 @@ export function openingDay(days: { date: string; slots: { startTime: string; end
 export function publicPromos(promos: BarPromo[], settings: AgendaSettings, today: string): PublicPromo[] {
   if (!settings.showPromos) return [];
   return promos.filter((p) => p.active && (!p.validFrom || p.validFrom <= today) && (!p.validTo || p.validTo >= today))
-    .map(({ id, name, description, price, startTime, endTime, days, validTo }) => ({ id, name: asOneText(oneText(name)), description: asOneText(oneText(description)), price, startTime, endTime, days, ...(validTo && { validTo }) }));
+    .map(({ id, name, description, price, startTime, endTime, moreTimes, days, validTo }) => ({ id, name: asOneText(oneText(name)), description: asOneText(oneText(description)), price, startTime, endTime, ...(moreTimes?.length && { moreTimes }), days, ...(validTo && { validTo }) }));
 }
