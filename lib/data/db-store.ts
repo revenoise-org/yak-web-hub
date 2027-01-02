@@ -20,9 +20,9 @@ type Row = Record<string, unknown>;
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 const toDb = (row: Row): DbRow => Object.fromEntries(Object.entries(row).map(([k, v]) => [snake(k), v ?? null]));
-/** Los vacíos no viajan, y las fechas con hora quedan como las escribe la app. */
+/** Los vacíos no viajan, y las fechas con hora quedan como las escribe la app. Un número que termina en `_at` no es fecha: es el segundo donde empieza una canción. */
 const fromDb = (row: DbRow): Row => Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && k !== "row_version" && k !== "position")
-  .map(([k, v]) => [camel(k), k.endsWith("_at") ? new Date(v as string).toISOString() : v]));
+  .map(([k, v]) => [camel(k), k.endsWith("_at") && typeof v === "string" ? new Date(v).toISOString() : v]));
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Alguien guardó antes (PT409), o dos personas crearon lo mismo o se cruzaron: vale la pena volver a intentar. */
