@@ -129,6 +129,8 @@ export interface Meeting { id: Id; title: string; date: string; startTime: strin
 /** Logo para descargar. */
 export interface BrandFile { id: Id; name: string; file: Attachment; createdAt: string }
 export interface UsefulLink { id: Id; categoryId: Id; title: string; url: string; tags?: string[] }
+/** Respuesta lista para copiar. */
+export interface MessageTemplate { id: Id; title: string; message: string }
 /** Opción de una lista configurable (lib/hub/lists.ts). */
 export interface ListItem { id: Id; list: SimpleList; name: Record<HubLang, string>; tone?: ListTone }
 /** Promoción escrita a mano. Las de Cloudbeds no se guardan aquí. */

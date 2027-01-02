@@ -25,7 +25,7 @@ begin
   for r in select * from (values
     ('people', 'settings'), ('levels', 'settings'), ('invitations', 'settings'), ('hub_appearance', 'settings'), ('innovation_costs', 'settings'), ('flyer_songs', 'settings'),
     ('activities', 'agenda_activities'), ('night_events', 'agenda_events'), ('bar_promos', 'agenda_promos'),
-    ('manual_promotions', 'operations'), ('useful_links', 'links'), ('brand_files', 'branding'),
+    ('manual_promotions', 'operations'), ('useful_links', 'links'), ('message_templates', 'links'), ('brand_files', 'branding'),
     ('web_pages', 'web_editor'), ('media', 'web_editor'), ('table_reservations', 'table_reservations'),
     ('slot_results', 'agenda_results'), ('week_goals', 'agenda_results'), ('volunteer_counts', 'agenda_results'),
     ('integrations', 'monitoring'), ('service_status', 'monitoring'), ('site_checks', 'monitoring'), ('outages', 'monitoring'), ('alert_rules', 'monitoring'), ('audit_log', 'monitoring')

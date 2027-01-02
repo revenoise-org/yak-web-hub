@@ -54,6 +54,19 @@ describe("links y logos", () => {
     await expect(records.saveRecord("link", null, { categoryId: "lc-web", title: "b", url: "https://example.com" })).rejects.toThrow("Sin permiso");
     expect((await docs.listLinks()).links.some((l) => l.title === "X")).toBe(true);
   });
+  test("las plantillas de mensajes conservan sus renglones, y solo las cambia quien puede con Links", async () => {
+    const message = "¡Hola!\n\nEscríbenos aquí: example.com/hola";
+    expect(await records.saveRecord("message", null, { title: "Saludo", message: " " })).toMatchObject({ errors: ["message"] });
+    expect(await records.saveRecord("message", null, { title: "Saludo", message })).toMatchObject({ ok: true });
+    as("volunteer");
+    const { messages, can } = await docs.listMessages(), mine = messages.find((m) => m.title === "Saludo")!;
+    expect(mine.message).toBe(message);
+    expect(can).toEqual({ create: false, edit: false, delete: false });
+    await expect(records.saveRecord("message", mine.id, { title: "b", message })).rejects.toThrow("Sin permiso");
+    await expect(records.deleteRecords("message", [mine.id])).rejects.toThrow("Sin permiso");
+    as("super");
+    expect(await records.deleteRecords("message", [mine.id])).toMatchObject({ removed: [mine.id] });
+  });
   test("un logo se sube, se descarga y se borra; otros tipos no entran", async () => {
     const png = new File([Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(20)])], "logo.png");
     expect(await docs.addLogo("Logo morado", new File(["<svg onload=alert(1)>"], "x.svg"))).toBe(false);
