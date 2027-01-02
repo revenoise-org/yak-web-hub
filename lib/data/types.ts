@@ -47,7 +47,7 @@ export interface HubBrand { name?: string; logo?: string; logoDark?: string; ico
 /** Un solo registro. Lo que no aparece se queda como el original. */
 export interface HubAppearance {
   id: "hub"; images: Partial<Record<"home" | "login" | "docs" | "metrics" | "agenda" | "operations" | "web" | "settings", Cover>>;
-  colors: Partial<Record<Theme, Partial<Record<"primary" | "accent" | "background", string>>>>; /** Frase bajo el saludo. */ welcome?: Partial<Record<HubLang, string>>; brand?: HubBrand; /** Secciones y pantallas apagadas. */ modulesOff?: string[]; updatedAt: string;
+  colors: Partial<Record<Theme, Partial<Record<"primary" | "accent" | "background", string>>>>; /** Frase bajo el saludo. */ welcome?: Partial<Record<HubLang, string>>; brand?: HubBrand; /** Secciones y pantallas apagadas. */ modulesOff?: string[]; /** Cambios de la web que se aprueban por mes. 0 es sin límite. */ requestLimit?: number; updatedAt: string;
 }
 export interface AgendaSettings { id: "public"; showPrices: boolean; showStatus: boolean; showPromos: boolean; /** Listón de promociones de la web. */ showRibbon?: boolean; ribbonTone?: "atardecer" | "arena" | "laguna" | "noche" }
 /** Sin `revenue`: lo capturó quien no ve ingresos. */
@@ -113,7 +113,7 @@ export interface MediaFile { id: Id; url: string; name: string; kind: "image" | 
 
 // Solicitudes
 export type RequestStatus = "new" | "in_review" | "in_progress" | "done" | "rejected";
-export interface ChangeRequest extends Timestamps { id: Id; title: string; description: string; status: RequestStatus; authorId: Id; attachments: Attachment[] }
+export interface ChangeRequest extends Timestamps { id: Id; title: string; description: string; status: RequestStatus; authorId: Id; attachments: Attachment[]; /** Cuándo se aprobó: con esa fecha cuenta para el límite del mes. */ approvedAt?: string }
 export interface Attachment { id: Id; name: string; type: string; size: number }
 export interface RequestComment { id: Id; requestId: Id; authorId: Id; text: string; createdAt: string }
 export interface TableReservation extends Timestamps { id: Id; name: string; phone?: string; email?: string; date: string; time: string; people: number; status: "pending" | "confirmed" | "cancelled"; notes?: string }

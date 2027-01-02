@@ -119,6 +119,7 @@
 | `saveDraft` · `publishDraft` · `restoreVersion` | Borrador, publicación y versiones (máximo 20) | `lib/web/record.ts` |
 | `savePage` · `publishPage` · `saveMedia` | Editor con permisos; las fotos pasan a WebP de unos 200 KB | `lib/data/editor.ts` |
 | `PageEditor` · `EditCanvas` · `BlockFields` · `MediaPicker` | Editor: panel, página real en vivo, campos y fotos | `components/hub/editor/` |
+| `RequestQuota` · `getRequestQuota` · `approvedOn` | Cambios de la web aprobados este mes y su límite ("1 / 4"). Aprobar es pasar a En progreso o Listo; el límite lo cambia Super admin ahí mismo | `components/hub/request-quota.tsx` · `lib/hub/request-quota.ts` · `lib/data/hub-web.ts` |
 | Solicitudes, mesas y avisos | Leer, crear, cambiar estado | `lib/data/hub-web.ts` |
 | `notify` · `notifyWho` · `usersWho` | Mandar avisos a personas o a quien tenga un permiso | `lib/data/notifications.ts` · `lib/hub/recipients.ts` |
 | `saveAttachments` · `detectFile` | Adjuntos y tipo real de un archivo | `lib/data/attachments.ts` · `lib/files.ts` |

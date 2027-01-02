@@ -3,12 +3,14 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { hubStrings } from "@/lib/i18n/hub";
 import { access, can, fieldAccess } from "@/lib/permissions/check";
+import { approvedOn, DEFAULT_REQUEST_LIMIT, isApproved } from "@/lib/hub/request-quota";
 import { audit } from "./audit";
 import { authorize, requireViewer, type Viewer } from "./index";
 import { readAttachmentFile, saveAttachments } from "./attachments";
 import { idsWho, notify, notifyWho } from "./notifications";
 import { names } from "./people";
-import { store } from "./store";
+import { getAppearance } from "./look";
+import { store, systemStore } from "./store";
 import type { Attachment, ChangeRequest, HubLang, Id, Notification, RequestStatus, TableReservation } from "./types";
 
 /** Solicitudes, reservaciones de mesa y avisos del Hub. */
@@ -27,6 +29,19 @@ export async function listRequests() {
   const mine = onlyMine(viewer, rows).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const month = monthOf(new Date().toISOString());
   return { requests: mine.map((r) => ({ ...r, author: people.get(r.authorId) ?? "" })), thisMonth: mine.filter((r) => monthOf(r.createdAt) === month).length, total: mine.length };
+}
+
+/** El límite es de toda la casa: cuenta también las solicitudes que esta persona no ve, y solo entrega el número. */
+async function approvedThisMonth() {
+  const [rows, look] = await Promise.all([systemStore.read("requests"), getAppearance()]), month = monthOf(new Date().toISOString());
+  return { month, used: rows.filter((r) => { const on = approvedOn(r); return on && monthOf(on) === month; }).length, limit: look.requestLimit ?? DEFAULT_REQUEST_LIMIT };
+}
+
+export async function getRequestQuota(lang: HubLang) {
+  const viewer = await authorize("requests", "view");
+  const { month, used, limit } = await approvedThisMonth(), [year, number] = month.split("-").map(Number);
+  const renews = new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { timeZone: "UTC", day: "numeric", month: "long" }).format(Date.UTC(year, number, 1));
+  return { used, limit, renews, canEdit: can(viewer, "settings", "edit") };
 }
 
 export async function getRequest(id: Id) {
@@ -68,10 +83,19 @@ export async function addComment(requestId: Id, text: string): Promise<void> {
   } });
 }
 
-export async function setRequestStatus(id: Id, status: RequestStatus): Promise<void> {
+/** "limit": ya se aprobaron los cambios del mes y esta sería una más. */
+export async function setRequestStatus(id: Id, status: RequestStatus): Promise<"limit" | void> {
   const { user } = await authorize("requests", "edit");
-  let changed: ChangeRequest | undefined;
-  await store.update("requests", (rows) => rows.map((r) => (r.id === id && r.status !== status ? (changed = { ...r, status, updatedAt: new Date().toISOString() }) : r)));
+  const now = new Date().toISOString(), { used, limit } = await approvedThisMonth();
+  let changed: ChangeRequest | undefined, blocked = false;
+  await store.update("requests", (rows) => rows.map((r) => {
+    if (r.id !== id || r.status === status) return r;
+    const { approvedAt: _, ...rest } = r;
+    blocked = isApproved(status) && !isApproved(r.status) && limit > 0 && used >= limit;
+    if (blocked) return r;
+    return (changed = { ...rest, status, ...(isApproved(status) && { approvedAt: approvedOn(r) ?? now }), updatedAt: now });
+  }));
+  if (blocked) return "limit";
   if (changed) await audit(user.id, "section_changed", "requests");
   if (!changed || changed.authorId === user.id) return;
   const text = (lang: HubLang) => hubStrings[lang].requests.status[status];
