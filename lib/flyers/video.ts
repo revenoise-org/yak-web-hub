@@ -1,8 +1,11 @@
-import { AudioBufferSource, BufferTarget, canEncodeVideo, CanvasSource, Mp4OutputFormat, Output } from "mediabunny";
+import { AudioBufferSource, BufferTarget, canEncodeAudio, canEncodeVideo, CanvasSource, Mp4OutputFormat, Output } from "mediabunny";
 import { drawFlyer, durationOf, FPS, HEIGHT, WIDTH, type Flyer, type FlyerStyle } from "./draw";
 
 const BITRATE = 9_000_000;
 export const canMakeVideo = () => canEncodeVideo("avc", { width: WIDTH, height: HEIGHT, bitrate: BITRATE });
+
+/** No todos los navegadores que hacen video saben guardar la música. */
+export const canAddMusic = () => canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: 48_000, bitrate: 192_000 });
 
 /** El flyer como MP4 (H.264), hecho en este navegador: nada se manda a otro servicio. `null`: se detuvo. */
 export async function flyerVideo(flyer: Flyer, style: FlyerStyle, onProgress?: (done: number) => void, stopped?: () => boolean, sound?: AudioBuffer): Promise<Blob | null> {
