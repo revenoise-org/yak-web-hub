@@ -141,6 +141,7 @@
 | `phoneCell` · `emailCell` · `instagramCell` | Teléfono, correo e Instagram en una tabla, para abrir o copiar | `components/hub/records/contact-cells.tsx` |
 | `SheetCell` · `saveField` | Cambiar un dato en su celda. En `RecordManager` se activa con `field` en la columna; `duplicate`, `sort` y `old` agregan Duplicar, ordenar y el grupo plegado | `components/hub/records/sheet-cell.tsx` · `lib/data/records.ts` |
 | `cardShows` · `webShows` · `ShownFields` | Qué datos llevan las fichas del Hub y la agenda de la web. Un dato nuevo se agrega a `CARD_FIELDS` o `WEB_FIELDS` | `lib/agenda/show.ts` · `components/hub/agenda/week-tools.tsx` |
+| `drawFlyer` · `durationOf` · `flyerVideo` | Flyers verticales en video (actividad, día y semana). Se dibujan y se convierten a MP4 en el navegador, con `mediabunny`. En muestra: falta la pantalla, la música y Drive | `lib/flyers/` |
 | `WeekBoard` · `SlotDialog` | Horario de la semana: renglones de mañana, tarde y noche alineados en los 7 días, siempre por hora (`dayPart`, `daySlots`; la noche empieza a las 20:00), y su ficha | `components/hub/agenda/` · `lib/agenda/week.ts` |
 | `Bars` · `DataTable` · `Stats` · `Light` | Barras simples, tabla, cifras y semáforo | `components/hub/charts/` |
 | `Tabs` | Pestañas que viven en la dirección | `components/hub/tabs.tsx` |
