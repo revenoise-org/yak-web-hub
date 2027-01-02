@@ -16,12 +16,12 @@ const TABS = ["event", "event_type", "genre", "theme", "dresscode"] as const;
 /** Un color por día, para distinguir de un vistazo la noche de cada fila. */
 const DAY_COLORS: ActivityColor[] = ["noche", "arena", "laguna", "noche", "arena", "atardecer", "laguna"];
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string; open?: string }> }) {
   const { denied, t, lang } = await openPage("agenda_events");
   if (denied) return denied;
-  const wanted = (await searchParams).tab;
+  const { tab: wanted, open } = await searchParams;
   if (wanted === "talent") redirect("/agenda/talent");
-  const { talents, events, catalog, choices, addable, can } = await getEvents();
+  const { talents, events, catalog, choices, addable, can, canWeek } = await getEvents();
   const tab = TABS.find((x) => x === wanted) ?? "event";
   const today = houseNow().date;
   const label = (key: keyof typeof choices, id?: string) => choices[key].find((c) => c.value === id)?.label;
@@ -33,7 +33,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       <Tabs label={t.pages.agenda_events} items={TABS.map((x) => ({ href: x === "event" ? "/agenda/events" : `/agenda/events?tab=${x}`, label: t.agenda.tabs[x], active: x === tab }))} />
       {tab === "event" ? (
         <RecordManager key={tab} form="event" lang={lang} t={t} can={can} addable={addable} choices={choices} newLabel={t.agenda.newRecord.event} defaults={{ guestPrice: 0, externalPrice: 0 }}
-          duplicate={["date"]} oldLabel={t.agenda.past}
+          duplicate={["date"]} repeat={{ canWeek }} openId={open} oldLabel={t.agenda.past}
           filters={[{ key: "type", label: k.type, all: t.shell.all, options: choices.types, field: "typeId" }, { key: "genre", label: k.genre, all: t.shell.all, options: choices.genres, field: "genreId" }]}
           columns={[
             { key: "date", label: k.date, field: "date", className: nowrap }, { key: "type", label: k.type, field: "typeId", className: nowrap }, { key: "genre", label: k.genre, field: "genreId", className: nowrap },

@@ -12,6 +12,15 @@ export const weekdayOf = (date: string) => ((new Date(`${date}T00:00:00Z`).getUT
 export const weekStart = (date: string) => addDays(date, 1 - weekdayOf(date));
 export const weekDates = (startsOn: string) => Array.from({ length: 7 }, (_, i) => addDays(startsOn, i));
 export const isMonday = (date: string) => isDate(date) && weekdayOf(date) === 1;
+/** Cuántas fechas se crean de una vez: dos días por semana durante un año. */
+export const MAX_REPEAT = 110;
+/** Las fechas que caen en esos días de la semana, con inicio y fin incluidos. Se detiene en cuanto pasa del límite. */
+export function repeatDates(days: readonly number[], from: string, to: string): string[] {
+  const dates: string[] = [];
+  if (!isDate(from) || !isDate(to) || !days.some((d) => d >= 1 && d <= 7)) return dates;
+  for (let d = from; d <= to && dates.length <= MAX_REPEAT; d = addDays(d, 1)) if (days.includes(weekdayOf(d))) dates.push(d);
+  return dates;
+}
 export const weekId = (startsOn: string): Id => `w-${startsOn}`;
 
 export function houseNow(now = new Date()) {

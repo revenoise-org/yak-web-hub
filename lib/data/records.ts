@@ -48,7 +48,7 @@ export async function getChoices(lang: "es" | "en"): Promise<Record<Exclude<Opti
     webItems: items.map((i) => ({ value: i.id, label: i.texts.name?.values[lang] ?? i.id })),
   };
 }
-const allowed = async (): Promise<Options> => ({
+export const allowedOptions = async (): Promise<Options> => ({
   ...Object.fromEntries(Object.entries(await getChoices("es")).map(([k, v]) => [k, v.map((c) => c.value)])),
   colors: ["laguna", "arena", "atardecer", "agua", "noche"], kinds: ["supplier", "team", "talent", "other"], tones: [...TONES],
 });
@@ -99,7 +99,7 @@ export async function saveRecord(form: string, id: Id | null, input: unknown): P
   if (form === "contact") return saveContact(viewer, id, input);
   if (form === "minute") return saveMinute(viewer, id, input);
   if (!mayChange(viewer, form, place.section, id ? "edit" : "create")) throw new Error("Sin permiso");
-  const { data, errors } = readForm(forms[form], input, await allowed());
+  const { data, errors } = readForm(forms[form], input, await allowedOptions());
   if (form === "promotion" && !errors.length && data.validTo! < data.validFrom!) errors.push("validTo");
   if (errors.length) return { ok: false, errors };
   const name = { es: data.nameEs, en: data.nameEn };
@@ -125,7 +125,7 @@ export async function saveField(form: string, id: Id, key: string, value: unknow
   const viewer = await gate(form, place.section, "edit");
   const def = forms[form].find((d) => d.key === key);
   if (!def) throw new Error("Dato desconocido");
-  const { data, errors } = readForm([def], { [key]: value }, await allowed());
+  const { data, errors } = readForm([def], { [key]: value }, await allowedOptions());
   if (errors.length) return { ok: false, errors };
   let changed: Record<string, unknown> | undefined;
   await update(place.collection, (rows) => rows.map((r) => (r.id === id ? ((changed = { ...r, [key]: data[key] }), changed as Row) : r)));
@@ -147,7 +147,7 @@ export async function changeRecords(form: string, ids: Id[], key: string, value:
   if (!place || !isFormId(form)) throw new Error("Dato desconocido");
   const viewer = await gate(form, place.section, "edit");
   if (form !== "contact" && !mayChange(viewer, form, place.section, "edit")) throw new Error("Sin permiso");
-  const { data, errors } = readForm((forms[form] as FieldDef[]).filter((d) => d.key === key), { [key]: value }, await allowed());
+  const { data, errors } = readForm((forms[form] as FieldDef[]).filter((d) => d.key === key), { [key]: value }, await allowedOptions());
   if (errors.length) return { ok: false };
   const mine = new Set(form === "contact" ? await visibleContacts(viewer, ids, "edit") : ids), names: string[] = [];
   await update(place.collection, (rows) => { names.length = 0; return rows.map((r) => (mine.has(r.id) ? (names.push(nameOf(r as unknown as Record<string, unknown>)), { ...r, [key]: data[key] } as Row) : r)); });

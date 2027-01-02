@@ -36,6 +36,11 @@ const es = {
     showPrices: "Precios", showStatus: "Estatus", showPromos: "Mostrar promos en la página Restaurante", publicNote: "La web nunca muestra ventas, asistencia, notas ni datos personales. Las canceladas no salen.",
     upcoming: "Próximos y sin fecha", past: "Ya pasaron", everyDay: "Todos los días", inactive: "Apagada", expired: "Vencida", valid: "Vigente", until: "hasta el", noDate: "Sin fecha fija",
     tabs: { event: "Eventos", event_type: "Tipos de evento", genre: "Géneros", theme: "Temáticas", dresscode: "Dresscodes" }, mixes: "Mixes", instagram: "Instagram", media: "Fotos o video", see: "Ver", days: "Días que ha venido", lastDate: "Última vez", nextDate: "Próxima vez", hasPlayed: "¿Ya vino?", newTalent: "Nuevo talento", talentNote: "DJs, músicos e instructores. Las fechas salen solas de los eventos y de la semana.",
+    repeat: {
+      label: "Repetir en varias fechas", days: "Se repite cada", from: "Desde", to: "Hasta", inWeek: "Agregarlos también a la semana", inWeekHint: "Cada noche queda como Programada en su semana, lista para ajustar.",
+      pick: "Elige los días y las fechas.", count: "Eventos que se van a crear:", tooMany: "Son demasiados: máximo 110 a la vez. Elige menos fechas.", created: "Eventos creados:", existing: "Ya existían:", placed: "Agregados a la semana:", full: "Sin lugar en la semana, ya hay 3 eventos:",
+    },
+    changeEvent: "Cambiar género, temática, warm up o nombre", changeShared: "Este evento no tiene fecha: el cambio se ve en todas sus noches.",
     newRecord: { activity: "Nueva actividad", event: "Nuevo evento", event_type: "Nuevo tipo", genre: "Nuevo género", theme: "Nueva temática", dresscode: "Nuevo dresscode", promo: "Nueva promo", contact: "Nuevo contacto", category: "Nueva categoría", link: "Nuevo enlace", message: "Nueva plantilla", link_category: "Nueva categoría", contact_status: "Nuevo estatus", promotion: "Nueva promoción" },
   },
   results: {
@@ -89,6 +94,11 @@ const en: AgendaStrings = {
     showPrices: "Prices", showStatus: "Status", showPromos: "Show promos on the Restaurant page", publicNote: "The website never shows sales, attendance, notes or personal details. Cancelled items don't appear.",
     upcoming: "Upcoming and undated", past: "Past", everyDay: "Every day", inactive: "Off", expired: "Expired", valid: "Valid", until: "until", noDate: "No fixed date",
     tabs: { event: "Events", event_type: "Event types", genre: "Genres", theme: "Themes", dresscode: "Dresscodes" }, mixes: "Mixes", instagram: "Instagram", media: "Photos or video", see: "View", days: "Days they've come", lastDate: "Last time", nextDate: "Next time", hasPlayed: "Been here?", newTalent: "New talent", talentNote: "DJs, musicians and instructors. Dates come on their own from events and the week.",
+    repeat: {
+      label: "Repeat on several dates", days: "Repeats every", from: "From", to: "Until", inWeek: "Add them to the week too", inWeekHint: "Each night is added to its week as Scheduled, ready to adjust.",
+      pick: "Choose the days and dates.", count: "Events to create:", tooMany: "That's too many: 110 at most at a time. Choose fewer dates.", created: "Events created:", existing: "Already there:", placed: "Added to the week:", full: "No room in the week, there are already 3 events:",
+    },
+    changeEvent: "Change genre, theme, warm up or name", changeShared: "This event has no date: the change shows on all its nights.",
     newRecord: { activity: "New activity", event: "New event", event_type: "New type", genre: "New genre", theme: "New theme", dresscode: "New dresscode", promo: "New promo", contact: "New contact", category: "New category", link: "New link", message: "New template", link_category: "New category", contact_status: "New status", promotion: "New promotion" },
   },
   results: {

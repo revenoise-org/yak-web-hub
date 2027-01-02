@@ -1,5 +1,5 @@
 import "server-only";
-import { talentOf } from "@/lib/agenda/week";
+import { inScope, talentOf } from "@/lib/agenda/week";
 import { access, can } from "@/lib/permissions/check";
 import type { Section } from "@/lib/permissions/types";
 import { authorize, type Viewer } from "./index";
@@ -43,7 +43,7 @@ export async function getTalent() {
 export async function getEvents() {
   const viewer = await authorize("agenda_events", "view");
   const [events, catalog, choices] = await Promise.all([store.read("events"), store.read("catalog"), getChoices(viewer.preference.lang)]);
-  return { talents: await talentCards(viewer), events: events.sort((a, b) => (a.date ?? "0").localeCompare(b.date ?? "0")), catalog, choices, addable: await addableLists(), can: allowed(viewer, "agenda_events") };
+  return { talents: await talentCards(viewer), events: events.sort((a, b) => (a.date ?? "0").localeCompare(b.date ?? "0")), catalog, choices, addable: await addableLists(), can: allowed(viewer, "agenda_events"), canWeek: inScope("night", access(viewer, "agenda_week", "create")) };
 }
 export async function getPromos() {
   const viewer = await authorize("agenda_promos", "view");
