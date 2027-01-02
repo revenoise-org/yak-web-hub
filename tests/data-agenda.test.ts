@@ -45,6 +45,12 @@ describe("fichas de la semana", () => {
 });
 
 describe("semanas", () => {
+  test("qué se muestra lo elige quien maneja la semana completa", async () => {
+    await agenda.saveShownField("card", "price", true); await agenda.saveShownField("web", "endTime", false);
+    expect((await agenda.getWeek(week)).shows).toEqual({ card: ["talent", "price", "attended", "status", "notes"], web: ["talent", "details", "description"] });
+    await expect(agenda.saveShownField("web", "notes", true)).rejects.toThrow("Dato desconocido");
+    for (const who of ["dj", "reader"]) { as(who); await expect(agenda.saveShownField("card", "price", false), who).rejects.toThrow("Sin permiso"); }
+  });
   test("solo una queda en la web", async () => {
     await agenda.publishWeek("2027-01-04");
     expect((await agenda.getWeek(week)).weeks.filter((w) => w.active).map((w) => w.startsOn)).toEqual(["2027-01-04"]);

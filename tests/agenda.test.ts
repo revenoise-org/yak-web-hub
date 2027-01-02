@@ -1,3 +1,6 @@
+import { oneText } from "@/lib/web/localized";
+import type { AgendaSettings } from "@/lib/data/types";
+import { cardShows, webShows, withField } from "@/lib/agenda/show";
 import { describe, expect, test } from "vitest";
 import * as agendaSeed from "@/data/seed/agenda";
 import { openingDay, publicAgenda, publicPromos, upcoming } from "@/lib/agenda/public";
@@ -72,7 +75,7 @@ describe("semana", () => {
 });
 
 describe("versión pública", () => {
-  const settings = { id: "public" as const, showPrices: false, showStatus: false, showPromos: true };
+  const settings: AgendaSettings = { id: "public", showPrices: false, showStatus: false, showPromos: true };
   const base = { ...agendaSeed, settings };
   const today = "2026-12-29";
   test("solo la semana activa, sin canceladas", () => {
@@ -96,6 +99,21 @@ describe("versión pública", () => {
     expect(off).not.toMatch(/Price|"status"/);
     expect(on).toMatch(/guestPrice/);
     expect(on).toMatch(/"status"/);
+  });
+  test("sin elegir sale lo de siempre, y lo apagado no viaja a la web", () => {
+    const all = JSON.stringify(publicAgenda(base, today)), none = publicAgenda({ ...base, settings: { ...settings, webFields: [] } }, today)!;
+    expect(all).not.toContain("endHidden");
+    expect(all).toContain(agendaSeed.talents[0].stageName);
+    const slots = none.days.flatMap((d) => d.slots);
+    expect(slots.length).toBeGreaterThan(0);
+    for (const s of slots) expect([s.talent, s.details, oneText(s.description), s.endHidden], s.id).toEqual([undefined, [], "", true]);
+  });
+  test("cada dato se enciende por separado, y solo los que existen", () => {
+    const on = withField(settings, "card", "price", true)!;
+    expect(cardShows(on)).toEqual(["talent", "price", "attended", "status", "notes"]);
+    expect(webShows(on)).toEqual(webShows(settings));
+    expect(webShows(withField(on, "web", "talent", false)!)).toEqual(["details", "description", "endTime"]);
+    for (const [place, field] of [["web", "notes"], ["web", "attended"], ["otra", "price"], ["card", "phone"]]) expect(withField(settings, place, field, true), `${place} ${field}`).toBeNull();
   });
   test("si la semana activa ya terminó, o no hay, no se publica nada viejo", () => {
     expect(publicAgenda(base, "2027-01-04")).toBeNull();

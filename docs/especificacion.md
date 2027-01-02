@@ -176,7 +176,7 @@ Se conserva lo descrito en `AGENDA_YAK.md`, salvo flyers, que quedan fuera.
 - **Otras plataformas** (Booking, Airbnb…): Cloudbeds no comparte esos precios por su conexión. La web no enlaza a su comparación, para no sacar al huésped de la reserva: sale en el último paso, dentro del motor de Cloudbeds.
 - **Último paso en nuestra página** (`/checkout`): el motor de Cloudbeds (Immersive Experience 2.0) pide los datos y la tarjeta; la web no los lee ni los guarda. Cada dominio se da de alta en Cloudbeds: Settings, Booking Engine, Embeds, Premium, Whitelisted domains. Si no abre, queda el enlace a Cloudbeds.
 - **Píxeles y conversiones** (Hub, Configuración): Google, Meta y TikTok. Nada se enciende sin el permiso del visitante. La reserva terminada ocurre en Cloudbeds y no se mide desde aquí.
-- **Semana** es un horario con renglones de mañana, tarde y noche. El orden es siempre por hora; ya no se acomoda a mano.
+- **Semana** es un horario con renglones de mañana, tarde y noche. El orden es siempre por hora; ya no se acomoda a mano. Qué datos se ven en las fichas y en la web se elige en "Qué se muestra".
 - **Submarcas:** el sticker va dentro de su sección, junto al título, y se ajusta en el editor.
 - **Movimiento:** cada sección aparece una vez, a su propio ritmo. Solo la portada y la laguna siguen el desplazamiento.
 

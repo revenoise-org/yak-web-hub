@@ -1,6 +1,7 @@
 import type { Activity, AgendaSettings, BarPromo, CatalogItem, Localized, NightEvent, Slot, SlotStatus, TalentProfile, Week } from "@/lib/data/types";
 import { addDays } from "@/lib/web/booking";
 import { asOneText, oneText } from "@/lib/web/localized";
+import { webShows } from "./show";
 import { daySlots, talentOf, weekDates, weekdayOf, weekId } from "./week";
 
 /** Lo único que sale de la agenda al público. Se arma campo por campo: nada interno pasa por omisión. */
@@ -8,6 +9,8 @@ export interface PublicSlot {
   id: string; kind: Slot["kind"]; name: Localized; description: Localized; startTime: string; endTime: string;
   /** Tipo de evento, género, temática y dresscode. */
   details: string[]; talent?: string; guestPrice?: number; externalPrice?: number; status?: SlotStatus;
+  /** La hora final sirve para saber qué ya terminó, pero no se enseña. */
+  endHidden?: true;
 }
 export interface PublicAgenda {
   startsOn: string;
@@ -25,6 +28,7 @@ export function publicAgenda({ weeks, slots, activities, events, catalog, talent
   const startsOn = weeks.find((w) => w.active)?.startsOn;
   if (!startsOn || addDays(startsOn, 6) < today) return null;
   const shown = slots.filter((s) => s.weekId === weekId(startsOn) && s.status !== "cancelled");
+  const shows = webShows(settings);
   const itemOf = (id?: string) => catalog.find((c) => c.id === id)?.name;
 
   const toPublic = (s: Slot): PublicSlot[] => {
@@ -35,9 +39,10 @@ export function publicAgenda({ weeks, slots, activities, events, catalog, talent
     const who = talentOf(s.talent, source.talentId);
     const talent = talents.find((t) => t.contactId === who)?.stageName;
     return [{
-      id: s.id, kind: s.kind, name: asOneText(event ? event.name : oneText(activity!.name)), description: asOneText(oneText(source.description)), startTime: s.startTime, endTime: s.endTime,
-      details: event ? [event.typeId, event.genreId, event.themeId, event.dresscodeId].flatMap((id) => itemOf(id) ?? []).filter((d) => d !== event.name) : [],
-      ...(talent && { talent }),
+      id: s.id, kind: s.kind, name: asOneText(event ? event.name : oneText(activity!.name)), description: asOneText(shows.includes("description") ? oneText(source.description) : ""), startTime: s.startTime, endTime: s.endTime,
+      details: event && shows.includes("details") ? [event.typeId, event.genreId, event.themeId, event.dresscodeId].flatMap((id) => itemOf(id) ?? []).filter((d) => d !== event.name) : [],
+      ...(talent && shows.includes("talent") && { talent }),
+      ...(!shows.includes("endTime") && { endHidden: true as const }),
       ...(settings.showPrices && { guestPrice: s.guestPrice, externalPrice: s.externalPrice }),
       ...(settings.showStatus && { status: s.status }),
     }];

@@ -378,7 +378,7 @@ const slotPrice = ({ guestPrice: a, externalPrice: b }: PublicSlot, lang: WebLan
   return a === b ? amount(a) : `${t.agenda.guests}: ${amount(a)}. ${t.agenda.visitors}: ${amount(b)}.`;
 };
 const agendaDays = ({ content, lang }: BlockContext): AgendaDay[] => (content.agenda?.days ?? []).map(({ date, slots }) => ({ date, slots: slots.map((s) => ({
-  id: s.id, night: s.kind === "night", startTime: s.startTime, endTime: s.endTime, name: pickText(s.name, lang), text: pickText(s.description, lang), talent: s.talent ?? "", who: [s.talent, ...s.details].filter(Boolean).join(", "), price: slotPrice(s, lang),
+  id: s.id, night: s.kind === "night", startTime: s.startTime, endTime: s.endTime, endHidden: s.endHidden, name: pickText(s.name, lang), text: pickText(s.description, lang), talent: s.talent ?? "", who: [s.talent, ...s.details].filter(Boolean).join(", "), price: slotPrice(s, lang),
   status: s.status && s.status !== "cancelled" ? webStrings[lang].agenda.status[s.status] : "",
 })) }));
 

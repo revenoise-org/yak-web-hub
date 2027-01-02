@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DuplicateWeek, PublicSwitch, PublishWeek } from "@/components/hub/agenda/week-tools";
+import { DuplicateWeek, PublishWeek } from "@/components/hub/agenda/week-tools";
 import { WeekBoard } from "@/components/hub/agenda/week-board";
 import { openPage } from "@/components/hub/open-page";
 import { Button } from "@/components/ui/button";
@@ -35,11 +35,9 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
         {week.can.manage && <div className="flex flex-wrap gap-2 xl:ml-auto"><DuplicateWeek key={startsOn} startsOn={startsOn} lang={lang} t={all} />{!live && <PublishWeek startsOn={startsOn} t={t} />}</div>}
       </div>
       <WeekBoard key={startsOn} week={week} today={today} lang={lang} t={all} />
-      <div className="mt-8 grid gap-8 md:grid-cols-2">
-        {week.can.manage && <section aria-labelledby="publico"><h2 id="publico" className="mb-1 text-xl">{t.publicTitle}</h2><p className="mb-2 text-sm text-muted-foreground">{t.publicNote}</p>
-          <PublicSwitch name="showPrices" value={week.settings.showPrices} label={t.showPrices} /><PublicSwitch name="showStatus" value={week.settings.showStatus} label={t.showStatus} /></section>}
+      <div className="mt-8">
         <section aria-labelledby="semanas"><h2 id="semanas" className="mb-1 text-xl">{t.allWeeks}</h2>
-          <ul>{week.weeks.map((x) => <li key={x.startsOn}><Link href={href(x.startsOn)} aria-current={x.startsOn === startsOn ? "page" : undefined} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-muted aria-[current=page]:font-semibold">{t.weekOf} {formatShortDay(x.startsOn, lang)}<span className="text-sm font-normal text-muted-foreground">{x.count} {t.slotsCount}{x.active && `, ${t.live.toLowerCase()}`}</span></Link></li>)}</ul></section>
+          <ul className="md:grid md:grid-cols-2 md:gap-x-8">{week.weeks.map((x) => <li key={x.startsOn}><Link href={href(x.startsOn)} aria-current={x.startsOn === startsOn ? "page" : undefined} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-muted aria-[current=page]:font-semibold">{t.weekOf} {formatShortDay(x.startsOn, lang)}<span className="text-sm font-normal text-muted-foreground">{x.count} {t.slotsCount}{x.active && `, ${t.live.toLowerCase()}`}</span></Link></li>)}</ul></section>
       </div>
     </div>
   );

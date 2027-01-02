@@ -85,7 +85,7 @@ begin
   if (new.show_ribbon, new.ribbon_tone) is distinct from (old.show_ribbon, old.ribbon_tone) and not private.can('operations', 'edit') then
     raise exception 'Sin permiso para el listón' using errcode = '42501';
   end if;
-  if (new.show_prices, new.show_status) is distinct from (old.show_prices, old.show_status) and private.access('agenda_week', 'edit') <> 'all' then
+  if (new.show_prices, new.show_status, new.card_fields, new.web_fields) is distinct from (old.show_prices, old.show_status, old.card_fields, old.web_fields) and private.access('agenda_week', 'edit') <> 'all' then
     raise exception 'Sin permiso para la semana' using errcode = '42501';
   end if;
   return new;

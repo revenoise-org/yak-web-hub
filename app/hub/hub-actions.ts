@@ -2,7 +2,7 @@
 
 import { isRibbonTone } from "@/lib/hub/ribbon";
 import { refresh } from "next/cache";
-import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
+import { deleteGoals, deleteSlot, deleteSlots, duplicateWeek, publishWeek, saveGoals, savePublicSettings, saveShownField, saveSlot, setSlotsStatus, setVolunteers } from "@/lib/data/agenda";
 import { addLogo, deleteLogo } from "@/lib/data/docs";
 import { filesFrom } from "@/lib/data/uploads";
 import { MAX_BULK } from "@/lib/hub/forms";
@@ -37,6 +37,7 @@ export async function publicSettingAction(key: "showPrices" | "showStatus" | "sh
   if (!["showPrices", "showStatus", "showPromos", "showRibbon"].includes(key)) return;
   await then(savePublicSettings({ [key]: value === true }));
 }
+export const shownFieldAction = async (place: "card" | "web", field: string, on: boolean) => then(saveShownField(place, field, on === true));
 export const ribbonToneAction = async (tone: string) => { if (isRibbonTone(tone)) await then(savePublicSettings({ ribbonTone: tone })); };
 
 export const saveGoalsAction = async (startsOn: string, goals: unknown, alsoWeeks?: number) => then(saveGoals(startsOn, goals, alsoWeeks));
